@@ -1,5 +1,7 @@
 import type { ShapeKind } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
+import { nudge } from "@/store/actions/arrange";
+import { expandSelection, groupItems, ungroupItems } from "@/store/actions/groups";
 import { deleteItems } from "@/store/actions/items";
 import { useUiStore, type Tool } from "@/store/uiStore";
 
@@ -47,9 +49,26 @@ export function handleKey(
       board.redo();
       return true;
     }
+    if (key === "g" && ui.selection.size > 0) {
+      const ids = expandSelection(board.doc, ui.selection, ui.enteredGroup);
+      if (e.shiftKey) ungroupItems(ids);
+      else {
+        const gid = groupItems(ids);
+        if (gid) ui.setSelection(ids);
+      }
+      return true;
+    }
     return false;
   }
   if (e.altKey) return false;
+
+  if (key.startsWith("arrow") && ui.selection.size > 0 && !ui.editing) {
+    const step = e.shiftKey ? 10 : 1;
+    const dx = key === "arrowleft" ? -step : key === "arrowright" ? step : 0;
+    const dy = key === "arrowup" ? -step : key === "arrowdown" ? step : 0;
+    nudge(ui.selection, dx, dy);
+    return true;
+  }
 
   if (key === "delete" || key === "backspace") {
     if (ui.editing || ui.selection.size === 0) return false;

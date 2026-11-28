@@ -42,5 +42,17 @@
   "arrange.front": "Bring to front",
   "arrange.forward": "Bring forward",
   "arrange.backward": "Send backward",
-  "arrange.back": "Send to back"
+  "arrange.back": "Send to back",
+  "align.left": "Align left",
+  "align.center": "Align centres horizontally",
+  "align.right": "Align right",
+  "align.top": "Align top",
+  "align.middle": "Align middles vertically",
+  "align.bottom": "Align bottom",
+  "distribute.horizontal": "Distribute horizontally",
+  "distribute.vertical": "Distribute vertically",
+  "lock": "Lock",
+  "unlock": "Unlock",
+  "group": "Group",
+  "ungroup": "Ungroup"
 }

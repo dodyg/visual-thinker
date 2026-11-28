@@ -16,6 +16,7 @@ import { useBoardStore } from "@/store/boardStore";
 import { toFlowNodes, type FlowItemNode } from "@/store/flowAdapter";
 import { useUiStore } from "@/store/uiStore";
 import { addShape, snap } from "@/store/actions/items";
+import { AlignmentGuides } from "./overlays/AlignmentGuides";
 import { FloatingToolbar } from "./overlays/FloatingToolbar";
 import { ShapeNode } from "./nodes/ShapeNode";
 import { useFlowChanges } from "./useFlowChanges";
@@ -104,6 +105,7 @@ function Canvas() {
       onMoveEnd={onMoveEnd}
       onPaneClick={onPaneClick}
       zoomOnDoubleClick={false}
+      disableKeyboardA11y
       defaultViewport={doc.canvas.viewport}
       minZoom={0.1}
       maxZoom={4}
@@ -121,6 +123,7 @@ function Canvas() {
       proOptions={{ hideAttribution: true }}
     >
       {doc.canvas.grid && <Background variant={BackgroundVariant.Dots} gap={16} size={1} />}
+      <AlignmentGuides />
       <FloatingToolbar />
       {doc.canvas.minimap && <MiniMap position="bottom-right" pannable zoomable />}
     </ReactFlow>

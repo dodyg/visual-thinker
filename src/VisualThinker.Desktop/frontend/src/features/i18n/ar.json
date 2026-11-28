@@ -42,5 +42,17 @@
   "arrange.front": "إحضار إلى الأمام",
   "arrange.forward": "تقديم",
   "arrange.backward": "إرسال للخلف",
-  "arrange.back": "إرسال إلى الخلف"
+  "arrange.back": "إرسال إلى الخلف",
+  "align.left": "محاذاة لليسار",
+  "align.center": "توسيط أفقي",
+  "align.right": "محاذاة لليمين",
+  "align.top": "محاذاة للأعلى",
+  "align.middle": "توسيط عمودي",
+  "align.bottom": "محاذاة للأسفل",
+  "distribute.horizontal": "توزيع أفقي",
+  "distribute.vertical": "توزيع عمودي",
+  "lock": "قفل",
+  "unlock": "إلغاء القفل",
+  "group": "تجميع",
+  "ungroup": "فك التجميع"
 }

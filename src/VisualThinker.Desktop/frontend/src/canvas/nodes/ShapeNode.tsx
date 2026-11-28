@@ -4,10 +4,24 @@ import { MIN_SIZE, neededHeight } from "@/geometry/autogrow";
 import type { ShapeItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import type { FlowItemNode } from "@/store/flowAdapter";
+import { topGroupOf } from "@/store/actions/groups";
 import { useUiStore } from "@/store/uiStore";
 import { ShapeVisual } from "@/visuals/ShapeVisual";
 import { getMeasurer } from "../measurer";
 import { TextEditor } from "../overlays/TextEditor";
+
+/** Double-click enters a group first (members become individually selectable), then edits text. */
+function onDoubleClick(id: string) {
+  const ui = useUiStore.getState();
+  const top = topGroupOf(useBoardStore.getState().doc, id);
+  if (top && ui.enteredGroup !== top) {
+    useUiStore.setState({ enteredGroup: top });
+    ui.setSelection([id]);
+    useUiStore.setState({ enteredGroup: top });
+    return;
+  }
+  ui.startEditing(id);
+}
 
 const SIDES = [
   [Position.Top, "top"],
@@ -48,7 +62,7 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
     <div
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
-      onDoubleClick={() => useUiStore.getState().startEditing(item.id)}
+      onDoubleClick={() => onDoubleClick(item.id)}
       style={{ width: item.w, height: item.h, position: "relative" }}
       data-testid={`shape-${item.id}`}
       data-kind={item.kind}

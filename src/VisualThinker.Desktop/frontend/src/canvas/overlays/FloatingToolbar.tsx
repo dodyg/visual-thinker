@@ -6,6 +6,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,6 +17,8 @@ import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import type { Hue, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
+import { alignItems, distributeItems, setLocked, type Align } from "@/store/actions/arrange";
+import { expandSelection, groupItems, ungroupItems } from "@/store/actions/groups";
 import { arrange, type Arrange } from "@/store/actions/items";
 import { setCornerRadius, setHue, setShapeKind, updateStyle, updateTextStyle } from "@/store/actions/styles";
 import { useUiStore } from "@/store/uiStore";
@@ -217,6 +220,41 @@ export function FloatingToolbar() {
                 {t(`arrange.${a}` as StringKey)}
               </DropdownMenuItem>
             ))}
+            <DropdownMenuSeparator />
+            {(["left", "center", "right", "top", "middle", "bottom"] as Align[]).map((a) => (
+              <DropdownMenuItem
+                key={a}
+                disabled={ids.length < 2}
+                onSelect={() => alignItems(ids, a)}
+                data-testid={`align-${a}`}
+              >
+                {t(`align.${a}` as StringKey)}
+              </DropdownMenuItem>
+            ))}
+            {(["horizontal", "vertical"] as const).map((axis) => (
+              <DropdownMenuItem
+                key={axis}
+                disabled={ids.length < 3}
+                onSelect={() => distributeItems(ids, axis)}
+                data-testid={`distribute-${axis}`}
+              >
+                {t(`distribute.${axis}` as StringKey)}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setLocked(ids, !first.locked)} data-testid="lock">
+              {t(first.locked ? "unlock" : "lock")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={ids.length < 2}
+              onSelect={() => groupItems(expandSelection(useBoardStore.getState().doc, new Set(ids)))}
+              data-testid="group"
+            >
+              {t("group")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => ungroupItems(ids)} data-testid="ungroup">
+              {t("ungroup")}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import type { Guide } from "@/geometry/snapping";
+import type { GapMarker } from "@/geometry/spacing";
 import type { Id, ShapeKind } from "@/model/types";
 import { useBoardStore } from "./boardStore";
 
@@ -12,10 +14,14 @@ export interface UiStore {
   shapeKind: ShapeKind;
   selection: ReadonlySet<Id>;
   editing: Id | null;
+  /** Group whose members can be selected one by one (entered by double-click). */
+  enteredGroup: Id | null;
   /** Text typed to start editing (the first character); consumed by the editor when it opens. */
   editSeed: string | null;
   hoverId: Id | null;
-  guides: { axis: "x" | "y"; position: number }[];
+  /** Alignment guides and equal-spacing markers shown while dragging. */
+  guides: Guide[];
+  gapMarkers: GapMarker[];
   theme: Theme;
   language: string;
   boardId: string | null;
@@ -34,9 +40,11 @@ export const useUiStore = create<UiStore>()((set) => ({
   shapeKind: "rectangle",
   selection: new Set<Id>(),
   editing: null,
+  enteredGroup: null,
   editSeed: null,
   hoverId: null,
   guides: [],
+  gapMarkers: [],
   theme: "light",
   language: "en",
   boardId: null,
@@ -44,7 +52,10 @@ export const useUiStore = create<UiStore>()((set) => ({
   dirty: false,
   readOnlyUntilEdit: false,
   setTool: (tool, shapeKind) => set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind })),
-  setSelection: (ids) => set({ selection: new Set(ids) }),
+  setSelection: (ids) => {
+    const selection = new Set(ids);
+    set(selection.size === 0 ? { selection, enteredGroup: null } : { selection });
+  },
   setEditing: (id) => set({ editing: id, editSeed: null }),
   startEditing: (id, seed) => set({ editing: id, editSeed: seed ?? null }),
 }));
