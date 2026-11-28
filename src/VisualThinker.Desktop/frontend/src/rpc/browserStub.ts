@@ -27,6 +27,10 @@ export const stubState = {
   logs: [] as { level: string; message: string }[],
   links: [] as string[],
   autosaves: [] as { revision: number; target: string }[],
+  /** What the fake host received for export / copy; tests read it. */
+  exports: [] as { kind: "export" | "copy"; request: Record<string, unknown> }[],
+  /** When set, the next export / copy answers with this error code (e.g. "export:render_failed"). */
+  exportError: null as string | null,
 };
 
 const nameOf = (p: string) => p.replace(/^.*[\\/]/, "").replace(/\.board$/i, "");
@@ -92,6 +96,24 @@ export const stubCommands: Record<string, Handler> = {
   "board.reportState": ((req: { dirty: boolean; title: string }) => {
     stubState.lastTitle = `${req.dirty ? "• " : ""}${req.title} — VisualThinker`;
     return {};
+  }) as Handler,
+  "exporter.exportPng": ((req: Record<string, unknown>) => {
+    stubState.exports.push({ kind: "export", request: req });
+    if (stubState.exportError) {
+      const code = stubState.exportError;
+      stubState.exportError = null;
+      return { status: "error", path: null, error: { code, message: "Export failed." } };
+    }
+    return { status: "ok", path: "C:/stub/export.png", error: null };
+  }) as Handler,
+  "exporter.copyPngToClipboard": ((req: Record<string, unknown>) => {
+    stubState.exports.push({ kind: "copy", request: req });
+    if (stubState.exportError) {
+      const code = stubState.exportError;
+      stubState.exportError = null;
+      return { status: "error", error: { code, message: "Copy failed." } };
+    }
+    return { status: "ok", error: null };
   }) as Handler,
   "settings.getSettings": () => ({ settings: stubState.settings }),
   "settings.setSettings": ((req: { settings: typeof stubState.settings }) => {

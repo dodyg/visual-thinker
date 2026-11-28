@@ -1,4 +1,5 @@
 using VisualThinker.Core.Files;
+using VisualThinker.Core.Rendering;
 using VisualThinker.Desktop.Rpc.Dtos;
 
 namespace VisualThinker.Desktop.Rpc;
@@ -12,6 +13,7 @@ public static class RpcErrors
     public static ErrorDto? Map(Exception exception) => exception switch
     {
         BoardException b => new ErrorDto(b.Code, b.Message),
+        ExportException e => new ErrorDto(e.Code, e.Message),
         FileNotFoundException or DirectoryNotFoundException => new ErrorDto(BoardException.NotFound, "The file or folder was not found."),
         UnauthorizedAccessException => new ErrorDto("board:access_denied", "Access to the file was denied."),
         IOException => new ErrorDto("board:io", "The file could not be read or written."),

@@ -1,5 +1,6 @@
 using NeoAstra;
 using NeoAstra.Desktop;
+using NeoAstra.Desktop.Clipboard;
 using NeoAstra.Desktop.Dialogs;
 using NeoAstra.Rpc;
 
@@ -16,6 +17,12 @@ public interface IDesktopShell
 
     /// <summary>Asks where to save. Returns null when the user cancels.</summary>
     Task<string?> PickSaveFileAsync(NeoRpcContext? context, string suggestedName, CancellationToken cancellationToken);
+
+    /// <summary>Asks where to save a PNG. Returns null when the user cancels.</summary>
+    Task<string?> PickSavePngAsync(NeoRpcContext? context, string suggestedName, CancellationToken cancellationToken);
+
+    /// <summary>Puts a PNG on the system clipboard. Returns false when that failed.</summary>
+    Task<bool> WritePngToClipboardAsync(byte[] png, CancellationToken cancellationToken);
 
     /// <summary>Opens an http or https address in the system browser. Returns false when it could not.</summary>
     Task<bool> OpenLinkAsync(Uri url, CancellationToken cancellationToken);
@@ -72,6 +79,28 @@ public sealed class NeoDesktopShell : IDesktopShell
         var name = suggestedName + VisualThinker.Core.ProductInfo.FileExtension;
         var result = await dialogs.SaveFileAsync(Options(context, "Save board", name), cancellationToken).ConfigureAwait(false);
         return result.IsSuccess ? result.Value : null;
+    }
+
+    public async Task<string?> PickSavePngAsync(NeoRpcContext? context, string suggestedName, CancellationToken cancellationToken)
+    {
+        var dialogs = desktop?.Dialogs ?? throw new InvalidOperationException("Desktop services are not ready.");
+        var options = new NeoFileDialogOptions
+        {
+            Owner = OwnerOf(context),
+            Title = "Export PNG",
+            SuggestedFileName = suggestedName + ".png",
+            Filters = [new NeoFileDialogFilter("PNG image", ["png"], [])],
+            Scope = CreateFileScope(),
+        };
+        var result = await dialogs.SaveFileAsync(options, cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess ? result.Value : null;
+    }
+
+    public async Task<bool> WritePngToClipboardAsync(byte[] png, CancellationToken cancellationToken)
+    {
+        var clipboard = desktop?.Clipboard ?? throw new InvalidOperationException("Desktop services are not ready.");
+        var result = await clipboard.WriteAsync(NeoClipboardFormat.Png, png, cancellationToken).ConfigureAwait(false);
+        return result == NeoDesktopStatus.Success;
     }
 
     public async Task<bool> OpenLinkAsync(Uri url, CancellationToken cancellationToken)

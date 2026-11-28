@@ -31,6 +31,8 @@ export interface UiStore {
   dirty: boolean;
   readOnlyUntilEdit: boolean;
   shortcutsOpen: boolean;
+  exportOpen: boolean;
+  setExportOpen(open: boolean): void;
   setShortcutsOpen(open: boolean): void;
   setTool(tool: Tool, shapeKind?: ShapeKind): void;
   setSelection(ids: Iterable<Id>): void;
@@ -57,6 +59,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   dirty: false,
   readOnlyUntilEdit: false,
   shortcutsOpen: false,
+  exportOpen: false,
+  setExportOpen: (open) => set({ exportOpen: open }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
   setTool: (tool, shapeKind) => set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind })),
   setSelection: (ids) => {

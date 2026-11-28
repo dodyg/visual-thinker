@@ -18,6 +18,7 @@ import { useUiStore } from "@/store/uiStore";
 import { setCanvasCommands } from "@/features/shortcuts/keymap";
 import { useClipboardEvents } from "@/features/clipboard/useClipboardEvents";
 import { addShape, snap } from "@/store/actions/items";
+import { SharedDefs } from "@/visuals/defs";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
 import { FloatingToolbar } from "./overlays/FloatingToolbar";
 import { ShapeNode } from "./nodes/ShapeNode";
@@ -125,6 +126,10 @@ function Canvas() {
 export function BoardCanvas() {
   return (
     <ReactFlowProvider>
+      {/* The shadow filter that shape visuals reference by id; export embeds its own copy. */}
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+        <SharedDefs />
+      </svg>
       <Canvas />
     </ReactFlowProvider>
   );

@@ -74,3 +74,17 @@ public sealed record LogResponse;
 public sealed record OpenLinkRequest(string Url);
 
 public sealed record OpenLinkResponse(string Status);
+
+// ---- export service --------------------------------------------------------------------------------------------
+
+/// <summary>
+/// <c>Svg</c> is the normal path; <c>PngBase64</c> is the fallback the page rendered itself. <c>Background</c> is a
+/// <c>#rrggbb</c> colour or <c>transparent</c>.
+/// </summary>
+public sealed record ExportPngRequest(string? Svg, string? PngBase64, int WidthPx, int HeightPx, double Scale, string Background, string SuggestedName);
+
+public sealed record ExportResponse(string Status, string? Path, ErrorDto? Error);
+
+public sealed record CopyPngRequest(string? Svg, string? PngBase64, int WidthPx, int HeightPx, double Scale, string Background);
+
+public sealed record CopyPngResponse(string Status, ErrorDto? Error);

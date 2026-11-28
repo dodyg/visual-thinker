@@ -1,6 +1,7 @@
 using VisualThinker.Core.Files;
 using VisualThinker.Core.Logging;
 using VisualThinker.Core.Paths;
+using VisualThinker.Core.Rendering;
 using VisualThinker.Core.Settings;
 
 namespace VisualThinker.Desktop.Composition;
@@ -22,6 +23,8 @@ public sealed class AppServices
     public required RecentFiles Recent { get; init; }
 
     public required NeoDesktopShell Shell { get; init; }
+
+    public required PngRenderer Renderer { get; init; }
 
     /// <summary>A board file passed on the command line (double-click in Explorer); handed to the first window once.</summary>
     public StartupFile Startup { get; init; } = new(null);
@@ -51,6 +54,7 @@ public static class AppComposition
             Settings = new SettingsStore(paths.SettingsFile, log),
             Recent = new RecentFiles(paths.RecentFile, log: log),
             Shell = new NeoDesktopShell(),
+            Renderer = new PngRenderer(new FontRegistry(Path.Combine(AppContext.BaseDirectory, "Fonts"))),
             Startup = new StartupFile(startup is null ? null : Path.GetFullPath(startup)),
         };
     }

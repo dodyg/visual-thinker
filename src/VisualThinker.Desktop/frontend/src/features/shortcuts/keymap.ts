@@ -1,5 +1,6 @@
 import type { StringKey } from "@/features/i18n/i18n";
 import type { ShapeKind } from "@/model/types";
+import { getExportCommands } from "@/features/export/exportActions";
 import { getFileCommands } from "@/features/files/fileCommands";
 import { useBoardStore } from "@/store/boardStore";
 import { nudge } from "@/store/actions/arrange";
@@ -239,6 +240,22 @@ export const SHORTCUTS: Shortcut[] = [
     category: "general",
     label: "file.saveAs",
     run: () => void getFileCommands()?.saveAs(),
+  },
+  {
+    id: "file.exportPng",
+    keys: "Mod+Shift+E",
+    when: "global",
+    category: "general",
+    label: "file.exportPng",
+    run: () => void useUiStore.getState().setExportOpen(true),
+  },
+  {
+    id: "file.copyPng",
+    keys: "Mod+Shift+C",
+    when: "canvas",
+    category: "general",
+    label: "file.copyPng",
+    run: () => void getExportCommands()?.copyNow(),
   },
   {
     id: "general.shortcuts",

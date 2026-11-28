@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="TUnit" />
+    <None Include="Golden\**" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\VisualThinker.Core\VisualThinker.Core.csproj" />
   </ItemGroup>
 </Project>

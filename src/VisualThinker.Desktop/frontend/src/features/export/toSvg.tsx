@@ -1,0 +1,109 @@
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { intersects, itemBounds, unionRects, type Rect } from "@/geometry/bounds";
+import type { Measurer } from "@/geometry/text";
+import { NEUTRALS } from "@/features/color/palette";
+import type { DocState, ExportOptions, Id, Item } from "@/model/types";
+import { SharedDefs } from "@/visuals/defs";
+import { ShapeVisual } from "@/visuals/ShapeVisual";
+
+export interface SvgRequest {
+  doc: DocState;
+  options: ExportOptions;
+  selection: ReadonlySet<Id>;
+  /** The visible area in flow coordinates; used by the "visible" scope. */
+  viewportRect?: Rect;
+  measurer: Measurer;
+  /** Reserved: fonts are not embedded yet (the host has them; the webview fallback uses the page's). */
+  embedFonts?: boolean;
+}
+
+export interface SvgResult {
+  svg: string;
+  /** Size in CSS px at scale 1, padding included (whole numbers). */
+  width: number;
+  height: number;
+  /** `#rrggbb` or "transparent": what the host clears to. */
+  background: string;
+}
+
+const GRID_GAP = 16;
+const GRID_ID = "vt-export-grid";
+
+function itemsInScope(req: SvgRequest): Item[] {
+  const { doc, options, selection, viewportRect } = req;
+  const all = doc.order.flatMap((id) => (doc.items[id] ? [doc.items[id]] : []));
+  if (options.scope === "selection") return all.filter((i) => selection.has(i.id));
+  if (options.scope === "visible" && viewportRect)
+    return all.filter((i) => {
+      const b = itemBounds(i);
+      return b !== null && intersects(b, viewportRect);
+    });
+  return all;
+}
+
+/** The area an export covers, before padding, or null when there is nothing to draw. */
+export function exportBounds(req: SvgRequest): Rect | null {
+  if (req.options.scope === "visible" && req.viewportRect) return req.viewportRect;
+  return unionRects(itemsInScope(req).flatMap((i) => itemBounds(i) ?? []));
+}
+
+/** Renders SVG elements inside an <svg> root (so React uses the SVG namespace and casing) and returns the inside. */
+function svgMarkup(node: ReactNode): string {
+  const wrapped = renderToStaticMarkup(<svg>{node}</svg>);
+  return wrapped.slice(wrapped.indexOf(">") + 1, wrapped.lastIndexOf("</svg>"));
+}
+
+function itemMarkup(item: Item, req: SvgRequest): string {
+  const theme = req.options.theme;
+  switch (item.type) {
+    case "shape":
+      return svgMarkup(<ShapeVisual item={item} theme={theme} measurer={req.measurer} />);
+    default:
+      return ""; // stickies, images, connectors and mind maps get their visuals in P2/P3
+  }
+}
+
+/**
+ * Serializes the export scope to a standalone SVG, from the board model and through the same visual components the
+ * canvas uses (principle P-2). Returns null when the scope is empty.
+ */
+export function toSvg(req: SvgRequest): SvgResult | null {
+  const bounds = exportBounds(req);
+  if (!bounds || bounds.w <= 0 || bounds.h <= 0) return null;
+  const { padding, theme, grid } = req.options;
+  const x = Math.floor(bounds.x - padding);
+  const y = Math.floor(bounds.y - padding);
+  const width = Math.ceil(bounds.x + bounds.w + padding) - x;
+  const height = Math.ceil(bounds.y + bounds.h + padding) - y;
+
+  const canvasHex = NEUTRALS[theme].canvas;
+  const background =
+    req.options.background === "transparent"
+      ? "transparent"
+      : req.options.background === "white"
+        ? "#FFFFFF"
+        : canvasHex;
+
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}">`,
+    svgMarkup(<SharedDefs />),
+  ];
+  if (grid) {
+    const dot = NEUTRALS[theme].gridDot;
+    parts.push(
+      `<defs><pattern id="${GRID_ID}" width="${GRID_GAP}" height="${GRID_GAP}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="${dot}"/></pattern></defs>`,
+    );
+  }
+  if (background !== "transparent") {
+    parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${background}"/>`);
+  }
+  if (grid)
+    parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#${GRID_ID})"/>`);
+  for (const item of itemsInScope(req)) {
+    const markup = itemMarkup(item, req);
+    if (markup && "x" in item) parts.push(`<g transform="translate(${item.x},${item.y})">${markup}</g>`);
+  }
+  parts.push("</svg>");
+  return { svg: parts.join(""), width, height, background };
+}

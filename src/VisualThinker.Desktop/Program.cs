@@ -60,6 +60,7 @@ internal static class Program
                     _ => new BoardService(services.Boards, services.Recent, services.Shell, services.Paths, services.Startup, services.Log),
                     NeoRpcServiceLifetime.PerView);
                 rpc.AddSettingsService(new SettingsService(services.Settings));
+                rpc.AddExporterService(new ExporterService(services.Renderer, services.Shell, services.Log));
                 rpc.AddAppService(new AppService(services.Log, services.Shell));
             });
         });
@@ -85,5 +86,9 @@ internal static class Program
 [JsonSerializable(typeof(LogResponse))]
 [JsonSerializable(typeof(OpenLinkRequest))]
 [JsonSerializable(typeof(OpenLinkResponse))]
+[JsonSerializable(typeof(ExportPngRequest))]
+[JsonSerializable(typeof(ExportResponse))]
+[JsonSerializable(typeof(CopyPngRequest))]
+[JsonSerializable(typeof(CopyPngResponse))]
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 internal sealed partial class AppJsonContext : JsonSerializerContext;

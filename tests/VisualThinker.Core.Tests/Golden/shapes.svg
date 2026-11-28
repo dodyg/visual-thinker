@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="260" viewBox="0 0 480 260">
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/>
+      <feOffset in="b" dx="0" dy="3" result="o0"/>
+      <feComponentTransfer in="o0" result="o"><feFuncA type="linear" slope="0.25"/></feComponentTransfer>
+      <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="480" height="260" fill="#FFFFFF"/>
+  <rect x="24" y="24" width="160" height="80" rx="8" fill="#E1F0FB" stroke="#1F6FA8" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="208" y="24" width="120" height="80" rx="8" fill="#FFF3B0" stroke="#A07A00" stroke-width="2" stroke-dasharray="6 4"/>
+  <ellipse cx="408" cy="64" rx="56" ry="40" fill="#E7F6E7" stroke="#2E7D32" stroke-width="2"/>
+  <path d="M94 128 L164 178 L94 228 L24 178 Z" fill="#FDE2E2" stroke="#C62828" stroke-width="2"/>
+  <path d="M208 178 C 250 120, 290 120, 328 178" fill="none" stroke="#333333" stroke-width="2"/>
+  <path d="M318 166 L328 178 L314 182" fill="none" stroke="#333333" stroke-width="2"/>
+  <rect x="352" y="140" width="100" height="80" fill="#6A5ACD" opacity="0.4"/>
+</svg>

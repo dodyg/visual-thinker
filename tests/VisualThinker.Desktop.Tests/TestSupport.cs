@@ -55,6 +55,12 @@ public sealed class FakeShell : IDesktopShell
 
     public List<string> SuggestedNames { get; } = [];
 
+    public Queue<string?> SavePngAnswers { get; } = new();
+
+    public List<byte[]> Clipboard { get; } = [];
+
+    public bool ClipboardSucceeds { get; set; } = true;
+
     public List<string> Titles { get; } = [];
 
     public List<Uri> Links { get; } = [];
@@ -76,6 +82,18 @@ public sealed class FakeShell : IDesktopShell
         SaveDialogs++;
         SuggestedNames.Add(suggestedName);
         return Task.FromResult(SaveAnswers.Count > 0 ? SaveAnswers.Dequeue() : null);
+    }
+
+    public Task<string?> PickSavePngAsync(NeoRpcContext? context, string suggestedName, CancellationToken cancellationToken)
+    {
+        SuggestedNames.Add(suggestedName);
+        return Task.FromResult(SavePngAnswers.Count > 0 ? SavePngAnswers.Dequeue() : null);
+    }
+
+    public Task<bool> WritePngToClipboardAsync(byte[] png, CancellationToken cancellationToken)
+    {
+        Clipboard.Add(png);
+        return Task.FromResult(ClipboardSucceeds);
     }
 
     public Task<bool> OpenLinkAsync(Uri url, CancellationToken cancellationToken)
