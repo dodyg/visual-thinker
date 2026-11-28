@@ -17,7 +17,8 @@ You are one of several agents implementing this plan. Follow these rules exactly
    in its **Depends on** line is checked off in [§9 Progress checklist](#9-progress-checklist).
 2. **Read before you write.** Each task lists the files and docs to read. For anything touching the desktop
    host or RPC, read `.agents/skills/neoastra/SKILL.md` first (required by `AGENTS.md`), then the NeoAstra
-   package docs it points to under `%USERPROFILE%\.nuget\packages\neoastra\1.14.0\docs\`.
+   package docs it points to under `%USERPROFILE%\.nuget\packages\neoastra\1.14.0\docs\`. For any .NET
+   test, read the official TUnit skill `.agents/skills/tunit/SKILL.md` and [§6.1](#61-tunit-conventions-net-tests) first.
 3. **Verify API names; never guess.** Code snippets in this plan show *intent and shape*. Where a snippet
    says `// verify`, open the package's XML docs or type definitions (`node_modules/<pkg>/dist/*.d.ts`,
    `~/.nuget/packages/<pkg>/<ver>/lib/**/*.xml`) and use the real signature. If a library major version
@@ -380,10 +381,25 @@ frontend keeps vitest and Playwright.
 
 ### 6.1 TUnit conventions (.NET tests)
 
+Use the official TUnit skill, `.agents/skills/tunit/SKILL.md` (from `thomhurst/TUnit`, pinned in
+`skills-lock.json`). It routes each kind of task (assertions, data sources, lifecycle hooks, parallelism,
+filters, troubleshooting) to the matching page of the official docs at `tunit.dev`. Follow its steps: check the
+project's TUnit version and `global.json` first, fetch only the doc page the task needs, and never guess an API.
+Fetching docs needs network access at development time only; the app itself stays offline.
+
+This section adds project rules on top of the skill. **Where they disagree, this section wins.**
+
+- **No retries or ordering**: do not use `[Retry]` (it hides flaky tests; fix the cause) or `[DependsOn]`
+  (each test sets up its own state).
+- **Fakes, not mocking libraries**: prefer hand-written fakes and NeoAstra's own (`NeoFakeDialogs`,
+  `NeoFakeClipboard`). If a mock is truly needed, use `TUnit.Mocks` (add it to §2.1 first); never Moq,
+  NSubstitute or FakeItEasy.
+- **Naming**: test classes are `<ClassUnderTest>Tests`; methods are `MethodName_Scenario_ExpectedBehavior`.
 - **Project setup**: test projects are console-style projects that reference only the `TUnit` package (version
   from `Directory.Packages.props`) plus the project under test. Do not set `IsTestProject` manually and do not
   reference `Microsoft.NET.Test.Sdk` — TUnit brings Microsoft.Testing.Platform itself. Scaffold with
   `dotnet new install TUnit.Templates::1.87.12` then `dotnet new TUnit -n <Name>`, then delete the sample tests.
+  Check the skill's "Installation" page for current setup steps before scaffolding.
 - **`dotnet test` wiring**: on the .NET 10+ SDK, `dotnet test` needs Microsoft.Testing.Platform mode turned on
   in `global.json`: `"test": { "runner": "Microsoft.Testing.Platform" }` (P0-01). A test project can also be run
   directly with `dotnet run --project tests/<Name>`.
@@ -396,10 +412,11 @@ frontend keeps vitest and Playwright.
   `[After(Test)]`); never share `AppPaths` roots between tests. Mark timing-sensitive tests (render
   performance) with `[NotInParallel("perf")]`.
 - **Categories**: tag slow tests with `[Category("Golden")]` or `[Category("Perf")]`. Run a subset with
-  `dotnet test -- --treenode-filter "/*/*/*/*[Category=Golden]"` (verify the filter syntax with
-  `dotnet run --project tests/<Name> -- --help`).
-- **Coverage and reports**: use the platform extensions TUnit ships with (`-- --coverage`,
-  `-- --report-trx`); do not add coverlet.
+  `--treenode-filter "/*/*/*/*[Category=Golden]"`. Take the exact command (including whether `dotnet test`
+  needs a `--` separator in this SDK and runner mode) from the skill's "Running tests" and "filters" pages; do not
+  use VSTest's `--filter`.
+- **Coverage and reports**: use the Microsoft.Testing.Platform extensions TUnit ships with (`--coverage`,
+  `--report-trx`, passed as the "Running tests" page shows); do not add coverlet.
 - **Golden images**: baselines live in `tests/VisualThinker.Core.Tests/Golden/`, copied to output; on mismatch
   the test writes `<name>.actual.png` and `<name>.diff.png` next to the test output and fails with their paths.
   Update a baseline only deliberately, by copying the `.actual.png` over it in the same commit as the change

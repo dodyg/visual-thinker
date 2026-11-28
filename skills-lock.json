@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "tunit": {
+      "source": "thomhurst/TUnit",
+      "commit": "dc1b5725f8591a61923c36646d50f90b7313f08f",
+      "sourceType": "github",
+      "skillPath": "skills/tunit/SKILL.md",
+      "computedHash": "e556f790654248a15e34ae873af09a90794540f7ea2be1fada67354302410c9d"
+    }
+  }
+}
