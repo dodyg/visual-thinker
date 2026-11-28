@@ -1,0 +1,5 @@
+root = false
+
+[*.cs]
+# Test data arrays are small literals; extracting each into a static field hurts readability.
+dotnet_diagnostic.CA1861.severity = none
