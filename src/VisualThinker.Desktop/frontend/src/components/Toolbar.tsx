@@ -1,4 +1,5 @@
 import {
+  CircleHelp,
   Diamond,
   Circle,
   MousePointer2,
@@ -122,6 +123,20 @@ export function Toolbar() {
         </PopoverContent>
       </Popover>
       {LATER.map(renderButton)}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={t("sc.help")}
+            data-testid="tool-help"
+            onClick={() => useUiStore.getState().setShortcutsOpen(true)}
+          >
+            <CircleHelp />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right">{t("sc.help")}</TooltipContent>
+      </Tooltip>
     </nav>
   );
 }

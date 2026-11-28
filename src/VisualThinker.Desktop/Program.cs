@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using NeoAstra;
 using NeoAstra.Rpc;
+using VisualThinker.Core;
 
 [assembly: NeoRpcJsonContext(typeof(VisualThinker.Desktop.AppJsonContext))]
 
@@ -13,7 +14,18 @@ internal static class Program
     {
         return NeoApp.Run(args, app =>
         {
-            app.Title = "NeoAstra App";
+            app.Title = ProductInfo.Name;
+            // The app has its own shortcuts (zoom, find-like keys, reload...), so the engine's built-in ones, its
+            // context menu, page zoom and history navigation are switched off. Editing keys (copy, paste, undo in
+            // text fields) are never affected.
+            app.BrowserFeatures = new NeoBrowserFeatures
+            {
+                AcceleratorKeys = false,
+                ContextMenus = false,
+                ZoomControls = false,
+                StatusBar = false,
+                HistoryNavigation = false,
+            };
             app.UseRpc(rpc => rpc.AddGreetingService(new GreetingService()));
         });
     }

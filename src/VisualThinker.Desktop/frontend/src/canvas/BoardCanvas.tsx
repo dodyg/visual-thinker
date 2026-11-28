@@ -15,6 +15,7 @@ import { memo, useCallback, useEffect, useMemo } from "react";
 import { useBoardStore } from "@/store/boardStore";
 import { toFlowNodes, type FlowItemNode } from "@/store/flowAdapter";
 import { useUiStore } from "@/store/uiStore";
+import { setCanvasCommands } from "@/features/shortcuts/keymap";
 import { useClipboardEvents } from "@/features/clipboard/useClipboardEvents";
 import { addShape, snap } from "@/store/actions/items";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
@@ -71,27 +72,16 @@ function Canvas() {
     [screenToFlowPosition],
   );
 
-  // Shift+1 zoom to fit, Shift+2 zoom to selection.
+  // The shortcut registry (keymap.ts) runs these for Shift+1 and Shift+2.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (
-        e.target instanceof HTMLElement &&
-        e.target.closest("input, textarea, [contenteditable]:not([contenteditable=false])")
-      )
-        return;
-      if (e.code === "Digit1") {
-        e.preventDefault();
-        void fitView({ padding: 32 });
-      } else if (e.code === "Digit2") {
+    setCanvasCommands({
+      zoomToFit: () => void fitView({ padding: 32 }),
+      zoomToSelection: () => {
         const ids = [...useUiStore.getState().selection];
-        if (ids.length === 0) return;
-        e.preventDefault();
         void fitView({ nodes: ids.map((id) => ({ id })), padding: 32 });
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+      },
+    });
+    return () => setCanvasCommands(null);
   }, [fitView]);
 
   return (
