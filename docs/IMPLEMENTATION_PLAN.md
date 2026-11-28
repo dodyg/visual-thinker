@@ -1219,6 +1219,7 @@ Append entries as `- [task id] [date] finding → proposed action`.
 - [P0-04] [2026-11-28] typescript-eslint 8.74 refuses TS 7. Workaround: `typescript` is aliased to `@typescript/typescript6` (used only by ESLint) and TS 7.0.2 is installed as `typescript7`; the `typecheck` script runs `node_modules/typescript7/bin/tsc`. `.npmrc` has `legacy-peer-deps=true` for the same reason. Revisit when typescript-eslint supports TS 7.1.
 - [P1-03] [2026-11-28] React Flow 13.0.3 differs from plan §2.2: the colour prop is `forceColorMode` (not `colorMode`); `onNodesChange` receives a `NodeChangeset` (use `.toArray()`). Offline check allowlists reactflow.dev strings (error messages, hidden attribution).
 - [P1-04] [2026-11-28] TextBlock draws one `<text>` per line (not one `<text>` with a `<tspan>` per line) so rtl lines can use `direction="rtl"` with x at the right edge (ADR 0001). For rtl lines left/right alignment means start/end and flips. The Playwright Arabic screenshot baseline is deferred to P1-05, when shapes first render text on the canvas.
+- [P1-06] [2026-11-28] shadcn 4.23 generated `export { cn } from "cn"` and added the unrelated npm package `cn`; replaced with a local `cn` (clsx + tailwind-merge) in `src/lib/utils.ts` and removed the package. Re-check after any `shadcn add`.
 - [P0-02] [2026-11-28] shadcn 4.23 `init` is interactive unless `-d`; used `-d -t vite -b radix --rtl`. It added a Geist font import (removed; Inter is used per P0-03).
 
 ---
