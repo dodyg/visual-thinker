@@ -1,0 +1,76 @@
+namespace VisualThinker.Desktop.Rpc.Dtos;
+
+/// <summary>Result status strings shared by all methods.</summary>
+public static class Status
+{
+    public const string Ok = "ok";
+    public const string Canceled = "canceled";
+    public const string Error = "error";
+}
+
+public sealed record ErrorDto(string Code, string Message);
+
+// ---- board service ---------------------------------------------------------------------------------------------
+
+public sealed record AssetDto(string Id, int W, int H, string PngBase64);
+
+public sealed record BoardPayload(
+    string BoardId,
+    string? Path,
+    string DisplayName,
+    string BoardJson,
+    IReadOnlyList<AssetDto> Assets,
+    bool ReadOnlyUntilEdit);
+
+public sealed record GetStartupBoardRequest;
+
+public sealed record BoardResponse(string Status, BoardPayload? Board, ErrorDto? Error);
+
+public sealed record OpenBoardRequest(string? Path);
+
+public sealed record SaveBoardRequest(string BoardId, int Revision, string BoardJson);
+
+public sealed record SaveBoardAsRequest(string BoardId, int Revision, string BoardJson, string SuggestedName);
+
+public sealed record SaveResponse(string Status, string? Path, ErrorDto? Error);
+
+public sealed record AutosaveRequest(string BoardId, int Revision, string BoardJson);
+
+/// <summary><c>Target</c> is <c>file</c> or <c>recovery</c> (where the autosave went).</summary>
+public sealed record AutosaveResponse(string Status, string? Target, ErrorDto? Error);
+
+public sealed record ListRecentRequest;
+
+public sealed record RecentItemDto(string Path, string Name, string LastOpenedUtc, bool Exists);
+
+public sealed record ListRecentResponse(IReadOnlyList<RecentItemDto> Items);
+
+public sealed record ReportStateRequest(string BoardId, bool Dirty, string Title);
+
+public sealed record ReportStateResponse;
+
+// ---- settings service ------------------------------------------------------------------------------------------
+
+public sealed record GetSettingsRequest;
+
+public sealed record AppSettingsDto(
+    string Theme,
+    string Language,
+    IReadOnlyList<string> RecentColors,
+    string? LastExportOptionsJson,
+    bool GridByDefault,
+    bool MinimapByDefault);
+
+public sealed record SetSettingsRequest(AppSettingsDto Settings);
+
+public sealed record SettingsResponse(AppSettingsDto Settings);
+
+// ---- app service -----------------------------------------------------------------------------------------------
+
+public sealed record LogRequest(string Level, string Message);
+
+public sealed record LogResponse;
+
+public sealed record OpenLinkRequest(string Url);
+
+public sealed record OpenLinkResponse(string Status);

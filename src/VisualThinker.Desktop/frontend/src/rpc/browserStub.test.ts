@@ -11,4 +11,6 @@ test.skipIf(!existsSync(manifestPath))("every stubbed command exists in the NeoA
   };
   const real = new Set(manifest.services.flatMap((s) => s.commands.map((c) => `${s.name}.${c.name}`)));
   for (const name of Object.keys(stubCommands)) expect(real.has(name), name).toBe(true);
+  // And the other way round: every real command has a stub, so the browser preview never hits a missing one.
+  for (const name of real) expect(name in stubCommands, `stub is missing ${name}`).toBe(true);
 });

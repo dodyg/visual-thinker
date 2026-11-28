@@ -1,0 +1,57 @@
+using VisualThinker.Core.Files;
+using VisualThinker.Core.Logging;
+using VisualThinker.Core.Paths;
+using VisualThinker.Core.Settings;
+
+namespace VisualThinker.Desktop.Composition;
+
+/// <summary>
+/// The composition root: builds the object graph once, before <c>NeoApp.Run</c>, and passes instances into the
+/// generated <c>rpc.AddXxx(...)</c> calls. Services never construct their own dependencies.
+/// </summary>
+public sealed class AppServices
+{
+    public required AppPaths Paths { get; init; }
+
+    public required ILog Log { get; init; }
+
+    public required BoardFileStore Boards { get; init; }
+
+    public required SettingsStore Settings { get; init; }
+
+    public required RecentFiles Recent { get; init; }
+
+    public required NeoDesktopShell Shell { get; init; }
+
+    /// <summary>A board file passed on the command line (double-click in Explorer); handed to the first window once.</summary>
+    public StartupFile Startup { get; init; } = new(null);
+}
+
+/// <summary>Holds the startup file until a window takes it.</summary>
+public sealed class StartupFile(string? path)
+{
+    private string? pending = path;
+
+    public string? Take() => Interlocked.Exchange(ref pending, null);
+}
+
+public static class AppComposition
+{
+    public static AppServices Create(string[] args, AppPaths? paths = null)
+    {
+        paths ??= AppPaths.Default();
+        paths.EnsureCreated();
+        var log = new FileLog(paths.Logs);
+        var startup = args.FirstOrDefault(a => a.EndsWith(VisualThinker.Core.ProductInfo.FileExtension, StringComparison.OrdinalIgnoreCase) && File.Exists(a));
+        return new AppServices
+        {
+            Paths = paths,
+            Log = log,
+            Boards = new BoardFileStore(paths, log),
+            Settings = new SettingsStore(paths.SettingsFile, log),
+            Recent = new RecentFiles(paths.RecentFile, log: log),
+            Shell = new NeoDesktopShell(),
+            Startup = new StartupFile(startup is null ? null : Path.GetFullPath(startup)),
+        };
+    }
+}
