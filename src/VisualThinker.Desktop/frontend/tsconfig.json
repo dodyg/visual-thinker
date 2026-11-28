@@ -6,6 +6,7 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "jsx": "react-jsx",
     "types": ["vite/client"],
@@ -16,5 +17,5 @@
       "@neoastra/client": ["./node_modules/@neoastra/client/dist/index.d.ts"]
     }
   },
-  "include": ["src", "vite.config.ts", "vite.browser.config.ts", "vitest.config.ts"]
+  "include": ["src", "e2e", "playwright.config.ts", "vite.config.ts", "vite.browser.config.ts", "vitest.config.ts"]
 }

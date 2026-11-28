@@ -1,0 +1,14 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { expect, test } from "vitest";
+import { stubCommands } from "./browserStub";
+
+const manifestPath = resolve(process.cwd(), "../obj/neoastra/neoastra.manifest.json");
+
+test.skipIf(!existsSync(manifestPath))("every stubbed command exists in the NeoAstra manifest", () => {
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    services: { name: string; commands: { name: string }[] }[];
+  };
+  const real = new Set(manifest.services.flatMap((s) => s.commands.map((c) => `${s.name}.${c.name}`)));
+  for (const name of Object.keys(stubCommands)) expect(real.has(name), name).toBe(true);
+});
