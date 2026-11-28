@@ -293,3 +293,72 @@ test("dragging the label of a selected connector slides it along the line", asyn
   expect(moved).toBeGreaterThanOrEqual(0);
   expect(await connectors(page)).toHaveLength(1);
 });
+
+/** Drag from the right handle of the first shape to a spot of empty canvas. */
+async function dragToEmpty(page: Page, box: { x: number; y: number }, to: { x: number; y: number }) {
+  const [a] = await shapes(page);
+  await page.mouse.move(box.x + 300, box.y + 250);
+  const hb = (await page.locator(`[data-testid=shape-${a!.id}] .react-flow__handle-right`).boundingBox())!;
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + to.x - 40, box.y + to.y, { steps: 5 });
+  await page.mouse.move(box.x + to.x, box.y + to.y, { steps: 5 });
+  await page.mouse.up();
+}
+
+test("dropping a connector on empty canvas offers a picker; choosing creates the shape, attaches it and starts typing", async ({
+  page,
+}) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await drop(page, "r", box.x + 300, box.y + 250);
+  await dragToEmpty(page, box, { x: 600, y: 450 });
+  await expect(page.getByTestId("shape-picker")).toBeVisible();
+  expect(await connectors(page)).toHaveLength(0); // nothing is created before a choice
+
+  await page.getByTestId("picker-diamond").click();
+  await expect(page.getByTestId("shape-picker")).toHaveCount(0);
+  const all2 = await shapes(page);
+  expect(all2).toHaveLength(2);
+  const made = all2[1]!;
+  expect((made as { kind?: string }).kind).toBe("diamond");
+  // The diamond's left side touches the drop point (8 px grid snap, so within 6 px).
+  expect(Math.abs(made.x - 600)).toBeLessThanOrEqual(6);
+  const [c] = await connectors(page);
+  expect(c!.target).toEqual({ itemId: made.id, side: "left" });
+  expect(c!.routing).toBe("elbow");
+  // Straight into text editing: type a label.
+  await expect(page.getByTestId("text-editor")).toBeFocused();
+  await page.keyboard.type("Next");
+  await page.keyboard.press("Escape");
+
+  // One undo removes the typing... and one more the shape and its connector together.
+  await page.keyboard.press("Control+z");
+  expect(await shapes(page)).toHaveLength(2);
+  await page.keyboard.press("Control+z");
+  expect(await shapes(page)).toHaveLength(1);
+  expect(await connectors(page)).toHaveLength(0);
+});
+
+test("Escape cancels the picker and leaves nothing behind", async ({ page }) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await drop(page, "r", box.x + 300, box.y + 250);
+  await dragToEmpty(page, box, { x: 600, y: 450 });
+  await expect(page.getByTestId("shape-picker")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("shape-picker")).toHaveCount(0);
+  expect(await shapes(page)).toHaveLength(1);
+  expect(await connectors(page)).toHaveLength(0);
+});
+
+test("clicking away from the picker also cancels", async ({ page }) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await drop(page, "r", box.x + 300, box.y + 250);
+  await dragToEmpty(page, box, { x: 600, y: 450 });
+  await expect(page.getByTestId("shape-picker")).toBeVisible();
+  await page.mouse.click(box.x + 900, box.y + 120);
+  await expect(page.getByTestId("shape-picker")).toHaveCount(0);
+  expect(await shapes(page)).toHaveLength(1);
+});

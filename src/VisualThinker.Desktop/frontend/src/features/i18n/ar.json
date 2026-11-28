@@ -136,5 +136,7 @@
   "marker.arrow": "سهم",
   "marker.triangle": "مثلث",
   "marker.circle": "دائرة",
-  "marker.diamond": "معين"
+  "marker.diamond": "معين",
+  "picker.title": "أضف شكلاً هنا",
+  "picker.sticky": "ملاحظة لاصقة"
 }

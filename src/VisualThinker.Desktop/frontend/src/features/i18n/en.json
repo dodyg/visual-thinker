@@ -136,5 +136,7 @@
   "marker.arrow": "Arrow",
   "marker.triangle": "Triangle",
   "marker.circle": "Circle",
-  "marker.diamond": "Diamond"
+  "marker.diamond": "Diamond",
+  "picker.title": "Add a shape here",
+  "picker.sticky": "Sticky note"
 }

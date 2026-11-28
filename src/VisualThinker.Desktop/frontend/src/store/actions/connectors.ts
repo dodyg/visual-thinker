@@ -1,5 +1,9 @@
 import type { ColorRef, ConnectorEnd, ConnectorItem, Id, Label, ShapeKind, Side } from "@/model/types";
+import { attachRect, facingSide, placeWithSideAt } from "@/geometry/connectorLayout";
+import type { Point } from "@/geometry/connectors";
+import { DEFAULT_SIZES } from "@/model/defaults";
 import { newId } from "@/model/ids";
+import { addShape, snap } from "./items";
 import { useBoardStore } from "../boardStore";
 
 /** Shapes that mean "flowchart": connectors touching one default to elbow routing. */
@@ -127,4 +131,38 @@ export function setConnectorLabelT(id: Id, t: number): void {
     if (item?.type === "connector" && item.label)
       item.label.t = Math.round(Math.min(1, Math.max(0, t)) * 1000) / 1000;
   });
+}
+
+/** Shapes the drop picker offers (the sticky note joins in P3). */
+export const PICKER_KINDS: readonly ShapeKind[] = [
+  "rectangle",
+  "roundedRectangle",
+  "ellipse",
+  "diamond",
+  "pill",
+  "parallelogram",
+];
+
+/**
+ * A connector end was dropped on empty canvas and a shape was picked: creates the shape so its facing side touches the
+ * drop point, joins it to the start item, and returns the new shape's id (null when the start item is gone). The shape
+ * and the connector are one undo step.
+ */
+export function addShapeAndConnect(from: EndRef, drop: Point, kind: ShapeKind): Id | null {
+  const { doc } = useBoardStore.getState();
+  const rect = attachRect(doc.items[from.itemId]);
+  if (!rect) return null;
+  const size = DEFAULT_SIZES[kind];
+  const side = facingSide(rect, from.side, drop);
+  const at = placeWithSideAt(drop, size, side);
+  const board = useBoardStore.getState();
+  board.beginGesture();
+  try {
+    // addShape centres on the point it is given and snaps to the grid.
+    const id = addShape(kind, snap(at.x) + size.w / 2, snap(at.y) + size.h / 2);
+    addConnector(from, { itemId: id, side });
+    return id;
+  } finally {
+    board.endGesture("Add shape and connector");
+  }
 }

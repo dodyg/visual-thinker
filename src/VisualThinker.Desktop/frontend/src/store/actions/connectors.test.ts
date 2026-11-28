@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { endTargetAt, layoutConnector, layoutInDoc, PIN_RADIUS } from "@/geometry/connectorLayout";
+import {
+  endTargetAt,
+  facingSide,
+  layoutConnector,
+  layoutInDoc,
+  PIN_RADIUS,
+  placeWithSideAt,
+} from "@/geometry/connectorLayout";
 import { itemBounds } from "@/geometry/bounds";
 import type { Measurer } from "@/geometry/text";
 import { DEFAULT_SIZES, defaultShapeStyleFor, emptyDocState } from "@/model/defaults";
@@ -10,6 +17,8 @@ import { toFlowEdges } from "@/store/flowAdapter";
 import { deleteItems } from "./items";
 import {
   addConnector,
+  addShapeAndConnect,
+  PICKER_KINDS,
   reconnectEnd,
   removeEmptyLabel,
   setConnectorLabel,
@@ -288,5 +297,73 @@ describe("labels", () => {
     setConnectorLabel(id, [{ t: "A very long label that sticks out of the line" }], 0.5);
     const labelled = itemBounds(conn(id), doc(), measurer)!;
     expect(labelled.h).toBeGreaterThan(plain.h);
+  });
+});
+
+describe("shape picker: placement", () => {
+  const box = { x: 0, y: 0, w: 160, h: 80 };
+  test("the new shape's facing side is opposite the start side, or faces back along the dominant direction", () => {
+    expect(facingSide(box, "right", { x: 300, y: 40 })).toBe("left");
+    expect(facingSide(box, "bottom", { x: 80, y: 200 })).toBe("top");
+    expect(facingSide(box, undefined, { x: 400, y: 50 })).toBe("left");
+    expect(facingSide(box, undefined, { x: -200, y: 50 })).toBe("right");
+    expect(facingSide(box, undefined, { x: 90, y: 300 })).toBe("top");
+    expect(facingSide(box, undefined, { x: 90, y: -300 })).toBe("bottom");
+  });
+
+  test("the middle of the facing side lands on the drop point", () => {
+    const size = { w: 160, h: 80 };
+    expect(placeWithSideAt({ x: 500, y: 300 }, size, "left")).toEqual({ x: 500, y: 260 });
+    expect(placeWithSideAt({ x: 500, y: 300 }, size, "right")).toEqual({ x: 340, y: 260 });
+    expect(placeWithSideAt({ x: 500, y: 300 }, size, "top")).toEqual({ x: 420, y: 300 });
+    expect(placeWithSideAt({ x: 500, y: 300 }, size, "bottom")).toEqual({ x: 420, y: 220 });
+  });
+});
+
+describe("addShapeAndConnect", () => {
+  test("creates the shape beside the drop point, joined to the start with a pinned facing side", () => {
+    const id = addShapeAndConnect({ itemId: "a", side: "right" }, { x: 600, y: 200 }, "ellipse")!;
+    const made = doc().items[id]!;
+    expect(made.type === "shape" && made.kind).toBe("ellipse");
+    if (made.type !== "shape") throw new Error("shape expected");
+    // Left side of the new shape touches the drop point (within the 8 px grid snap).
+    expect(Math.abs(made.x - 600)).toBeLessThanOrEqual(4);
+    expect(Math.abs(made.y + made.h / 2 - 200)).toBeLessThanOrEqual(4);
+    const c = Object.values(doc().items).find((i): i is ConnectorItem => i.type === "connector")!;
+    expect(c.source).toEqual({ itemId: "a", side: "right" });
+    expect(c.target).toEqual({ itemId: id, side: "left" });
+  });
+
+  test("the shape and the connector are one undo step", () => {
+    const before = useBoardStore.getState().past.length;
+    addShapeAndConnect({ itemId: "a", side: "bottom" }, { x: 100, y: 400 }, "diamond");
+    expect(useBoardStore.getState().past.length).toBe(before + 1);
+    useBoardStore.getState().undo();
+    expect(Object.keys(doc().items).sort()).toEqual(["a", "b", "c"]);
+  });
+
+  test("a flowchart kind gives an elbow connector; a plain rectangle a straight one", () => {
+    addShapeAndConnect({ itemId: "a", side: "right" }, { x: 600, y: 0 }, "diamond");
+    addShapeAndConnect({ itemId: "a", side: "right" }, { x: 600, y: 200 }, "rectangle");
+    const routings = Object.values(doc().items)
+      .filter((i): i is ConnectorItem => i.type === "connector")
+      .map((c) => c.routing);
+    expect(routings).toEqual(["elbow", "straight"]);
+  });
+
+  test("a missing start item creates nothing", () => {
+    expect(addShapeAndConnect({ itemId: "nope" }, { x: 0, y: 0 }, "rectangle")).toBeNull();
+    expect(Object.keys(doc().items)).toHaveLength(3);
+  });
+
+  test("the picker offers the plan's shapes", () => {
+    expect([...PICKER_KINDS]).toEqual([
+      "rectangle",
+      "roundedRectangle",
+      "ellipse",
+      "diamond",
+      "pill",
+      "parallelogram",
+    ]);
   });
 });

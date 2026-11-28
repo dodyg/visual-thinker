@@ -1,8 +1,18 @@
 import { create } from "zustand";
 import type { Guide } from "@/geometry/snapping";
 import type { GapMarker } from "@/geometry/spacing";
-import type { Id, ShapeKind } from "@/model/types";
+import type { Id, ShapeKind, Side } from "@/model/types";
 import { useBoardStore } from "./boardStore";
+
+export interface ShapePickerState {
+  from: Id;
+  /** Side of the start item the connector left from (the handle dragged), when it was a handle. */
+  side?: Side;
+  /** Drop point in flow coordinates. */
+  at: { x: number; y: number };
+  /** Same point in client (screen) coordinates, to position the popover. */
+  screen: { x: number; y: number };
+}
 
 export type Tool = "select" | "shape" | "connector" | "sticky" | "text" | "mindmap";
 export type Theme = "light" | "dark";
@@ -35,6 +45,9 @@ export interface UiStore {
   shortcutsOpen: boolean;
   /** Connector tool: the item chosen as the start, waiting for a click on the end. */
   connectorFrom: Id | null;
+  /** A connector end was dropped on empty canvas: where, and what it started from. Null = no picker. */
+  picker: ShapePickerState | null;
+  setPicker(p: ShapePickerState | null): void;
   exportOpen: boolean;
   setExportOpen(open: boolean): void;
   setShortcutsOpen(open: boolean): void;
@@ -65,6 +78,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   readOnlyUntilEdit: false,
   shortcutsOpen: false,
   connectorFrom: null,
+  picker: null,
+  setPicker: (picker) => set({ picker }),
   exportOpen: false,
   setExportOpen: (open) => set({ exportOpen: open }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),

@@ -1,4 +1,5 @@
 import { BoardCanvas } from "@/canvas/BoardCanvas";
+import { ShapePicker } from "@/canvas/overlays/ShapePicker";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { ExportDialog } from "@/features/export/ExportDialog";
 import { MainMenu } from "@/components/MainMenu";
@@ -22,6 +23,7 @@ export function App() {
           <BoardCanvas />
           <Toolbar />
           <ShortcutsDialog />
+          <ShapePicker />
           <ExportDialog />
           <Toaster />
         </main>

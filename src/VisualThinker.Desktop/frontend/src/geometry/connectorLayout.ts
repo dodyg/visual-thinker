@@ -124,3 +124,33 @@ export function endTargetAt(doc: Pick<DocState, "items" | "order">, p: Point): E
   }
   return null;
 }
+
+// ---- a shape created at the end of a dragged connector -------------------------------------------------------------
+
+const OPPOSITE: Record<Side, Side> = { top: "bottom", bottom: "top", left: "right", right: "left" };
+
+/**
+ * The side of a new shape that faces the connector's start: opposite the pinned start side when there is one, else the
+ * side facing back along the dominant direction from the start shape to the drop point.
+ */
+export function facingSide(from: Rect, startSide: Side | undefined, drop: Point): Side {
+  if (startSide) return OPPOSITE[startSide];
+  const dx = drop.x - (from.x + from.w / 2);
+  const dy = drop.y - (from.y + from.h / 2);
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? "left" : "right";
+  return dy >= 0 ? "top" : "bottom";
+}
+
+/** Top-left of a w x h shape placed so the middle of its `side` touches `drop`. */
+export function placeWithSideAt(drop: Point, size: { w: number; h: number }, side: Side): Point {
+  switch (side) {
+    case "left":
+      return { x: drop.x, y: drop.y - size.h / 2 };
+    case "right":
+      return { x: drop.x - size.w, y: drop.y - size.h / 2 };
+    case "top":
+      return { x: drop.x - size.w / 2, y: drop.y };
+    case "bottom":
+      return { x: drop.x - size.w / 2, y: drop.y - size.h };
+  }
+}

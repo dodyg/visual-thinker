@@ -83,8 +83,18 @@ function Canvas() {
         useBoardStore.getState().doc,
         screenToFlowPosition({ x: pt.clientX, y: pt.clientY }),
       );
-      if (!hit) return;
       const side = state.fromHandle?.id;
+      const flow = screenToFlowPosition({ x: pt.clientX, y: pt.clientY });
+      if (!hit) {
+        // Dropped on empty canvas: offer a shape to create and attach there (P2-04).
+        useUiStore.getState().setPicker({
+          from: state.fromNode.id,
+          ...(isSide(side) ? { side } : {}),
+          at: flow,
+          screen: { x: pt.clientX, y: pt.clientY },
+        });
+        return;
+      }
       const id = addConnector({ itemId: state.fromNode.id, ...(isSide(side) ? { side } : {}) }, hit);
       if (id) useUiStore.getState().setSelection([id]);
     },
