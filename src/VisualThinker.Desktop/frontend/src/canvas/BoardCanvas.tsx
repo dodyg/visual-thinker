@@ -15,6 +15,7 @@ import { memo, useCallback, useEffect, useMemo } from "react";
 import { useBoardStore } from "@/store/boardStore";
 import { toFlowNodes, type FlowItemNode } from "@/store/flowAdapter";
 import { useUiStore } from "@/store/uiStore";
+import { useClipboardEvents } from "@/features/clipboard/useClipboardEvents";
 import { addShape, snap } from "@/store/actions/items";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
 import { FloatingToolbar } from "./overlays/FloatingToolbar";
@@ -43,6 +44,7 @@ function Canvas() {
   const theme = useUiStore((s) => s.theme);
   const { fitView, screenToFlowPosition } = useReactFlow();
   const { onNodesChange, onDragStart, onDragStop } = useFlowChanges();
+  useClipboardEvents();
 
   const nodes = useMemo(() => toFlowNodes(doc, selection), [doc, selection]);
 

@@ -1,6 +1,7 @@
 import type { ShapeKind } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { nudge } from "@/store/actions/arrange";
+import { duplicateSelection } from "@/store/actions/clipboard";
 import { expandSelection, groupItems, ungroupItems } from "@/store/actions/groups";
 import { deleteItems } from "@/store/actions/items";
 import { useUiStore, type Tool } from "@/store/uiStore";
@@ -48,6 +49,10 @@ export function handleKey(
     if (key === "y") {
       board.redo();
       return true;
+    }
+    if (key === "d") {
+      duplicateSelection();
+      return true; // also stops the browser bookmark shortcut
     }
     if (key === "g" && ui.selection.size > 0) {
       const ids = expandSelection(board.doc, ui.selection, ui.enteredGroup);
