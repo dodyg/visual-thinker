@@ -138,5 +138,14 @@
   "marker.circle": "Circle",
   "marker.diamond": "Diamond",
   "picker.title": "Add a shape here",
-  "picker.sticky": "Sticky note"
+  "picker.sticky": "Sticky note",
+  "flow.yes": "Yes",
+  "flow.no": "No",
+  "quickAdd.top": "Add shape above",
+  "quickAdd.right": "Add shape to the right",
+  "quickAdd.bottom": "Add shape below",
+  "quickAdd.left": "Add shape to the left",
+  "sc.quickAdd": "Add a connected copy of the shape",
+  "sc.nextShape": "Next connected shape",
+  "sc.previousShape": "Previous connected shape"
 }

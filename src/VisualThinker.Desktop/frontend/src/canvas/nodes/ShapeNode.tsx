@@ -7,6 +7,7 @@ import type { FlowItemNode } from "@/store/flowAdapter";
 import { topGroupOf } from "@/store/actions/groups";
 import { addConnector } from "@/store/actions/connectors";
 import { useUiStore } from "@/store/uiStore";
+import { QuickAddArrows } from "../overlays/QuickAddArrows";
 import { ShapeVisual } from "@/visuals/ShapeVisual";
 import { getMeasurer } from "../measurer";
 import { TextEditor } from "../overlays/TextEditor";
@@ -64,6 +65,7 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
   const theme = useUiStore((s) => s.theme);
   const editing = useUiStore((s) => s.editing === id);
   const connectorTool = useUiStore((s) => s.tool === "connector");
+  const onlyThisSelected = useUiStore((s) => s.selection.size === 1 && s.selection.has(id));
   const [hover, setHover] = useState(false);
   const shift = useShiftHeld();
   if (!item || item.type !== "shape") return null;
@@ -95,6 +97,7 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
         <ShapeVisual item={item} theme={theme} measurer={getMeasurer()} hideText={editing} />
       </svg>
       {editing && <TextEditor item={item} />}
+      {selected && onlyThisSelected && hover && !editing && !item.locked && <QuickAddArrows id={item.id} />}
       {SIDES.map(([position, side]) => (
         <Handle
           key={side}

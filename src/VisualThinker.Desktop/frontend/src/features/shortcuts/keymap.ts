@@ -1,10 +1,12 @@
 import type { StringKey } from "@/features/i18n/i18n";
-import type { ShapeKind } from "@/model/types";
+import type { ShapeKind, Side } from "@/model/types";
 import { getExportCommands } from "@/features/export/exportActions";
 import { getFileCommands } from "@/features/files/fileCommands";
 import { useBoardStore } from "@/store/boardStore";
 import { nudge } from "@/store/actions/arrange";
 import { duplicateSelection } from "@/store/actions/clipboard";
+import { navigate } from "@/features/flowchart/navigation";
+import { quickAddAndEdit } from "@/store/actions/quickAdd";
 import { expandSelection, groupItems, ungroupItems } from "@/store/actions/groups";
 import { deleteItems } from "@/store/actions/items";
 import { useUiStore, type Tool } from "@/store/uiStore";
@@ -93,6 +95,15 @@ const arrow = (id: string, key: string, dx: number, dy: number, step: number): S
   },
 });
 
+/** Tab / Shift+Tab: select the next or previous connected shape; falls through when there is none. */
+function stepConnected(direction: "next" | "previous"): boolean | void {
+  const only = onlySelectedShape();
+  if (!only) return false;
+  const target = navigate(useBoardStore.getState().doc, only, direction);
+  if (!target) return false;
+  useUiStore.getState().setSelection([target]);
+}
+
 /** The shortcut table: one entry per action. Unimplemented shortcuts are absent, not stubbed. */
 export const SHORTCUTS: Shortcut[] = [
   tool("tool.select", "V", "select", undefined, "tool.select"),
@@ -118,6 +129,36 @@ export const SHORTCUTS: Shortcut[] = [
       if (!id || useBoardStore.getState().doc.items[id]?.type !== "connector") return false;
       useUiStore.getState().startEditing(id); // a connector label
     },
+  },
+  {
+    id: "flow.quickAdd",
+    keys: ["Mod+ArrowUp", "Mod+ArrowRight", "Mod+ArrowDown", "Mod+ArrowLeft"],
+    when: "canvas",
+    category: "edit",
+    label: "sc.quickAdd",
+    run: (e) => {
+      const only = onlySelectedShape();
+      if (!only) return false;
+      const side = { ArrowUp: "top", ArrowRight: "right", ArrowDown: "bottom", ArrowLeft: "left" }[e.key];
+      if (!side) return false;
+      quickAddAndEdit(only, side as Side);
+    },
+  },
+  {
+    id: "flow.next",
+    keys: "Tab",
+    when: "canvas",
+    category: "edit",
+    label: "sc.nextShape",
+    run: () => stepConnected("next"),
+  },
+  {
+    id: "flow.previous",
+    keys: "Shift+Tab",
+    when: "canvas",
+    category: "edit",
+    label: "sc.previousShape",
+    run: () => stepConnected("previous"),
   },
   {
     id: "edit.undo",

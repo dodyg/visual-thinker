@@ -138,5 +138,14 @@
   "marker.circle": "دائرة",
   "marker.diamond": "معين",
   "picker.title": "أضف شكلاً هنا",
-  "picker.sticky": "ملاحظة لاصقة"
+  "picker.sticky": "ملاحظة لاصقة",
+  "flow.yes": "نعم",
+  "flow.no": "لا",
+  "quickAdd.top": "إضافة شكل أعلاه",
+  "quickAdd.right": "إضافة شكل إلى اليمين",
+  "quickAdd.bottom": "إضافة شكل أسفله",
+  "quickAdd.left": "إضافة شكل إلى اليسار",
+  "sc.quickAdd": "إضافة نسخة متصلة من الشكل",
+  "sc.nextShape": "الشكل المتصل التالي",
+  "sc.previousShape": "الشكل المتصل السابق"
 }

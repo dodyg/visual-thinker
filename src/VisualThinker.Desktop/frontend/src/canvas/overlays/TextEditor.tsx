@@ -7,7 +7,10 @@ import type { ShapeItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { setLabel } from "@/store/actions/items";
 import { updateTextStyle } from "@/store/actions/styles";
+import { quickAddAndEdit } from "@/store/actions/quickAdd";
 import { useUiStore } from "@/store/uiStore";
+
+const ARROW_SIDE = { ArrowUp: "top", ArrowRight: "right", ArrowDown: "bottom", ArrowLeft: "left" } as const;
 
 /** Reads the editor's text. Chromium adds a trailing newline to plaintext-only fields; jsdom has no innerText. */
 export function readEditorText(el: HTMLElement): string {
@@ -87,7 +90,13 @@ export function TextEditor({ item }: TextEditorProps) {
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     e.stopPropagation(); // global shortcuts and canvas keys must not see typing
     const mod = e.ctrlKey || e.metaKey;
-    if (e.key === "Escape") {
+    const arrow = ARROW_SIDE[e.key as keyof typeof ARROW_SIDE];
+    if (arrow && mod && !e.shiftKey && !e.altKey) {
+      // Quick-add from inside the editor: commit this text first, then add and edit the new shape.
+      e.preventDefault();
+      finish();
+      quickAddAndEdit(item.id, arrow);
+    } else if (e.key === "Escape") {
       e.preventDefault();
       finish();
     } else if (mod && e.key.toLowerCase() === "b") {
