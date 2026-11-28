@@ -1,0 +1,4 @@
+T:System.Net.Http.HttpClient;The app must stay offline (spec section 12)
+T:System.Net.WebClient;The app must stay offline (spec section 12)
+T:System.Net.Sockets.Socket;The app must stay offline (spec section 12)
+T:System.Net.Http.HttpMessageHandler;The app must stay offline (spec section 12)

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "neoastra.tool": {
+      "version": "1.14.0",
+      "commands": [
+        "neoastra"
+      ],
+      "rollForward": false
+    }
+  }
+}
