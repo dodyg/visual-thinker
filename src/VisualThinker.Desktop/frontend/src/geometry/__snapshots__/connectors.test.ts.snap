@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`connectorPath > curved: leaves and enters along the side normals 1`] = `"M100 25C231.59 25 268.41 160 400 160"`;
+
+exports[`connectorPath > elbow > bottom to top turns through a horizontal middle run 1`] = `"M50 50L50 167Q50 175 58 175L342 175Q350 175 350 183L350 300"`;
+
+exports[`connectorPath > elbow > leaves and enters perpendicular to the sides with a STUB-long run 1`] = `"M100 25L242 25Q250 25 250 33L250 152Q250 160 258 160L400 160"`;
+
+exports[`markerPath > arrow has its tip on the end point 1`] = `"M89 56.6L100 50L89 43.4"`;
+
+exports[`markerPath > circle has its tip on the end point 1`] = `"M100 50A3.85 3.85 0 1 0 92.3 50A3.85 3.85 0 1 0 100 50Z"`;
+
+exports[`markerPath > diamond has its tip on the end point 1`] = `"M100 50L94.5 54.4L89 50L94.5 45.6Z"`;
+
+exports[`markerPath > triangle has its tip on the end point 1`] = `"M100 50L89 55.5L89 44.5Z"`;
