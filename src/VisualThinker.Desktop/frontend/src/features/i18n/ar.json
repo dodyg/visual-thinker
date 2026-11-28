@@ -123,5 +123,18 @@
   "export.copyFailed": "تعذّر نسخ الصورة.",
   "export.tooLarge": "الصورة كبيرة جدًا للتصدير.",
   "export.tooLargeLimit": "سيتجاوز الحجم {max} بكسل في أحد الجانبين.",
-  "export.trySuggestion": "جرّب {scale}."
+  "export.trySuggestion": "جرّب {scale}.",
+  "conn.format": "تنسيق الموصل",
+  "conn.routing": "المسار",
+  "conn.straight": "مستقيم",
+  "conn.curved": "منحنٍ",
+  "conn.elbow": "بزاوية",
+  "conn.start": "علامة البداية",
+  "conn.end": "علامة النهاية",
+  "conn.unpin": "جوانب تلقائية",
+  "marker.none": "بلا",
+  "marker.arrow": "سهم",
+  "marker.triangle": "مثلث",
+  "marker.circle": "دائرة",
+  "marker.diamond": "معين"
 }

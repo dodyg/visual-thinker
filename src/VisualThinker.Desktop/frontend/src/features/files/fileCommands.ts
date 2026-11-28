@@ -60,7 +60,13 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
     return true;
   }
 
-  async function replaceWith(load: () => Promise<{ status: string; board: Payload | null; error: { code: string; message: string } | null }>) {
+  async function replaceWith(
+    load: () => Promise<{
+      status: string;
+      board: Payload | null;
+      error: { code: string; message: string } | null;
+    }>,
+  ) {
     await autosaver.flush(); // the current board is written (or goes to recovery) before it is replaced
     const res = await load();
     if (res.status === "ok" && res.board) {

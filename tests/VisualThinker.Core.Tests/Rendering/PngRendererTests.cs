@@ -30,6 +30,7 @@ public class PngRendererTests
     [Arguments("text")]
     [Arguments("mixed")]
     [Arguments("board")]
+    [Arguments("connectors")]
     public async Task Render_Fixture_MatchesGolden(string name)
     {
         var svg = await File.ReadAllTextAsync(GoldenPath(name + ".svg"));

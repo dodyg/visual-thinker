@@ -4,6 +4,8 @@ import { intersects, itemBounds, unionRects, type Rect } from "@/geometry/bounds
 import type { Measurer } from "@/geometry/text";
 import { NEUTRALS } from "@/features/color/palette";
 import type { DocState, ExportOptions, Id, Item } from "@/model/types";
+import { layoutInDoc } from "@/geometry/connectorLayout";
+import { ConnectorVisual } from "@/visuals/ConnectorVisual";
 import { ShadowFilter } from "@/visuals/defs";
 import { ShapeVisual } from "@/visuals/ShapeVisual";
 
@@ -33,10 +35,17 @@ const GRID_ID = "vt-export-grid";
 function itemsInScope(req: SvgRequest): Item[] {
   const { doc, options, selection, viewportRect } = req;
   const all = doc.order.flatMap((id) => (doc.items[id] ? [doc.items[id]] : []));
-  if (options.scope === "selection") return all.filter((i) => selection.has(i.id));
+  if (options.scope === "selection") {
+    // A connector comes along when both items it joins are selected (or it is selected itself).
+    return all.filter((i) =>
+      i.type === "connector"
+        ? selection.has(i.id) || (selection.has(i.source.itemId) && selection.has(i.target.itemId))
+        : selection.has(i.id),
+    );
+  }
   if (options.scope === "visible" && viewportRect)
     return all.filter((i) => {
-      const b = itemBounds(i);
+      const b = itemBounds(i, doc);
       return b !== null && intersects(b, viewportRect);
     });
   return all;
@@ -45,7 +54,7 @@ function itemsInScope(req: SvgRequest): Item[] {
 /** The area an export covers, before padding, or null when there is nothing to draw. */
 export function exportBounds(req: SvgRequest): Rect | null {
   if (req.options.scope === "visible" && req.viewportRect) return req.viewportRect;
-  return unionRects(itemsInScope(req).flatMap((i) => itemBounds(i) ?? []));
+  return unionRects(itemsInScope(req).flatMap((i) => itemBounds(i, req.doc) ?? []));
 }
 
 /** Renders SVG elements inside an <svg> root (so React uses the SVG namespace and casing) and returns the inside. */
@@ -68,6 +77,10 @@ function itemMarkup(item: Item, req: SvgRequest): string {
       return svgMarkup(
         <ShapeVisual item={item} theme={theme} measurer={req.measurer} shadowId={shadowIdOf(item)} />,
       );
+    case "connector": {
+      const layout = layoutInDoc(req.doc, item);
+      return layout ? svgMarkup(<ConnectorVisual connector={item} layout={layout} theme={theme} />) : "";
+    }
     default:
       return ""; // stickies, images, connectors and mind maps get their visuals in P2/P3
   }
@@ -116,7 +129,10 @@ export function toSvg(req: SvgRequest): SvgResult | null {
   }
   if (grid)
     parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#${GRID_ID})"/>`);
+  // Connectors go under the shapes, as on the canvas (React Flow draws its edge layer below the nodes).
+  for (const item of scoped.filter((i) => i.type === "connector")) parts.push(itemMarkup(item, req));
   for (const item of scoped) {
+    if (item.type === "connector") continue;
     const markup = itemMarkup(item, req);
     if (markup && "x" in item) parts.push(`<g transform="translate(${item.x},${item.y})">${markup}</g>`);
   }

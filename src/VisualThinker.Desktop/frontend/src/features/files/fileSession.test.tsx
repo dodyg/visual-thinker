@@ -25,7 +25,14 @@ function fakeApi(calls: Calls, files: Record<string, string> = {}): Api {
       getStartupBoard: () =>
         ok({
           status: "ok",
-          board: { boardId: "b-new", path: null, displayName: "Untitled", boardJson: "", assets: [], readOnlyUntilEdit: false },
+          board: {
+            boardId: "b-new",
+            path: null,
+            displayName: "Untitled",
+            boardJson: "",
+            assets: [],
+            readOnlyUntilEdit: false,
+          },
           error: null,
         }),
       openBoard: (r: { path: string | null }) => {
@@ -33,7 +40,14 @@ function fakeApi(calls: Calls, files: Record<string, string> = {}): Api {
         if (json === undefined) return ok({ status: "canceled", board: null, error: null });
         return ok({
           status: "ok",
-          board: { boardId: "b-open", path: r.path, displayName: "plan", boardJson: json, assets: [], readOnlyUntilEdit: true },
+          board: {
+            boardId: "b-open",
+            path: r.path,
+            displayName: "plan",
+            boardJson: json,
+            assets: [],
+            readOnlyUntilEdit: true,
+          },
           error: null,
         });
       },
@@ -68,7 +82,13 @@ beforeEach(() => {
   vi.useFakeTimers();
   calls = { autosaves: [], saves: [], states: [] };
   useBoardStore.getState().load(emptyDocState());
-  useUiStore.setState({ boardId: null, filePath: null, displayName: "Untitled", dirty: false, readOnlyUntilEdit: false });
+  useUiStore.setState({
+    boardId: null,
+    filePath: null,
+    displayName: "Untitled",
+    dirty: false,
+    readOnlyUntilEdit: false,
+  });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -106,9 +126,15 @@ test("panning does not make the board dirty and an opened file stays read-only u
   const json = JSON.stringify(emptyBoardDoc("VisualThinker", "0.1.0"));
   await mount(fakeApi(calls, { "C:/a/plan.board": json }));
   await act(() => getFileCommands()!.open("C:/a/plan.board"));
-  expect(useUiStore.getState()).toMatchObject({ boardId: "b-open", displayName: "plan", readOnlyUntilEdit: true });
+  expect(useUiStore.getState()).toMatchObject({
+    boardId: "b-open",
+    displayName: "plan",
+    readOnlyUntilEdit: true,
+  });
 
-  act(() => useBoardStore.getState().applySilent((d) => void (d.canvas.viewport = { x: 50, y: 50, zoom: 2 })));
+  act(() =>
+    useBoardStore.getState().applySilent((d) => void (d.canvas.viewport = { x: 50, y: 50, zoom: 2 })),
+  );
   await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
   expect(useUiStore.getState().dirty).toBe(false);
   expect(useUiStore.getState().readOnlyUntilEdit).toBe(true);
@@ -132,7 +158,11 @@ test("save writes the document, takes the new name and clears dirty", async () =
   await act(() => getFileCommands()!.save());
   expect(calls.saves).toHaveLength(1);
   expect(JSON.parse(calls.saves[0]!).items).toHaveLength(1);
-  expect(useUiStore.getState()).toMatchObject({ filePath: "C:/x/saved.board", displayName: "saved", dirty: false });
+  expect(useUiStore.getState()).toMatchObject({
+    filePath: "C:/x/saved.board",
+    displayName: "saved",
+    dirty: false,
+  });
   await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
   expect(calls.autosaves).toHaveLength(0);
 });

@@ -1,0 +1,219 @@
+import { beforeEach, describe, expect, test } from "vitest";
+import { endTargetAt, layoutConnector, layoutInDoc, PIN_RADIUS } from "@/geometry/connectorLayout";
+import { itemBounds } from "@/geometry/bounds";
+import type { Measurer } from "@/geometry/text";
+import { DEFAULT_SIZES, defaultShapeStyleFor, emptyDocState } from "@/model/defaults";
+import { deserialize, serialize } from "@/model/serialize";
+import type { ConnectorItem, ShapeItem, ShapeKind } from "@/model/types";
+import { useBoardStore } from "@/store/boardStore";
+import { toFlowEdges } from "@/store/flowAdapter";
+import { deleteItems } from "./items";
+import { addConnector, reconnectEnd, unpinEnd, updateConnectors } from "./connectors";
+import { toSvg } from "@/features/export/toSvg";
+import { defaultExportOptions } from "@/features/export/exportOptions";
+
+const measurer: Measurer = { width: (t, f) => [...t].length * f.sizePx * 0.6 };
+
+function shape(id: string, kind: ShapeKind, x: number, y: number): ShapeItem {
+  return {
+    id,
+    type: "shape",
+    kind,
+    x,
+    y,
+    ...DEFAULT_SIZES[kind],
+    style: defaultShapeStyleFor(kind),
+    label: [],
+    autoGrow: false,
+  };
+}
+
+function load(...items: ShapeItem[]) {
+  const d = emptyDocState();
+  for (const i of items) {
+    d.items[i.id] = i;
+    d.order.push(i.id);
+  }
+  useBoardStore.getState().load(d);
+}
+
+const doc = () => useBoardStore.getState().doc;
+const conn = (id: string) => doc().items[id] as ConnectorItem;
+
+beforeEach(() =>
+  load(shape("a", "rectangle", 0, 0), shape("b", "rectangle", 400, 0), shape("c", "diamond", 400, 300)),
+);
+
+describe("addConnector", () => {
+  test("rectangles get a straight connector with an arrow and the source stroke", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    expect(conn(id)).toMatchObject({
+      routing: "straight",
+      start: "none",
+      end: "arrow",
+      stroke: "sky.strong",
+      strokeWidth: 2,
+      source: { itemId: "a" },
+      target: { itemId: "b" },
+    });
+    expect(doc().order.at(-1)).toBe(id);
+  });
+
+  test("a flowchart shape at either end makes it an elbow", () => {
+    expect(conn(addConnector({ itemId: "a" }, { itemId: "c" })!).routing).toBe("elbow");
+    expect(conn(addConnector({ itemId: "c" }, { itemId: "a" })!).routing).toBe("elbow");
+  });
+
+  test("pinned sides are stored; free ends carry no side key", () => {
+    const id = addConnector({ itemId: "a", side: "right" }, { itemId: "b" })!;
+    expect(conn(id).source).toEqual({ itemId: "a", side: "right" });
+    expect(conn(id).target).toEqual({ itemId: "b" });
+  });
+
+  test("refuses itself, missing items and is one undo step", () => {
+    expect(addConnector({ itemId: "a" }, { itemId: "a" })).toBeNull();
+    expect(addConnector({ itemId: "a" }, { itemId: "nope" })).toBeNull();
+    const before = useBoardStore.getState().past.length;
+    addConnector({ itemId: "a" }, { itemId: "b" });
+    expect(useBoardStore.getState().past.length).toBe(before + 1);
+    useBoardStore.getState().undo();
+    expect(Object.values(doc().items).some((i) => i.type === "connector")).toBe(false);
+  });
+});
+
+describe("layout follows the shapes", () => {
+  test("moving a shape moves the connector's anchor", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    const before = layoutInDoc(doc(), conn(id))!;
+    expect(before.to).toEqual({ x: 400, y: 40 }); // left side of b
+    useBoardStore.getState().apply("move", (d) => {
+      const b = d.items.b;
+      if (b?.type === "shape") b.y = 200;
+    });
+    const after = layoutInDoc(doc(), conn(id))!;
+    expect(after.to.y).toBeGreaterThan(before.to.y);
+    expect(after.full.d).not.toBe(before.full.d);
+  });
+
+  test("a pinned side is kept even when another side would be nearer", () => {
+    const id = addConnector({ itemId: "a", side: "top" }, { itemId: "b" })!;
+    const l = layoutInDoc(doc(), conn(id))!;
+    expect(l.fromSide).toBe("top");
+    expect(l.from).toEqual({ x: 80, y: 0 });
+    unpinEnd(id, "source");
+    expect(layoutInDoc(doc(), conn(id))!.fromSide).toBe("right");
+  });
+
+  test("filled markers pull the line back by their inset; the open arrow does not", () => {
+    const spec = { routing: "straight", strokeWidth: 2, source: {}, target: {} } as const;
+    const a = { x: 0, y: 0, w: 100, h: 50 };
+    const b = { x: 300, y: 0, w: 100, h: 50 };
+    const filled = layoutConnector({ ...spec, start: "none", end: "triangle" }, a, b);
+    const open = layoutConnector({ ...spec, start: "none", end: "arrow" }, a, b);
+    expect(filled.full.length).toBe(200);
+    expect(filled.line.length).toBeCloseTo(200 - filled.endMarker!.inset, 6);
+    expect(open.line.length).toBe(200);
+  });
+
+  test("a connector survives save and reopen with its pinned side", () => {
+    const id = addConnector(
+      { itemId: "a", side: "bottom" },
+      { itemId: "b", side: "left" },
+      { routing: "curved" },
+    )!;
+    const json = serialize(doc(), { name: "VisualThinker", version: "0.1.0" });
+    const again = deserialize(json).state;
+    expect((again.items[id] as ConnectorItem).source.side).toBe("bottom");
+    expect((again.items[id] as ConnectorItem).target.side).toBe("left");
+    expect((again.items[id] as ConnectorItem).routing).toBe("curved");
+    expect(serialize(again, { name: "VisualThinker", version: "0.1.0" })).toBe(json);
+  });
+});
+
+describe("reconnectEnd", () => {
+  test("onto another shape reattaches; onto a side pins it; one undo step each", () => {
+    load(shape("a", "rectangle", 0, 0), shape("b", "rectangle", 400, 0), shape("c", "rectangle", 400, 300));
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    expect(reconnectEnd(id, "target", { itemId: "c" })).toBe(true);
+    expect(conn(id).target).toEqual({ itemId: "c" });
+    expect(reconnectEnd(id, "target", { itemId: "c", side: "top" })).toBe(true);
+    expect(conn(id).target).toEqual({ itemId: "c", side: "top" });
+    useBoardStore.getState().undo();
+    expect(conn(id).target).toEqual({ itemId: "c" });
+  });
+
+  test("refuses the other end's item, no-ops and missing items", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    expect(reconnectEnd(id, "target", { itemId: "a" })).toBe(false);
+    expect(reconnectEnd(id, "target", { itemId: "b" })).toBe(false);
+    expect(reconnectEnd(id, "target", { itemId: "zzz" })).toBe(false);
+  });
+});
+
+describe("endTargetAt", () => {
+  test("empty canvas, body of a shape, and near an anchor", () => {
+    expect(endTargetAt(doc(), { x: 250, y: 200 })).toBeNull();
+    expect(endTargetAt(doc(), { x: 80, y: 40 })).toEqual({ itemId: "a" }); // centre of a (160 x 80)
+    expect(endTargetAt(doc(), { x: 80 + 3, y: 2 })).toEqual({ itemId: "a", side: "top" });
+    expect(endTargetAt(doc(), { x: 160 - 2, y: 40 })).toEqual({ itemId: "a", side: "right" });
+    expect(endTargetAt(doc(), { x: 80, y: 40 + PIN_RADIUS + 5 })).toEqual({ itemId: "a" });
+  });
+
+  test("the topmost item wins and connectors are not targets", () => {
+    load(shape("a", "rectangle", 0, 0), shape("b", "rectangle", 20, 20));
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    expect(endTargetAt(doc(), { x: 60, y: 60 })).toEqual({ itemId: "b" });
+    expect(doc().items[id]!.type).toBe("connector");
+  });
+});
+
+describe("updateConnectors and deletion", () => {
+  test("updates the look of connectors in one step", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    updateConnectors([id], { routing: "elbow", end: "diamond", strokeWidth: 4 });
+    expect(conn(id)).toMatchObject({ routing: "elbow", end: "diamond", strokeWidth: 4 });
+  });
+
+  test("deleting a shape deletes its connectors; undo brings both back", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    deleteItems(["a"]);
+    expect(doc().items[id]).toBeUndefined();
+    useBoardStore.getState().undo();
+    expect(doc().items[id]).toBeDefined();
+  });
+});
+
+describe("flow edges and export", () => {
+  test("a connector becomes one edge between its two nodes", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    const edges = toFlowEdges(doc(), new Set([id]));
+    expect(edges).toHaveLength(1);
+    expect(edges[0]).toMatchObject({ id, source: "a", target: "b", type: "connector", selected: true });
+    expect(toFlowEdges(doc(), new Set())[0]!.selected).toBe(false);
+  });
+
+  test("bounds of a connector cover its route and markers", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    const b = itemBounds(conn(id), doc())!;
+    expect(b.x).toBeLessThan(160);
+    expect(b.x + b.w).toBeGreaterThan(400);
+  });
+
+  test("toSvg draws connectors under the shapes; in selection scope they come along only with both ends", () => {
+    addConnector({ itemId: "a", side: "right" }, { itemId: "c" });
+    const all = toSvg({
+      doc: doc(),
+      options: defaultExportOptions(false, "light"),
+      selection: new Set(),
+      measurer,
+    })!;
+    expect(all.svg.indexOf('d="M160 40')).toBeGreaterThan(0);
+    expect(all.svg.indexOf('d="M160 40')).toBeLessThan(all.svg.indexOf("translate(0,0)"));
+
+    const opts = defaultExportOptions(true, "light");
+    const both = toSvg({ doc: doc(), options: opts, selection: new Set(["a", "c"]), measurer })!;
+    const one = toSvg({ doc: doc(), options: opts, selection: new Set(["a"]), measurer })!;
+    expect(both.svg).toContain('d="M160 40');
+    expect(one.svg).not.toContain('d="M160 40');
+  });
+});

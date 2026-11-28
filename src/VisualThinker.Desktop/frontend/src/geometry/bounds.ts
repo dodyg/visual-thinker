@@ -1,4 +1,5 @@
-import type { Item } from "@/model/types";
+import { layoutBounds, layoutInDoc } from "@/geometry/connectorLayout";
+import type { DocState, Item } from "@/model/types";
 
 export interface Rect {
   x: number;
@@ -12,10 +13,14 @@ export const SHADOW_MARGIN = 8;
 
 /**
  * The area an item paints, in flow coordinates: its box grown by half the stroke width and, with a soft shadow,
- * by the shadow's reach. Items without a visual yet (until P2/P3) use their plain box.
+ * by the shadow's reach. Connectors need `doc` (see below); items without a visual yet (P3) use their plain box.
  */
-export function itemBounds(item: Item): Rect | null {
-  if (item.type === "connector") return null; // connectors have no box of their own (P2)
+export function itemBounds(item: Item, doc?: Pick<DocState, "items">): Rect | null {
+  if (item.type === "connector") {
+    // A connector's area depends on the items it joins, so it can only be measured with the document.
+    const layout = doc ? layoutInDoc(doc, item) : null;
+    return layout ? layoutBounds(layout, item.strokeWidth) : null;
+  }
   if (item.type !== "shape") {
     const w = "w" in item ? item.w : 0;
     const h = "h" in item ? item.h : 0;

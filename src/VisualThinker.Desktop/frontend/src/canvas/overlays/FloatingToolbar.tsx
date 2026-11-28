@@ -1,6 +1,7 @@
 import { NodeToolbar, Position } from "@xyflow/react";
 import { Bold, Italic } from "lucide-react";
 import { useMemo } from "react";
+import { Choice } from "@/components/Choice";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,7 +13,6 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Toggle } from "@/components/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import type { Hue, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
@@ -38,38 +38,6 @@ const KINDS: ShapeKind[] = [
   "document",
   "smallCircle",
 ];
-
-/** Single-value toggle group that ignores the "deselect" click, so one option is always active. */
-function Choice<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-  testId,
-}: {
-  value: T;
-  options: { value: T; content: React.ReactNode; label: string }[];
-  onChange: (v: T) => void;
-  label: string;
-  testId: string;
-}) {
-  return (
-    <ToggleGroup
-      type="single"
-      size="sm"
-      value={value}
-      aria-label={label}
-      data-testid={testId}
-      onValueChange={(v) => v && onChange(v as T)}
-    >
-      {options.map((o) => (
-        <ToggleGroupItem key={o.value} value={o.value} aria-label={o.label} title={o.label}>
-          {o.content}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  );
-}
 
 /** Formatting bar shown above the selected shapes. Every change goes through `apply` (undoable). */
 export function FloatingToolbar() {

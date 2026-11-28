@@ -5,10 +5,25 @@ import type { ShapeItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import type { FlowItemNode } from "@/store/flowAdapter";
 import { topGroupOf } from "@/store/actions/groups";
+import { addConnector } from "@/store/actions/connectors";
 import { useUiStore } from "@/store/uiStore";
 import { ShapeVisual } from "@/visuals/ShapeVisual";
 import { getMeasurer } from "../measurer";
 import { TextEditor } from "../overlays/TextEditor";
+
+/** Connector tool: the first click picks the start, the second the end. */
+function onToolClick(id: string) {
+  const ui = useUiStore.getState();
+  if (ui.tool !== "connector") return;
+  if (!ui.connectorFrom) {
+    useUiStore.setState({ connectorFrom: id });
+    return;
+  }
+  const made = addConnector({ itemId: ui.connectorFrom }, { itemId: id });
+  useUiStore.setState({ connectorFrom: null, tool: "select" });
+  // React Flow selects the clicked node right after this handler; select the connector once that has happened.
+  if (made) setTimeout(() => ui.setSelection([made]), 0);
+}
 
 /** Double-click enters a group first (members become individually selectable), then edits text. */
 function onDoubleClick(id: string) {
@@ -62,6 +77,7 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
     <div
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
+      onClick={() => onToolClick(item.id)}
       onDoubleClick={() => onDoubleClick(item.id)}
       style={{ width: item.w, height: item.h, position: "relative" }}
       data-testid={`shape-${item.id}`}

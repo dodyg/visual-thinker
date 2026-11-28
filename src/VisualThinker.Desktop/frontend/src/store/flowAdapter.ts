@@ -1,4 +1,4 @@
-import type { Node } from "@xyflow/react";
+import type { Edge, Node } from "@xyflow/react";
 import type { DocState, Id, Item } from "@/model/types";
 
 export type FlowItemNode = Node<{ itemId: Id }>;
@@ -47,4 +47,41 @@ export function toFlowNodes(doc: DocState, selection: ReadonlySet<Id>): FlowItem
     if (item && isNodeItem(item)) nodes.push(nodeFor(item, selection.has(id)));
   }
   return nodes;
+}
+
+// Edge objects are cached like nodes. Connectors lay themselves out from the document (ConnectorEdge), so the edge
+// only tells React Flow which two nodes it joins.
+const edgeCache = new WeakMap<Item, { selected: Edge; unselected: Edge }>();
+
+function buildEdge(item: Extract<Item, { type: "connector" }>, selected: boolean): Edge {
+  return {
+    id: item.id,
+    type: "connector",
+    source: item.source.itemId,
+    target: item.target.itemId,
+    selected,
+    selectable: true,
+    deletable: false,
+    focusable: false,
+    reconnectable: false,
+  };
+}
+
+/** Edges for the connectors whose two ends are node items. */
+export function toFlowEdges(doc: DocState, selection: ReadonlySet<Id>): Edge[] {
+  const edges: Edge[] = [];
+  for (const id of doc.order) {
+    const item = doc.items[id];
+    if (item?.type !== "connector") continue;
+    const src = doc.items[item.source.itemId];
+    const tgt = doc.items[item.target.itemId];
+    if (!src || !tgt || !isNodeItem(src) || !isNodeItem(tgt)) continue;
+    let entry = edgeCache.get(item);
+    if (!entry) {
+      entry = { selected: buildEdge(item, true), unselected: buildEdge(item, false) };
+      edgeCache.set(item, entry);
+    }
+    edges.push(selection.has(id) ? entry.selected : entry.unselected);
+  }
+  return edges;
 }

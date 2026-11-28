@@ -6,6 +6,10 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  type Connection,
+  type Edge,
+  type EdgeTypes,
+  type FinalConnectionState,
   type NodeProps,
   type NodeTypes,
   type Viewport,
@@ -13,11 +17,15 @@ import {
 import "@xyflow/react/style.css";
 import { memo, useCallback, useEffect, useMemo } from "react";
 import { useBoardStore } from "@/store/boardStore";
-import { toFlowNodes, type FlowItemNode } from "@/store/flowAdapter";
+import { toFlowEdges, toFlowNodes, type FlowItemNode } from "@/store/flowAdapter";
 import { useUiStore } from "@/store/uiStore";
 import { setCanvasCommands } from "@/features/shortcuts/keymap";
 import { useClipboardEvents } from "@/features/clipboard/useClipboardEvents";
 import { addShape, snap } from "@/store/actions/items";
+import { addConnector } from "@/store/actions/connectors";
+import type { Side } from "@/model/types";
+import { endTargetAt } from "@/geometry/connectorLayout";
+import { ConnectorEdge } from "./edges/ConnectorEdge";
 import { SharedDefs } from "@/visuals/defs";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
 import { FloatingToolbar } from "./overlays/FloatingToolbar";
@@ -40,6 +48,11 @@ const nodeTypes: NodeTypes = {
   image: PlaceholderNode,
 };
 
+const edgeTypes: EdgeTypes = { connector: ConnectorEdge };
+
+const isSide = (v: string | null | undefined): v is Side =>
+  v === "top" || v === "right" || v === "bottom" || v === "left";
+
 function Canvas() {
   const doc = useBoardStore((s) => s.doc);
   const selection = useUiStore((s) => s.selection);
@@ -49,6 +62,37 @@ function Canvas() {
   useClipboardEvents();
 
   const nodes = useMemo(() => toFlowNodes(doc, selection), [doc, selection]);
+  const edges = useMemo(() => toFlowEdges(doc, selection), [doc, selection]);
+
+  // Dragging from a side handle onto another shape creates a connector, pinned to the sides the handles stood for.
+  const onConnect = useCallback((c: Connection) => {
+    const id = addConnector(
+      { itemId: c.source, ...(isSide(c.sourceHandle) ? { side: c.sourceHandle } : {}) },
+      { itemId: c.target, ...(isSide(c.targetHandle) ? { side: c.targetHandle } : {}) },
+    );
+    if (id) useUiStore.getState().setSelection([id]);
+  }, []);
+  // Released on a shape's body (not on a handle): React Flow reports no connection, so hit-test the drop ourselves.
+  // A drop near a side's anchor pins that side. Dropping on empty canvas is handled in P2-04.
+  const onConnectEnd = useCallback(
+    (event: MouseEvent | TouchEvent, state: FinalConnectionState) => {
+      if (state.isValid || !state.fromNode) return;
+      const pt = "changedTouches" in event ? event.changedTouches[0] : event;
+      if (!pt) return;
+      const hit = endTargetAt(
+        useBoardStore.getState().doc,
+        screenToFlowPosition({ x: pt.clientX, y: pt.clientY }),
+      );
+      if (!hit) return;
+      const side = state.fromHandle?.id;
+      const id = addConnector({ itemId: state.fromNode.id, ...(isSide(side) ? { side } : {}) }, hit);
+      if (id) useUiStore.getState().setSelection([id]);
+    },
+    [screenToFlowPosition],
+  );
+  const onEdgeClick = useCallback((_e: React.MouseEvent, edge: Edge) => {
+    useUiStore.getState().setSelection([edge.id]);
+  }, []);
 
   const onMoveEnd = useCallback((_e: unknown, viewport: Viewport) => {
     useBoardStore.getState().applySilent((d) => {
@@ -88,7 +132,12 @@ function Canvas() {
   return (
     <ReactFlow
       nodes={nodes}
-      edges={[]}
+      edges={edges}
+      edgeTypes={edgeTypes}
+      onConnect={onConnect}
+      onConnectEnd={onConnectEnd}
+      onEdgeClick={onEdgeClick}
+      isValidConnection={(c) => c.source !== c.target}
       nodeTypes={nodeTypes}
       onNodesChange={onNodesChange}
       onNodeDragStart={onDragStart}

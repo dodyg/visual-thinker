@@ -123,5 +123,18 @@
   "export.copyFailed": "Could not copy the image.",
   "export.tooLarge": "The image is too large to export.",
   "export.tooLargeLimit": "This would be larger than {max} px on a side.",
-  "export.trySuggestion": "Try {scale}."
+  "export.trySuggestion": "Try {scale}.",
+  "conn.format": "Connector format",
+  "conn.routing": "Routing",
+  "conn.straight": "Straight",
+  "conn.curved": "Curved",
+  "conn.elbow": "Elbow",
+  "conn.start": "Start marker",
+  "conn.end": "End marker",
+  "conn.unpin": "Auto sides",
+  "marker.none": "None",
+  "marker.arrow": "Arrow",
+  "marker.triangle": "Triangle",
+  "marker.circle": "Circle",
+  "marker.diamond": "Diamond"
 }

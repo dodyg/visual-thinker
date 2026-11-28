@@ -57,12 +57,13 @@ function faces(from: Point, side: Side, other: Point): boolean {
 /**
  * Picks the side pair whose anchors are closest, preferring pairs where both ends face each other. A pair with an end
  * that points away from the other anchor is only chosen when no facing pair exists (for example overlapping shapes).
+ * A pinned side is kept and only the other end is chosen.
  */
-export function autoSides(src: Rect, tgt: Rect): [Side, Side] {
-  let best: [Side, Side] = ["right", "left"];
+export function autoSides(src: Rect, tgt: Rect, pinned: { source?: Side; target?: Side } = {}): [Side, Side] {
+  let best: [Side, Side] = [pinned.source ?? "right", pinned.target ?? "left"];
   let bestScore = Infinity;
-  for (const a of SIDES) {
-    for (const b of SIDES) {
+  for (const a of pinned.source ? [pinned.source] : SIDES) {
+    for (const b of pinned.target ? [pinned.target] : SIDES) {
       const pa = anchorPoint(src, a);
       const pb = anchorPoint(tgt, b);
       const score = dist(pa, pb) + (faces(pa, a, pb) ? 0 : 1e6) + (faces(pb, b, pa) ? 0 : 1e6);

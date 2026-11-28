@@ -6,7 +6,9 @@ export type SettingsDto = Awaited<ReturnType<Api["settings"]["getSettings"]>>["s
 
 export function resolveTheme(setting: string): Theme {
   if (setting === "light" || setting === "dark") return setting;
-  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 }
 
 /** Applies theme and language to the page (class, lang, dir) and the UI store. */

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300">
+  <rect width="480" height="300" fill="#FAFAF7"/>
+  <rect x="24" y="24" width="100" height="50" rx="8" fill="#E1F0FB" stroke="#1F6FA8" stroke-width="2"/>
+  <rect x="356" y="24" width="100" height="50" rx="8" fill="#E1F0FB" stroke="#1F6FA8" stroke-width="2"/>
+  <rect x="24" y="226" width="100" height="50" rx="8" fill="#E7F6E7" stroke="#2E7D32" stroke-width="2"/>
+  <rect x="356" y="226" width="100" height="50" rx="8" fill="#E7F6E7" stroke="#2E7D32" stroke-width="2"/>
+  <g fill="none" stroke="#1F6FA8" stroke-width="2" stroke-linejoin="round">
+    <path d="M124 49L343 49"/>
+    <path d="M335.5 41L346 49L335.5 57" stroke-linecap="round"/>
+  </g>
+  <path d="M74 74L74 130Q74 138 82 138L204 138Q212 138 212 146L212 218" fill="none" stroke="#2E7D32" stroke-width="3" stroke-dasharray="9 6" stroke-linejoin="round"/>
+  <path d="M212 218L206 205L218 205Z" fill="#2E7D32" stroke="#2E7D32" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M456 74C456 140 124 160 124 251" fill="none" stroke="#C62828" stroke-width="2" stroke-dasharray="0 4" stroke-linecap="round"/>
+  <path d="M124 251L360 251" fill="none" stroke="#6A5ACD" stroke-width="2"/>
+  <path d="M356 251A4 4 0 1 0 348 251A4 4 0 1 0 356 251Z" fill="#6A5ACD" stroke="#6A5ACD" stroke-width="2"/>
+  <path d="M124 251L131 246L138 251L131 256Z" fill="#6A5ACD" stroke="#6A5ACD" stroke-width="2" stroke-linejoin="round"/>
+</svg>

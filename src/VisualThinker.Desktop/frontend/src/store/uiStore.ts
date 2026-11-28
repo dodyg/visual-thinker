@@ -31,6 +31,8 @@ export interface UiStore {
   dirty: boolean;
   readOnlyUntilEdit: boolean;
   shortcutsOpen: boolean;
+  /** Connector tool: the item chosen as the start, waiting for a click on the end. */
+  connectorFrom: Id | null;
   exportOpen: boolean;
   setExportOpen(open: boolean): void;
   setShortcutsOpen(open: boolean): void;
@@ -59,10 +61,12 @@ export const useUiStore = create<UiStore>()((set) => ({
   dirty: false,
   readOnlyUntilEdit: false,
   shortcutsOpen: false,
+  connectorFrom: null,
   exportOpen: false,
   setExportOpen: (open) => set({ exportOpen: open }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
-  setTool: (tool, shapeKind) => set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind })),
+  setTool: (tool, shapeKind) =>
+    set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind, connectorFrom: null })),
   setSelection: (ids) => {
     const selection = new Set(ids);
     set(selection.size === 0 ? { selection, enteredGroup: null } : { selection });

@@ -61,7 +61,9 @@ export function useAutosave(api: Api): void {
     const unsubscribeUi = useUiStore.subscribe((s, prev) => {
       if (!s.boardId) return;
       if (s.boardId === prev.boardId && s.dirty === prev.dirty && s.displayName === prev.displayName) return;
-      void api.board.reportState({ boardId: s.boardId, dirty: s.dirty, title: s.displayName }).catch(() => undefined);
+      void api.board
+        .reportState({ boardId: s.boardId, dirty: s.dirty, title: s.displayName })
+        .catch(() => undefined);
     });
 
     void (async () => {

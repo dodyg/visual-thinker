@@ -1,0 +1,247 @@
+import { EdgeToolbar, useReactFlow, type EdgeProps } from "@xyflow/react";
+import { memo, useMemo, useState } from "react";
+import { Choice } from "@/components/Choice";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
+import { useT, type StringKey } from "@/features/i18n/i18n";
+import {
+  attachRect,
+  endTargetAt,
+  layoutBounds,
+  layoutConnector,
+  type ConnectorLayout,
+} from "@/geometry/connectorLayout";
+import type { Point } from "@/geometry/connectors";
+import type { ConnectorItem, EndMarker, Hue } from "@/model/types";
+import { useBoardStore } from "@/store/boardStore";
+import { reconnectEnd, unpinEnd, updateConnectors } from "@/store/actions/connectors";
+import { useUiStore } from "@/store/uiStore";
+import { ConnectorVisual } from "@/visuals/ConnectorVisual";
+
+const HIT_WIDTH = 12;
+const MARKERS: EndMarker[] = ["none", "arrow", "triangle", "circle", "diamond"];
+
+interface DragState {
+  end: "source" | "target";
+  point: Point;
+}
+
+/** Layout while an end is being dragged: it follows the pointer, and snaps to the item or side it is over. */
+function previewLayout(c: ConnectorItem, drag: DragState): ConnectorLayout | null {
+  const { doc } = useBoardStore.getState();
+  const hit = endTargetAt(doc, drag.point);
+  const fixedEnd = drag.end === "source" ? c.target : c.source;
+  const fixed = attachRect(doc.items[fixedEnd.itemId]);
+  if (!fixed) return null;
+  const moving = hit
+    ? { rect: attachRect(doc.items[hit.itemId]), side: hit.side }
+    : { rect: { x: drag.point.x, y: drag.point.y, w: 0, h: 0 }, side: undefined };
+  if (!moving.rect) return null;
+  const spec = {
+    routing: c.routing,
+    start: c.start,
+    end: c.end,
+    strokeWidth: c.strokeWidth,
+    source: drag.end === "source" ? { side: moving.side } : c.source,
+    target: drag.end === "target" ? { side: moving.side } : c.target,
+  };
+  return drag.end === "source"
+    ? layoutConnector(spec, moving.rect, fixed)
+    : layoutConnector(spec, fixed, moving.rect);
+}
+
+function EndHandle({
+  at,
+  end,
+  connectorId,
+  onDrag,
+}: {
+  at: Point;
+  end: "source" | "target";
+  connectorId: string;
+  onDrag: (d: DragState | null) => void;
+}) {
+  const { screenToFlowPosition } = useReactFlow();
+  const flow = (e: React.PointerEvent) => screenToFlowPosition({ x: e.clientX, y: e.clientY });
+  return (
+    <circle
+      cx={at.x}
+      cy={at.y}
+      r={6}
+      fill="#fff"
+      stroke="#2563eb"
+      strokeWidth={2}
+      style={{ pointerEvents: "all", cursor: "grab" }}
+      data-testid={`connector-end-${end}`}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        useBoardStore.getState().beginGesture();
+        onDrag({ end, point: flow(e) });
+      }}
+      onPointerMove={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) onDrag({ end, point: flow(e) });
+      }}
+      onPointerUp={(e) => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        e.currentTarget.releasePointerCapture(e.pointerId);
+        useBoardStore.getState().endGesture("Reconnect");
+        const hit = endTargetAt(useBoardStore.getState().doc, flow(e));
+        onDrag(null);
+        if (hit) reconnectEnd(connectorId, end, hit);
+      }}
+    />
+  );
+}
+
+function ConnectorToolbarContent({ c }: { c: ConnectorItem }) {
+  const t = useT();
+  const marker = (which: "start" | "end", label: StringKey) => (
+    <Select value={c[which]} onValueChange={(v) => updateConnectors([c.id], { [which]: v as EndMarker })}>
+      <SelectTrigger size="sm" aria-label={t(label)} data-testid={`marker-${which}`}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {MARKERS.map((m) => (
+          <SelectItem key={m} value={m}>
+            {t(`marker.${m}` as StringKey)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+  return (
+    <div
+      className="bg-background flex w-max max-w-[30rem] flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border p-1.5 shadow-md"
+      data-testid="connector-toolbar"
+      role="toolbar"
+      aria-label={t("conn.format")}
+    >
+      <div className="flex gap-1" role="group" aria-label={t("fmt.color")}>
+        {HUE_ORDER.map((hue: Hue) => (
+          <button
+            key={hue}
+            type="button"
+            className="size-5 rounded-full border"
+            style={{ background: HUE_TABLE[hue].base }}
+            aria-label={hue}
+            title={hue}
+            data-testid={`conn-hue-${hue}`}
+            onClick={() => updateConnectors([c.id], { stroke: `${hue}.strong` })}
+          />
+        ))}
+      </div>
+      <Choice
+        value={c.routing}
+        label={t("conn.routing")}
+        testId="conn-routing"
+        onChange={(v) => updateConnectors([c.id], { routing: v })}
+        options={[
+          { value: "straight", content: "╱", label: t("conn.straight") },
+          { value: "curved", content: "∿", label: t("conn.curved") },
+          { value: "elbow", content: "⌐", label: t("conn.elbow") },
+        ]}
+      />
+      {marker("start", "conn.start")}
+      {marker("end", "conn.end")}
+      <Choice
+        value={String(c.strokeWidth) as "1" | "2" | "3" | "4"}
+        label={t("fmt.strokeWidth")}
+        testId="conn-stroke-width"
+        onChange={(v) => updateConnectors([c.id], { strokeWidth: Number(v) as ConnectorItem["strokeWidth"] })}
+        options={(["1", "2", "3", "4"] as const).map((v) => ({ value: v, content: v, label: `${v} px` }))}
+      />
+      <Choice
+        value={c.strokeStyle}
+        label={t("fmt.strokeStyle")}
+        testId="conn-stroke-style"
+        onChange={(v) => updateConnectors([c.id], { strokeStyle: v })}
+        options={[
+          { value: "solid", content: "—", label: t("fmt.solid") },
+          { value: "dashed", content: "- -", label: t("fmt.dashed") },
+          { value: "dotted", content: "···", label: t("fmt.dotted") },
+        ]}
+      />
+      {(c.source.side || c.target.side) && (
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground text-xs underline"
+          data-testid="conn-unpin"
+          onClick={() => {
+            if (c.source.side) unpinEnd(c.id, "source");
+            if (c.target.side) unpinEnd(c.id, "target");
+          }}
+        >
+          {t("conn.unpin")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A connector on the canvas. It computes its own route from the live rects of the items it joins (floating edge), so
+ * it follows them as they move or resize, and honours pinned sides. Endpoints of the selected connector can be dragged
+ * onto another item (reattach) or near a side's anchor (pin that side).
+ */
+export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeProps) {
+  const connector = useBoardStore((s) => s.doc.items[id]);
+  const c = connector?.type === "connector" ? connector : null;
+  const srcItem = useBoardStore((s) => (c ? s.doc.items[c.source.itemId] : undefined));
+  const tgtItem = useBoardStore((s) => (c ? s.doc.items[c.target.itemId] : undefined));
+  const theme = useUiStore((s) => s.theme);
+  const [drag, setDrag] = useState<DragState | null>(null);
+
+  const rest = useMemo(() => {
+    const src = attachRect(srcItem);
+    const tgt = attachRect(tgtItem);
+    return c && src && tgt ? layoutConnector(c, src, tgt) : null;
+  }, [c, srcItem, tgtItem]);
+
+  if (!c) return null;
+  const layout = drag ? (previewLayout(c, drag) ?? rest) : rest;
+  if (!layout) return null;
+  const mid = layout.full.labelPoint(0.5);
+  // The toolbar sits above the whole route (not on its middle), so it never covers the line or its end handles.
+  const bounds = layoutBounds(layout, c.strokeWidth);
+
+  return (
+    <g data-testid={`connector-${id}`} data-routing={c.routing}>
+      {selected && (
+        <path
+          d={layout.full.d}
+          fill="none"
+          stroke="#2563eb"
+          strokeOpacity={0.3}
+          strokeWidth={c.strokeWidth + 6}
+          strokeLinejoin="round"
+        />
+      )}
+      <ConnectorVisual connector={c} layout={layout} theme={theme} />
+      {/* Wide invisible path so a thin line is easy to click. */}
+      <path
+        d={layout.full.d}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={HIT_WIDTH}
+        style={{ pointerEvents: "stroke" }}
+        data-testid={`connector-hit-${id}`}
+      />
+      {selected && (
+        <>
+          <EndHandle at={layout.from} end="source" connectorId={id} onDrag={setDrag} />
+          <EndHandle at={layout.to} end="target" connectorId={id} onDrag={setDrag} />
+        </>
+      )}
+      <EdgeToolbar
+        edgeId={id}
+        x={mid.x}
+        y={bounds.y - 10}
+        alignY="bottom"
+        isVisible={selected === true && drag === null}
+      >
+        <ConnectorToolbarContent c={c} />
+      </EdgeToolbar>
+    </g>
+  );
+});

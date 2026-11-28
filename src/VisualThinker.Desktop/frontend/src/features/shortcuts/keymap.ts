@@ -99,6 +99,7 @@ export const SHORTCUTS: Shortcut[] = [
   tool("tool.rectangle", "R", "shape", "rectangle", "tool.rectangle"),
   tool("tool.ellipse", "O", "shape", "ellipse", "tool.ellipse"),
   tool("tool.diamond", "D", "shape", "diamond", "tool.diamond"),
+  tool("tool.connector", "L", "connector", undefined, "tool.connector"),
   tool("tool.text", "T", "text", "text", "tool.text"),
   {
     id: "edit.text",

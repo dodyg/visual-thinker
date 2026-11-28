@@ -50,7 +50,7 @@ const TOOLS: ToolButton[] = [
 ];
 
 const LATER: ToolButton[] = [
-  { id: "connector", label: "tool.connector", icon: Spline, tool: "connector", enabled: false },
+  { id: "connector", label: "tool.connector", icon: Spline, tool: "connector", enabled: true },
   { id: "sticky", label: "tool.sticky", icon: StickyNote, tool: "sticky", enabled: false },
   { id: "text", label: "tool.text", icon: Type, tool: "text", kind: "text", enabled: true },
   { id: "mindmap", label: "tool.mindmap", icon: Network, tool: "mindmap", enabled: false },
