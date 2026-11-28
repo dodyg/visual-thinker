@@ -4,6 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NeoAstra" />
+    <!-- Not a folder named "assets": it would collide with NeoAstra's assets\ on Windows. -->
+    <Content Include="..\..\fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\VisualThinker.Core\VisualThinker.Core.csproj" />
   </ItemGroup>
 </Project>

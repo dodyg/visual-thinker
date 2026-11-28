@@ -8,11 +8,12 @@ export default defineConfig({
     alias: {
       "#neoastra": fileURLToPath(new URL("../obj/neoastra/neoastra.ts", import.meta.url)),
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@fonts": fileURLToPath(new URL("../../../fonts", import.meta.url)),
     },
     dedupe: ["@neoastra/client"],
   },
   base: "./",
   plugins: [react(), tailwindcss()],
-  server: { fs: { allow: [".."] }, host: "127.0.0.1", strictPort: true, port: 5173 },
+  server: { fs: { allow: ["..", "../../../fonts"] }, host: "127.0.0.1", strictPort: true, port: 5173 },
   build: { sourcemap: false },
 });
