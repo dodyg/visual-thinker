@@ -1,0 +1,153 @@
+import { useState } from "react";
+import {
+  Menubar,
+  MenubarCheckboxItem,
+  MenubarContent,
+  MenubarItem,
+  MenubarMenu,
+  MenubarRadioGroup,
+  MenubarRadioItem,
+  MenubarSeparator,
+  MenubarShortcut,
+  MenubarSub,
+  MenubarSubContent,
+  MenubarSubTrigger,
+  MenubarTrigger,
+} from "@/components/ui/menubar";
+import { getFileCommands } from "@/features/files/fileCommands";
+import { useT } from "@/features/i18n/i18n";
+import { getCanvasCommands } from "@/features/shortcuts/keymap";
+import { updatePreferences } from "@/features/settings/preferences";
+import { useApi } from "@/rpc/api";
+import { useBoardStore } from "@/store/boardStore";
+import { useUiStore } from "@/store/uiStore";
+
+interface RecentItem {
+  path: string;
+  name: string;
+  exists: boolean;
+}
+
+/** The File and View menus. Items for features that arrive later are shown disabled. */
+export function MainMenu() {
+  const t = useT();
+  const api = useApi();
+  const grid = useBoardStore((s) => s.doc.canvas.grid);
+  const minimap = useBoardStore((s) => s.doc.canvas.minimap);
+  const theme = useUiStore((s) => s.theme);
+  const language = useUiStore((s) => s.language);
+  const [recent, setRecent] = useState<RecentItem[]>([]);
+
+  const loadRecent = (open: boolean) => {
+    if (!open) return;
+    api.board
+      .listRecent({})
+      .then((r) => setRecent(r.items.map(({ path, name, exists }) => ({ path, name, exists }))))
+      .catch(() => setRecent([]));
+  };
+
+  const setCanvas = (key: "grid" | "minimap", value: boolean) =>
+    useBoardStore.getState().applySilent((d) => {
+      d.canvas[key] = value;
+    });
+
+  const preference = (patch: Parameters<typeof updatePreferences>[1]) => () =>
+    void updatePreferences(api, patch).catch(() => undefined);
+
+  return (
+    <Menubar className="w-fit" data-testid="main-menu">
+      <MenubarMenu>
+        <MenubarTrigger data-testid="menu-file">{t("menu.file")}</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem disabled>{t("file.newWindow")}</MenubarItem>
+          <MenubarItem onSelect={() => void getFileCommands()?.open()} data-testid="menu-open">
+            {t("file.open")}
+            <MenubarShortcut>Ctrl+O</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => void getFileCommands()?.save()} data-testid="menu-save">
+            {t("file.save")}
+            <MenubarShortcut>Ctrl+S</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => void getFileCommands()?.saveAs()} data-testid="menu-save-as">
+            {t("file.saveAs")}
+            <MenubarShortcut>Ctrl+Shift+S</MenubarShortcut>
+          </MenubarItem>
+          <MenubarSeparator />
+          <MenubarItem disabled>
+            {t("file.exportPng")}
+            <MenubarShortcut>Ctrl+Shift+E</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem disabled>
+            {t("file.copyPng")}
+            <MenubarShortcut>Ctrl+Shift+C</MenubarShortcut>
+          </MenubarItem>
+          <MenubarSeparator />
+          <MenubarSub onOpenChange={loadRecent}>
+            <MenubarSubTrigger data-testid="menu-recent">{t("file.recent")}</MenubarSubTrigger>
+            <MenubarSubContent>
+              {recent.length === 0 && <MenubarItem disabled>{t("file.noRecent")}</MenubarItem>}
+              {recent.map((r) => (
+                <MenubarItem
+                  key={r.path}
+                  disabled={!r.exists}
+                  title={r.path}
+                  onSelect={() => void getFileCommands()?.open(r.path)}
+                >
+                  {r.name}
+                  {!r.exists && <MenubarShortcut>{t("file.missing")}</MenubarShortcut>}
+                </MenubarItem>
+              ))}
+            </MenubarSubContent>
+          </MenubarSub>
+        </MenubarContent>
+      </MenubarMenu>
+      <MenubarMenu>
+        <MenubarTrigger data-testid="menu-view">{t("menu.view")}</MenubarTrigger>
+        <MenubarContent>
+          <MenubarCheckboxItem checked={grid} onCheckedChange={(v) => setCanvas("grid", v)}>
+            {t("view.grid")}
+          </MenubarCheckboxItem>
+          <MenubarCheckboxItem checked={minimap} onCheckedChange={(v) => setCanvas("minimap", v)}>
+            {t("view.minimap")}
+          </MenubarCheckboxItem>
+          <MenubarSeparator />
+          <MenubarItem onSelect={() => getCanvasCommands()?.zoomToFit()}>
+            {t("view.zoomFit")}
+            <MenubarShortcut>Shift+1</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => getCanvasCommands()?.zoomToSelection()}>
+            {t("view.zoomSelection")}
+            <MenubarShortcut>Shift+2</MenubarShortcut>
+          </MenubarItem>
+          <MenubarSeparator />
+          <MenubarSub>
+            <MenubarSubTrigger>{t("view.theme")}</MenubarSubTrigger>
+            <MenubarSubContent>
+              <MenubarRadioGroup value={theme}>
+                <MenubarRadioItem value="light" onSelect={preference({ theme: "light" })}>
+                  {t("view.themeLight")}
+                </MenubarRadioItem>
+                <MenubarRadioItem value="dark" onSelect={preference({ theme: "dark" })}>
+                  {t("view.themeDark")}
+                </MenubarRadioItem>
+              </MenubarRadioGroup>
+            </MenubarSubContent>
+          </MenubarSub>
+          <MenubarSub>
+            <MenubarSubTrigger>{t("view.language")}</MenubarSubTrigger>
+            <MenubarSubContent>
+              <MenubarRadioGroup value={language}>
+                <MenubarRadioItem value="en" onSelect={preference({ language: "en" })}>
+                  English
+                </MenubarRadioItem>
+                <MenubarRadioItem value="ar" onSelect={preference({ language: "ar" })}>
+                  العربية
+                </MenubarRadioItem>
+              </MenubarRadioGroup>
+            </MenubarSubContent>
+          </MenubarSub>
+        </MenubarContent>
+      </MenubarMenu>
+    </Menubar>
+  );
+}

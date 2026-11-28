@@ -1,0 +1,83 @@
+import { useEffect } from "react";
+import { applyPreferences } from "@/features/settings/preferences";
+import type { DocState } from "@/model/types";
+import { serialize } from "@/model/serialize";
+import { APP_VERSION, PRODUCT_NAME } from "@/product";
+import type { Api } from "@/rpc/api";
+import { useBoardStore } from "@/store/boardStore";
+import { useUiStore } from "@/store/uiStore";
+import { Autosaver } from "./autosave";
+import { createFileCommands, setFileCommands } from "./fileCommands";
+
+/** True when only the viewport differs: panning and zooming never make the board dirty. */
+export function viewportOnly(a: DocState, b: DocState): boolean {
+  return (
+    a.items === b.items &&
+    a.order === b.order &&
+    a.groups === b.groups &&
+    a.assets === b.assets &&
+    a.exportOptions === b.exportOptions &&
+    a.exportedTheme === b.exportedTheme &&
+    a.lastStickyColor === b.lastStickyColor &&
+    a.canvas.grid === b.canvas.grid &&
+    a.canvas.minimap === b.canvas.minimap
+  );
+}
+
+/**
+ * Wires the window to the host: loads the startup board, autosaves changes 2 s after the last one, tracks the dirty
+ * state, keeps the window title current and registers the file commands for the menu and shortcuts.
+ */
+export function useAutosave(api: Api): void {
+  useEffect(() => {
+    const log = (message: string) => void api.app.log({ level: "warn", message }).catch(() => undefined);
+
+    const autosaver = new Autosaver({
+      read: () => {
+        const { boardId } = useUiStore.getState();
+        if (!boardId) return null;
+        const { doc, revision } = useBoardStore.getState();
+        return { boardId, revision, json: serialize(doc, { name: PRODUCT_NAME, version: APP_VERSION }) };
+      },
+      send: async (s) => {
+        const res = await api.board.autosave({ boardId: s.boardId, revision: s.revision, boardJson: s.json });
+        if (res.status !== "ok") log(`Autosave failed: ${res.error?.code ?? res.status}`);
+        return res.status === "ok";
+      },
+      onDirtyChange: (dirty) => useUiStore.setState({ dirty }),
+      onError: (e) => log(`Autosave failed: ${e instanceof Error ? e.message : String(e)}`),
+    });
+    const commands = createFileCommands(api, autosaver);
+    setFileCommands(commands);
+
+    const unsubscribeBoard = useBoardStore.subscribe((state, prev) => {
+      if (state.revision === prev.revision || state.revision === 0) return; // 0 = a board was just loaded
+      if (viewportOnly(prev.doc, state.doc)) return;
+      if (useUiStore.getState().readOnlyUntilEdit) useUiStore.setState({ readOnlyUntilEdit: false });
+      autosaver.notifyChange(state.revision);
+    });
+
+    // The window title follows the dirty state and the file name.
+    const unsubscribeUi = useUiStore.subscribe((s, prev) => {
+      if (!s.boardId) return;
+      if (s.boardId === prev.boardId && s.dirty === prev.dirty && s.displayName === prev.displayName) return;
+      void api.board.reportState({ boardId: s.boardId, dirty: s.dirty, title: s.displayName }).catch(() => undefined);
+    });
+
+    void (async () => {
+      try {
+        applyPreferences((await api.settings.getSettings({})).settings);
+      } catch {
+        // Defaults stay in effect.
+      }
+      await commands.startup().catch((e: unknown) => log(`Startup failed: ${String(e)}`));
+    })();
+
+    return () => {
+      unsubscribeBoard();
+      unsubscribeUi();
+      autosaver.dispose();
+      setFileCommands(null);
+    };
+  }, [api]);
+}

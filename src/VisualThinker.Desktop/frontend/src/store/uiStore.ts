@@ -26,6 +26,8 @@ export interface UiStore {
   language: string;
   boardId: string | null;
   filePath: string | null;
+  /** File name without extension (or "Untitled"); shown in the window title. */
+  displayName: string;
   dirty: boolean;
   readOnlyUntilEdit: boolean;
   shortcutsOpen: boolean;
@@ -51,6 +53,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   language: "en",
   boardId: null,
   filePath: null,
+  displayName: "Untitled",
   dirty: false,
   readOnlyUntilEdit: false,
   shortcutsOpen: false,

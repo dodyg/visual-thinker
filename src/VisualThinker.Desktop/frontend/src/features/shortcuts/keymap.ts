@@ -1,5 +1,6 @@
 import type { StringKey } from "@/features/i18n/i18n";
 import type { ShapeKind } from "@/model/types";
+import { getFileCommands } from "@/features/files/fileCommands";
 import { useBoardStore } from "@/store/boardStore";
 import { nudge } from "@/store/actions/arrange";
 import { duplicateSelection } from "@/store/actions/clipboard";
@@ -43,6 +44,8 @@ let canvasCommands: CanvasCommands | null = null;
 export function setCanvasCommands(c: CanvasCommands | null): void {
   canvasCommands = c;
 }
+
+export const getCanvasCommands = (): CanvasCommands | null => canvasCommands;
 
 export function isEditableTarget(target: EventTarget | null): boolean {
   return (
@@ -211,6 +214,31 @@ export const SHORTCUTS: Shortcut[] = [
       if (!canvasCommands || useUiStore.getState().selection.size === 0) return false;
       canvasCommands.zoomToSelection();
     },
+  },
+  // File commands: global, so they work from text fields too; run() also stops the browser's own Ctrl+O / Ctrl+S.
+  {
+    id: "file.open",
+    keys: "Mod+O",
+    when: "global",
+    category: "general",
+    label: "file.open",
+    run: () => void getFileCommands()?.open(),
+  },
+  {
+    id: "file.save",
+    keys: "Mod+S",
+    when: "global",
+    category: "general",
+    label: "file.save",
+    run: () => void getFileCommands()?.save(),
+  },
+  {
+    id: "file.saveAs",
+    keys: "Mod+Shift+S",
+    when: "global",
+    category: "general",
+    label: "file.saveAs",
+    run: () => void getFileCommands()?.saveAs(),
   },
   {
     id: "general.shortcuts",

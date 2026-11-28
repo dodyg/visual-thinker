@@ -228,7 +228,7 @@ describe("keyboard shortcuts", () => {
     key("z", { metaKey: true });
     key("y", { ctrlKey: true });
     expect(shapes()).toHaveLength(1);
-    expect(key("s", { ctrlKey: true })).toBe(false);
+    expect(key("q", { ctrlKey: true })).toBe(false);
     expect(key("r", { altKey: true })).toBe(false);
     useUiStore.getState().setTool("shape", "rectangle");
     key("Escape");
