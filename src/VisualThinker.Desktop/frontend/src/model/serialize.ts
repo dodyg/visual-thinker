@@ -34,8 +34,15 @@ export function stateToDoc(state: DocState, app: { name: string; version: string
   return doc;
 }
 
+/** Object keys in alphabetical order (arrays keep theirs), so equal documents always give equal bytes. */
+function sortKeys(_key: string, value: unknown): unknown {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
+/** Canonical JSON: saving, opening and saving again yields the same bytes (Gate 1), whatever order keys were built in. */
 export function serialize(state: DocState, app: { name: string; version: string }): string {
-  return JSON.stringify(stateToDoc(state, app));
+  return JSON.stringify(stateToDoc(state, app), sortKeys);
 }
 
 /** Parses, migrates and validates board JSON. Throws on invalid JSON, non-objects or too-new files. */

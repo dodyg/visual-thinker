@@ -4,7 +4,7 @@ import { intersects, itemBounds, unionRects, type Rect } from "@/geometry/bounds
 import type { Measurer } from "@/geometry/text";
 import { NEUTRALS } from "@/features/color/palette";
 import type { DocState, ExportOptions, Id, Item } from "@/model/types";
-import { SharedDefs } from "@/visuals/defs";
+import { ShadowFilter } from "@/visuals/defs";
 import { ShapeVisual } from "@/visuals/ShapeVisual";
 
 export interface SvgRequest {
@@ -54,11 +54,20 @@ function svgMarkup(node: ReactNode): string {
   return wrapped.slice(wrapped.indexOf(">") + 1, wrapped.lastIndexOf("</svg>"));
 }
 
+/**
+ * Every shadowed item gets its own filter definition. Svg.Skia reuses a filter's rendered result for other elements of
+ * the same size that reference the same filter id, which drew the wrong shape (found in Gate 1).
+ */
+const shadowIdOf = (item: Item) => `vt-shadow-${item.id}`;
+const hasShadow = (item: Item) => item.type === "shape" && item.style.shadow === "soft";
+
 function itemMarkup(item: Item, req: SvgRequest): string {
   const theme = req.options.theme;
   switch (item.type) {
     case "shape":
-      return svgMarkup(<ShapeVisual item={item} theme={theme} measurer={req.measurer} />);
+      return svgMarkup(
+        <ShapeVisual item={item} theme={theme} measurer={req.measurer} shadowId={shadowIdOf(item)} />,
+      );
     default:
       return ""; // stickies, images, connectors and mind maps get their visuals in P2/P3
   }
@@ -85,9 +94,16 @@ export function toSvg(req: SvgRequest): SvgResult | null {
         ? "#FFFFFF"
         : canvasHex;
 
+  const scoped = itemsInScope(req);
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}">`,
-    svgMarkup(<SharedDefs />),
+    svgMarkup(
+      <defs>
+        {scoped.filter(hasShadow).map((i) => (
+          <ShadowFilter key={i.id} id={shadowIdOf(i)} />
+        ))}
+      </defs>,
+    ),
   ];
   if (grid) {
     const dot = NEUTRALS[theme].gridDot;
@@ -100,7 +116,7 @@ export function toSvg(req: SvgRequest): SvgResult | null {
   }
   if (grid)
     parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#${GRID_ID})"/>`);
-  for (const item of itemsInScope(req)) {
+  for (const item of scoped) {
     const markup = itemMarkup(item, req);
     if (markup && "x" in item) parts.push(`<g transform="translate(${item.x},${item.y})">${markup}</g>`);
   }

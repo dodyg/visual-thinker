@@ -73,8 +73,24 @@ test("toSvg frames the board with padding, paints the canvas colour and draws ev
   expect(r.svg).toContain('fill="#FAFAF7"');
   expect(r.background).toBe("#FAFAF7");
   expect(r.svg.indexOf("translate(0,0)")).toBeLessThan(r.svg.indexOf("translate(300,100)"));
-  expect(r.svg).toContain("vt-shadow-soft"); // shared defs
   expect(r.svg).not.toContain("var(--");
+});
+
+test("every shadowed item gets its own filter id (Svg.Skia mixes up same-sized items sharing one)", () => {
+  const soft = (id: string, x: number) =>
+    shape(id, x, 0, { style: { ...shape(id, 0, 0).style, shadow: "soft" } });
+  const r = toSvg({
+    doc: docWith(soft("a", 0), soft("b", 300), shape("c", 600, 0)),
+    options: opts(),
+    selection: new Set(),
+    measurer,
+  })!;
+  expect(r.svg).toContain('<filter id="vt-shadow-a"');
+  expect(r.svg).toContain('<filter id="vt-shadow-b"');
+  expect(r.svg).not.toContain("vt-shadow-c");
+  expect(r.svg).toContain('filter="url(#vt-shadow-a)"');
+  expect(r.svg).toContain('filter="url(#vt-shadow-b)"');
+  expect(r.svg).not.toContain("vt-shadow-soft");
 });
 
 test("toSvg honours scope, background, theme and grid", () => {

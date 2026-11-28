@@ -323,3 +323,24 @@ describe("validateDoc", () => {
     expect(validateDoc({ groups: "x", assets: "x" }).doc.groups).toEqual([]);
   });
 });
+
+test("serialize is canonical: key order never changes the bytes, and a round trip is byte-stable", () => {
+  const state = emptyDocState();
+  state.items.a = {
+    y: 2,
+    x: 1,
+    type: "shape",
+    id: "a",
+    kind: "rectangle",
+    w: 10,
+    h: 10,
+    label: [],
+    autoGrow: false,
+    style: defaultShapeStyle(),
+  } as never;
+  state.order.push("a");
+  const app = { name: "VisualThinker", version: "0.1.0" };
+  const first = serialize(state, app);
+  const again = serialize(deserialize(first).state, app);
+  expect(again).toBe(first);
+});

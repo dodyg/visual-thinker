@@ -14,6 +14,8 @@ export interface ShapeVisualProps {
   measurer: Measurer;
   /** Hides the label while the HTML editor overlay is open. */
   hideText?: boolean;
+  /** Id of the shadow filter to reference; export gives every shadowed item its own (see toSvg). */
+  shadowId?: string;
 }
 
 export function dashArray(style: ShapeItem["style"]["strokeStyle"], width: number): string | undefined {
@@ -26,7 +28,13 @@ export function dashArray(style: ShapeItem["style"]["strokeStyle"], width: numbe
  * The one drawing of a shape, used on screen and in export (principle P-2). Pure: colours are resolved here from
  * palette references for the given theme; no CSS variables.
  */
-export function ShapeVisual({ item, theme, measurer, hideText }: ShapeVisualProps) {
+export function ShapeVisual({
+  item,
+  theme,
+  measurer,
+  hideText,
+  shadowId = SHADOW_FILTER_ID,
+}: ShapeVisualProps) {
   const { style, w, h } = item;
   const geom = shapePath(item.kind, w, h, style.cornerRadius);
   const fill = resolveColor(style.fill, theme, "fill");
@@ -51,7 +59,7 @@ export function ShapeVisual({ item, theme, measurer, hideText }: ShapeVisualProp
           strokeDasharray={stroke ? dashArray(style.strokeStyle, sw) : undefined}
           strokeLinecap={style.strokeStyle === "dotted" ? "round" : undefined}
           strokeLinejoin="round"
-          filter={style.shadow === "soft" ? `url(#${SHADOW_FILTER_ID})` : undefined}
+          filter={style.shadow === "soft" ? `url(#${shadowId})` : undefined}
         />
       )}
       {!hideText && layout.lines.length > 0 && (
