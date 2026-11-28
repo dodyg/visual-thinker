@@ -15,8 +15,16 @@ export const TOOL_KEYS: Record<string, { tool: Tool; kind?: ShapeKind }> = {
 export function isEditableTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
-    target.closest("input, textarea, select, [contenteditable=true]") !== null
+    target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])") !== null
   );
+}
+
+function onlySelectedShape(): string | null {
+  const { selection } = useUiStore.getState();
+  if (selection.size !== 1) return null;
+  const id = [...selection][0]!;
+  const item = useBoardStore.getState().doc.items[id];
+  return item?.type === "shape" && !item.locked ? id : null;
 }
 
 /** Handles one key press. Returns true when it was handled (caller should preventDefault). */
@@ -51,6 +59,17 @@ export function handleKey(
   if (key === "escape") {
     if (ui.tool !== "select") ui.setTool("select");
     else ui.setSelection([]);
+    return true;
+  }
+  // With exactly one shape selected, Enter/F2 edit its text and a printable character starts editing with that
+  // character (so r, o, d, t, v type instead of switching tools; use the toolbar or deselect first).
+  const only = onlySelectedShape();
+  if (only && (key === "enter" || key === "f2")) {
+    ui.startEditing(only);
+    return true;
+  }
+  if (only && e.key.length === 1 && e.key !== " ") {
+    ui.startEditing(only, e.key);
     return true;
   }
   if (!e.shiftKey) {

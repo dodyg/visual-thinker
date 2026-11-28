@@ -12,6 +12,8 @@ export interface UiStore {
   shapeKind: ShapeKind;
   selection: ReadonlySet<Id>;
   editing: Id | null;
+  /** Text typed to start editing (the first character); consumed by the editor when it opens. */
+  editSeed: string | null;
   hoverId: Id | null;
   guides: { axis: "x" | "y"; position: number }[];
   theme: Theme;
@@ -23,6 +25,8 @@ export interface UiStore {
   setTool(tool: Tool, shapeKind?: ShapeKind): void;
   setSelection(ids: Iterable<Id>): void;
   setEditing(id: Id | null): void;
+  /** Starts editing an item, optionally seeding the text with the character that triggered it. */
+  startEditing(id: Id, seed?: string): void;
 }
 
 export const useUiStore = create<UiStore>()((set) => ({
@@ -30,6 +34,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   shapeKind: "rectangle",
   selection: new Set<Id>(),
   editing: null,
+  editSeed: null,
   hoverId: null,
   guides: [],
   theme: "light",
@@ -40,7 +45,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   readOnlyUntilEdit: false,
   setTool: (tool, shapeKind) => set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind })),
   setSelection: (ids) => set({ selection: new Set(ids) }),
-  setEditing: (id) => set({ editing: id }),
+  setEditing: (id) => set({ editing: id, editSeed: null }),
+  startEditing: (id, seed) => set({ editing: id, editSeed: seed ?? null }),
 }));
 
 /** Prunes selection, editing and hover when their items disappear from the document. */

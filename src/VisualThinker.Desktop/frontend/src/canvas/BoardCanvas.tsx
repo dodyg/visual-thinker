@@ -72,7 +72,10 @@ function Canvas() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable=true]"))
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest("input, textarea, [contenteditable]:not([contenteditable=false])")
+      )
         return;
       if (e.code === "Digit1") {
         e.preventDefault();
@@ -100,6 +103,7 @@ function Canvas() {
       onSelectionDragStop={onDragStop}
       onMoveEnd={onMoveEnd}
       onPaneClick={onPaneClick}
+      zoomOnDoubleClick={false}
       defaultViewport={doc.canvas.viewport}
       minZoom={0.1}
       maxZoom={4}

@@ -5,7 +5,6 @@ type Hook = {
     board: { getState: () => { doc: { items: Record<string, Record<string, unknown>>; order: string[] } } };
     ui: {
       getState: () => { selection: Set<string>; tool: string };
-      setState: (patch: { editing: string | null }) => void;
     };
   };
 };
@@ -43,7 +42,9 @@ test("creates each shape with its keyboard tool and returns to Select", async ({
     await expect(page.locator(`[data-kind="${kind}"]`)).toHaveCount(1);
     expect(await page.evaluate(() => (window as unknown as Hook).__vt.ui.getState().tool)).toBe("select");
     // Leave edit mode so the next tool key is a shortcut again.
-    await page.evaluate(() => (window as unknown as Hook).__vt.ui.setState({ editing: null }));
+    // Escape ends text editing, a second Escape clears the selection so the next tool key is a shortcut again.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
     i++;
   }
   expect((await items(page)).map((s) => s.kind)).toEqual(["rectangle", "ellipse", "diamond", "text"]);
@@ -63,11 +64,11 @@ test("changing stroke style from the floating toolbar is undoable", async ({ pag
   const box = (await page.locator(".react-flow").boundingBox())!;
   await drop(page, "r", box.x + 400, box.y + 300);
   // Creation starts text editing, which hides the floating toolbar; leave edit mode first.
-  await page.evaluate(() => (window as unknown as Hook).__vt.ui.setState({ editing: null }));
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId("floating-toolbar")).toBeVisible();
   await page.getByTestId("stroke-style").getByRole("radio", { name: "Dashed" }).click();
   expect(((await items(page))[0]!.style as { strokeStyle: string }).strokeStyle).toBe("dashed");
-  await page.evaluate(() => (window as unknown as Hook).__vt.ui.setState({ editing: null }));
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Control+z");
   expect(((await items(page))[0]!.style as { strokeStyle: string }).strokeStyle).toBe("solid");
 });
@@ -76,7 +77,7 @@ test("resizing with the corner handle is one undo step", async ({ page }) => {
   await start(page);
   const box = (await page.locator(".react-flow").boundingBox())!;
   await drop(page, "r", box.x + 400, box.y + 300);
-  await page.evaluate(() => (window as unknown as Hook).__vt.ui.setState({ editing: null }));
+  await page.keyboard.press("Escape");
   const handle = page.locator(".react-flow__resize-control.handle.bottom.right");
   const hb = (await handle.boundingBox())!;
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
@@ -88,4 +89,45 @@ test("resizing with the corner handle is one undo step", async ({ page }) => {
   await page.keyboard.press("Control+z");
   const undone = (await items(page))[0]!;
   expect(undone.w).toBe(160);
+});
+
+test("typing into a new rectangle and pressing Escape is one undo step; Arabic typing works", async ({
+  page,
+}) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await drop(page, "r", box.x + 400, box.y + 300);
+  await expect(page.getByTestId("text-editor")).toBeFocused();
+  await page.keyboard.type("Hello world");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("text-editor")).toHaveCount(0);
+  expect((await items(page))[0]!.label).toEqual([{ t: "Hello world" }]);
+  await expect(page.locator(".react-flow__node text").first()).toContainText("Hello");
+  await page.keyboard.press("Control+z"); // undoes the whole editing session
+  expect((await items(page))[0]!.label).toEqual([]);
+  await page.keyboard.press("Control+Shift+z");
+
+  // Arabic: edit again with Enter, insert RTL text as an IME would.
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("text-editor")).toBeFocused();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.insertText("مرحبا بالعالم");
+  await page.keyboard.press("Escape");
+  expect((await items(page))[0]!.label).toEqual([{ t: "مرحبا بالعالم" }]);
+  await expect(page.locator('.react-flow__node text[direction="rtl"]').first()).toBeVisible();
+});
+
+test("double-click edits; a printable key on a selected shape starts typing", async ({ page }) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await drop(page, "o", box.x + 400, box.y + 300);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.locator('[data-kind="ellipse"]').dblclick();
+  await expect(page.getByTestId("text-editor")).toBeFocused();
+  await page.keyboard.type("abc");
+  await page.keyboard.press("Escape");
+  await page.keyboard.type("xyz"); // shape still selected: typing starts editing with the character
+  await page.keyboard.press("Escape");
+  expect((await items(page))[0]!.label).toEqual([{ t: "xyz" }]);
 });

@@ -7,6 +7,7 @@ import type { FlowItemNode } from "@/store/flowAdapter";
 import { useUiStore } from "@/store/uiStore";
 import { ShapeVisual } from "@/visuals/ShapeVisual";
 import { getMeasurer } from "../measurer";
+import { TextEditor } from "../overlays/TextEditor";
 
 const SIDES = [
   [Position.Top, "top"],
@@ -47,7 +48,8 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
     <div
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
-      style={{ width: item.w, height: item.h }}
+      onDoubleClick={() => useUiStore.getState().startEditing(item.id)}
+      style={{ width: item.w, height: item.h, position: "relative" }}
       data-testid={`shape-${item.id}`}
       data-kind={item.kind}
     >
@@ -62,6 +64,7 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
       <svg width={item.w} height={item.h} overflow="visible" style={{ display: "block" }}>
         <ShapeVisual item={item} theme={theme} measurer={getMeasurer()} hideText={editing} />
       </svg>
+      {editing && <TextEditor item={item} />}
       {SIDES.map(([position, side]) => (
         <Handle
           key={side}
