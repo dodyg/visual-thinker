@@ -213,6 +213,7 @@ async function connected(page: Page) {
   await page.mouse.click(box.x + 300, box.y + 250);
   await page.mouse.click(box.x + 700, box.y + 250);
   const [c] = await connectors(page);
+  await page.waitForTimeout(300); // let the edge render before a person-speed double-click
   return { box, id: c!.id };
 }
 
@@ -222,7 +223,7 @@ const labelOf = async (page: Page) => {
 };
 
 test("double-click a connector adds a label where you clicked; Escape keeps it", async ({ page }) => {
-  const { box, id } = await connected(page);
+  const { box } = await connected(page);
   await page.keyboard.press("Escape");
   // The line runs between the shapes at y = 250; click a quarter of the way along the gap.
   await page.mouse.dblclick(box.x + 440, box.y + 250); // a quarter of the way along the gap (380..620)
