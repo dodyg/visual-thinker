@@ -1,0 +1,77 @@
+import { shapePath } from "@/geometry/shapes";
+import { layoutText, type Measurer } from "@/geometry/text";
+import type { ShapeItem } from "@/model/types";
+import { resolveColor, resolveTextColor } from "@/features/color/resolve";
+import type { Theme } from "@/features/color/palette";
+import { HUE_TABLE } from "@/features/color/palette";
+import { SHADOW_FILTER_ID } from "./defs";
+import { TextBlock } from "./TextBlock";
+
+/** Total horizontal text padding (6 px each side), spec section 9. */
+export const TEXT_PADDING_X = 12;
+
+export interface ShapeVisualProps {
+  item: ShapeItem;
+  theme: Theme;
+  measurer: Measurer;
+  /** Hides the label while the HTML editor overlay is open. */
+  hideText?: boolean;
+}
+
+export function dashArray(style: ShapeItem["style"]["strokeStyle"], width: number): string | undefined {
+  if (style === "dashed") return `${6 * (width / 2)} ${4 * (width / 2)}`;
+  if (style === "dotted") return `0 ${2 * width}`;
+  return undefined;
+}
+
+/**
+ * The one drawing of a shape, used on screen and in export (principle P-2). Pure: colours are resolved here from
+ * palette references for the given theme; no CSS variables.
+ */
+export function ShapeVisual({ item, theme, measurer, hideText }: ShapeVisualProps) {
+  const { style, w, h } = item;
+  const geom = shapePath(item.kind, w, h, style.cornerRadius);
+  const fill = resolveColor(style.fill, theme, "fill");
+  const stroke = resolveColor(style.stroke, theme, "stroke");
+  const sw = style.strokeWidth;
+
+  const box = geom.textBox;
+  const textWidth = Math.max(1, box.w - TEXT_PADDING_X);
+  const layout = layoutText(item.label, style.text, textWidth, measurer);
+  const textTop = box.y + Math.max(0, (box.h - layout.height) / 2);
+  const clipId = `vt-clip-${item.id}`;
+  const linkColor = theme === "dark" ? HUE_TABLE.sky.base : HUE_TABLE.sky.strong;
+
+  return (
+    <g opacity={style.opacity}>
+      {geom.d !== "" && (
+        <path
+          d={geom.d}
+          fill={fill ?? "none"}
+          stroke={stroke ?? "none"}
+          strokeWidth={stroke ? sw : 0}
+          strokeDasharray={stroke ? dashArray(style.strokeStyle, sw) : undefined}
+          strokeLinecap={style.strokeStyle === "dotted" ? "round" : undefined}
+          strokeLinejoin="round"
+          filter={style.shadow === "soft" ? `url(#${SHADOW_FILTER_ID})` : undefined}
+        />
+      )}
+      {!hideText && layout.lines.length > 0 && (
+        <>
+          <clipPath id={clipId}>
+            <rect x={box.x} y={box.y} width={box.w} height={box.h} />
+          </clipPath>
+          <g clipPath={`url(#${clipId})`}>
+            <TextBlock
+              layout={layout}
+              x={box.x + TEXT_PADDING_X / 2}
+              y={textTop}
+              color={resolveTextColor(style.fill, style.text.color, theme)}
+              linkColor={linkColor}
+            />
+          </g>
+        </>
+      )}
+    </g>
+  );
+}

@@ -1,0 +1,157 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`shapePath > circle at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M40 40A40 40 0 1 0 120 40A40 40 0 1 0 40 40Z",
+  "textBox": {
+    "h": 56.57,
+    "w": 56.57,
+    "x": 51.72,
+    "y": 11.72,
+  },
+}
+`;
+
+exports[`shapePath > cylinder at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M0 8A80 8 0 0 1 160 8V72A80 8 0 0 1 0 72ZM0 8A80 8 0 0 0 160 8",
+  "textBox": {
+    "h": 56,
+    "w": 160,
+    "x": 0,
+    "y": 16,
+  },
+}
+`;
+
+exports[`shapePath > diamond at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M80 0L160 40L80 80L0 40Z",
+  "textBox": {
+    "h": 40,
+    "w": 80,
+    "x": 40,
+    "y": 20,
+  },
+}
+`;
+
+exports[`shapePath > document at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M0 0H160V72Q120 64 80 72T0 72Z",
+  "textBox": {
+    "h": 64,
+    "w": 160,
+    "x": 0,
+    "y": 0,
+  },
+}
+`;
+
+exports[`shapePath > ellipse at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M0 40A80 40 0 1 0 160 40A80 40 0 1 0 0 40Z",
+  "textBox": {
+    "h": 56.57,
+    "w": 113.14,
+    "x": 23.43,
+    "y": 11.72,
+  },
+}
+`;
+
+exports[`shapePath > hexagon at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M32 0L128 0L160 40L128 80L32 80L0 40Z",
+  "textBox": {
+    "h": 80,
+    "w": 96,
+    "x": 32,
+    "y": 0,
+  },
+}
+`;
+
+exports[`shapePath > parallelogram at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M32 0L160 0L128 80L0 80Z",
+  "textBox": {
+    "h": 80,
+    "w": 96,
+    "x": 32,
+    "y": 0,
+  },
+}
+`;
+
+exports[`shapePath > pill at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M40 0H120A40 40 0 0 1 160 40V40A40 40 0 0 1 120 80H40A40 40 0 0 1 0 40V40A40 40 0 0 1 40 0Z",
+  "textBox": {
+    "h": 80,
+    "w": 120,
+    "x": 20,
+    "y": 0,
+  },
+}
+`;
+
+exports[`shapePath > rectangle at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M0 0H160V80H0Z",
+  "textBox": {
+    "h": 80,
+    "w": 160,
+    "x": 0,
+    "y": 0,
+  },
+}
+`;
+
+exports[`shapePath > roundedRectangle at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M8 0H152A8 8 0 0 1 160 8V72A8 8 0 0 1 152 80H8A8 8 0 0 1 0 72V8A8 8 0 0 1 8 0Z",
+  "textBox": {
+    "h": 80,
+    "w": 160,
+    "x": 0,
+    "y": 0,
+  },
+}
+`;
+
+exports[`shapePath > smallCircle at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M40 40A40 40 0 1 0 120 40A40 40 0 1 0 40 40Z",
+  "textBox": {
+    "h": 56.57,
+    "w": 56.57,
+    "x": 51.72,
+    "y": 11.72,
+  },
+}
+`;
+
+exports[`shapePath > text at 160x80 matches its snapshot 1`] = `
+{
+  "d": "",
+  "textBox": {
+    "h": 80,
+    "w": 160,
+    "x": 0,
+    "y": 0,
+  },
+}
+`;
+
+exports[`shapePath > triangle at 160x80 matches its snapshot 1`] = `
+{
+  "d": "M80 0L160 80L0 80Z",
+  "textBox": {
+    "h": 36,
+    "w": 80,
+    "x": 40,
+    "y": 40,
+  },
+}
+`;

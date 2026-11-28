@@ -15,6 +15,7 @@ brings HarfBuzzSharp 14.4.0 for shaping). Fonts are registered from `fonts/*.ttf
 | Caveat text | OK |
 | Drop shadow (`feGaussianBlur` + `feOffset` + `feMerge`) | OK |
 | `feTurbulence` | Renders (grey colour noise). It works, but a texture must be tuned against the paper look in P3 |
+| `feComponentTransfer` (alpha slope, used to soften the shadow) | OK (verified in P1-05) |
 | `<image href="data:image/png;base64,...">` | OK |
 | Group/element `opacity` | OK |
 

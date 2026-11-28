@@ -104,6 +104,7 @@ export function layoutText(
   m: Measurer,
   options: LayoutOptions = {},
 ): TextLayout {
+  if (label.every((r) => r.t === "")) return { lines: [], height: 0, width: 0 };
   const sizePx = options.sizePx ?? SIZE_PX[style.size];
   const lineHeight = sizePx * LINE_HEIGHT;
   const limit = Math.max(maxWidth, 1);

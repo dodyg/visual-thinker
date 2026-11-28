@@ -54,11 +54,8 @@ describe("layoutText wrapping", () => {
 
   test("empty label has no lines", () => {
     const out = layoutText([], style(), 100, fake);
-    expect(out).toEqual({
-      lines: [{ runs: [], width: 0, baseline: expect.any(Number), dir: "ltr", x: 0 }],
-      height: 18.2,
-      width: 0,
-    });
+    expect(out).toEqual({ lines: [], height: 0, width: 0 });
+    expect(layoutText([{ t: "" }], style(), 100, fake).lines).toEqual([]);
   });
 
   test("a non-positive width is treated as 1 and still terminates", () => {

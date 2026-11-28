@@ -15,11 +15,18 @@ export interface TextBlockProps {
  * `direction="rtl"` with `x` at the right edge, see ADR 0001), with one `<tspan>` per run.
  * Used for the screen and for export (principle P-2).
  */
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
 export function TextBlock({ layout, x, y, color, linkColor }: TextBlockProps) {
   return (
     <g fill={color} xmlSpace="preserve">
       {layout.lines.map((line, i) => (
-        <text key={i} x={x + line.x} y={y + line.baseline} direction={line.dir === "rtl" ? "rtl" : undefined}>
+        <text
+          key={i}
+          x={r2(x + line.x)}
+          y={r2(y + line.baseline)}
+          direction={line.dir === "rtl" ? "rtl" : undefined}
+        >
           {line.runs.map((run, j) => (
             <tspan
               key={j}

@@ -49,7 +49,7 @@ public class PngRenderSpikeTests
               <defs>
                 <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
                   <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/>
-                  <feOffset in="b" dx="0" dy="3" result="o"/>
+                  <feOffset in="b" dx="0" dy="3" result="o0"/><feComponentTransfer in="o0" result="o"><feFuncA type="linear" slope="0.25"/></feComponentTransfer>
                   <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
                 </filter>
                 <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2"/></filter>
