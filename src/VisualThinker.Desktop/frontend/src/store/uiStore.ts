@@ -1,0 +1,55 @@
+import { create } from "zustand";
+import type { Id } from "@/model/types";
+import { useBoardStore } from "./boardStore";
+
+export type Tool = "select" | "shape" | "connector" | "sticky" | "text" | "mindmap";
+export type Theme = "light" | "dark";
+
+/** Ephemeral UI state. Never part of the document or of undo history. */
+export interface UiStore {
+  tool: Tool;
+  selection: ReadonlySet<Id>;
+  editing: Id | null;
+  hoverId: Id | null;
+  guides: { axis: "x" | "y"; position: number }[];
+  theme: Theme;
+  language: string;
+  boardId: string | null;
+  filePath: string | null;
+  dirty: boolean;
+  readOnlyUntilEdit: boolean;
+  setSelection(ids: Iterable<Id>): void;
+  setEditing(id: Id | null): void;
+}
+
+export const useUiStore = create<UiStore>()((set) => ({
+  tool: "select",
+  selection: new Set<Id>(),
+  editing: null,
+  hoverId: null,
+  guides: [],
+  theme: "light",
+  language: "en",
+  boardId: null,
+  filePath: null,
+  dirty: false,
+  readOnlyUntilEdit: false,
+  setSelection: (ids) => set({ selection: new Set(ids) }),
+  setEditing: (id) => set({ editing: id }),
+}));
+
+/** Prunes selection, editing and hover when their items disappear from the document. */
+export function pruneUiState(): void {
+  const { items } = useBoardStore.getState().doc;
+  const ui = useUiStore.getState();
+  const kept = [...ui.selection].filter((id) => id in items);
+  const patch: Partial<UiStore> = {};
+  if (kept.length !== ui.selection.size) patch.selection = new Set(kept);
+  if (ui.editing && !(ui.editing in items)) patch.editing = null;
+  if (ui.hoverId && !(ui.hoverId in items)) patch.hoverId = null;
+  if (Object.keys(patch).length > 0) useUiStore.setState(patch);
+}
+
+useBoardStore.subscribe((state, prev) => {
+  if (state.doc.items !== prev.doc.items) pruneUiState();
+});
