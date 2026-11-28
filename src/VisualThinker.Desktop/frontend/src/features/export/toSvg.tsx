@@ -45,7 +45,7 @@ function itemsInScope(req: SvgRequest): Item[] {
   }
   if (options.scope === "visible" && viewportRect)
     return all.filter((i) => {
-      const b = itemBounds(i, doc);
+      const b = itemBounds(i, doc, req.measurer);
       return b !== null && intersects(b, viewportRect);
     });
   return all;
@@ -54,7 +54,7 @@ function itemsInScope(req: SvgRequest): Item[] {
 /** The area an export covers, before padding, or null when there is nothing to draw. */
 export function exportBounds(req: SvgRequest): Rect | null {
   if (req.options.scope === "visible" && req.viewportRect) return req.viewportRect;
-  return unionRects(itemsInScope(req).flatMap((i) => itemBounds(i, req.doc) ?? []));
+  return unionRects(itemsInScope(req).flatMap((i) => itemBounds(i, req.doc, req.measurer) ?? []));
 }
 
 /** Renders SVG elements inside an <svg> root (so React uses the SVG namespace and casing) and returns the inside. */
@@ -79,7 +79,17 @@ function itemMarkup(item: Item, req: SvgRequest): string {
       );
     case "connector": {
       const layout = layoutInDoc(req.doc, item);
-      return layout ? svgMarkup(<ConnectorVisual connector={item} layout={layout} theme={theme} />) : "";
+      return layout
+        ? svgMarkup(
+            <ConnectorVisual
+              connector={item}
+              layout={layout}
+              theme={theme}
+              measurer={req.measurer}
+              labelBackground={req.options.background === "transparent" ? null : undefined}
+            />,
+          )
+        : "";
     }
     default:
       return ""; // stickies, images, connectors and mind maps get their visuals in P2/P3

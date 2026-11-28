@@ -8,7 +8,15 @@ import type { ConnectorItem, ShapeItem, ShapeKind } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { toFlowEdges } from "@/store/flowAdapter";
 import { deleteItems } from "./items";
-import { addConnector, reconnectEnd, unpinEnd, updateConnectors } from "./connectors";
+import {
+  addConnector,
+  reconnectEnd,
+  removeEmptyLabel,
+  setConnectorLabel,
+  setConnectorLabelT,
+  unpinEnd,
+  updateConnectors,
+} from "./connectors";
 import { toSvg } from "@/features/export/toSvg";
 import { defaultExportOptions } from "@/features/export/exportOptions";
 
@@ -215,5 +223,70 @@ describe("flow edges and export", () => {
     const one = toSvg({ doc: doc(), options: opts, selection: new Set(["a"]), measurer })!;
     expect(both.svg).toContain('d="M160 40');
     expect(one.svg).not.toContain('d="M160 40');
+  });
+});
+
+describe("labels", () => {
+  test("a new label goes at the given t; an existing one keeps its position", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    setConnectorLabel(id, [{ t: "Yes" }], 0.3);
+    expect(conn(id).label).toEqual({ text: [{ t: "Yes" }], t: 0.3 });
+    setConnectorLabel(id, [{ t: "Yes!" }], 0.9);
+    expect(conn(id).label).toEqual({ text: [{ t: "Yes!" }], t: 0.3 });
+  });
+
+  test("an emptied label stays until removeEmptyLabel, which only removes empty ones", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    setConnectorLabel(id, [{ t: "x" }]);
+    removeEmptyLabel(id);
+    expect(conn(id).label).toBeDefined();
+    setConnectorLabel(id, []);
+    expect(conn(id).label).toBeDefined();
+    removeEmptyLabel(id);
+    expect(conn(id).label).toBeUndefined();
+  });
+
+  test("moving the label clamps t and is one undo step", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    setConnectorLabel(id, [{ t: "x" }]);
+    const before = useBoardStore.getState().past.length;
+    setConnectorLabelT(id, 1.7);
+    expect(conn(id).label!.t).toBe(1);
+    setConnectorLabelT(id, 0.123456);
+    expect(conn(id).label!.t).toBe(0.123);
+    expect(useBoardStore.getState().past.length).toBe(before + 2);
+    useBoardStore.getState().undo();
+    expect(conn(id).label!.t).toBe(1);
+  });
+
+  test("labels survive save and reopen and are exported with a canvas-coloured box", () => {
+    const id = addConnector({ itemId: "a", side: "right" }, { itemId: "b", side: "left" })!;
+    setConnectorLabel(id, [{ t: "Approved" }], 0.4);
+    const json = serialize(doc(), { name: "VisualThinker", version: "0.1.0" });
+    expect((deserialize(json).state.items[id] as ConnectorItem).label).toEqual({
+      text: [{ t: "Approved" }],
+      t: 0.4,
+    });
+
+    const opts = defaultExportOptions(false, "light");
+    const svg = toSvg({ doc: doc(), options: opts, selection: new Set(), measurer })!.svg;
+    expect(svg).toContain("Approved");
+    expect(svg).toContain('rx="4" fill="#FAFAF7"');
+    const transparent = toSvg({
+      doc: doc(),
+      options: { ...opts, background: "transparent" },
+      selection: new Set(),
+      measurer,
+    })!.svg;
+    expect(transparent).toContain("Approved");
+    expect(transparent).not.toContain('rx="4"');
+  });
+
+  test("the label enlarges the connector's bounds when it sticks out", () => {
+    const id = addConnector({ itemId: "a" }, { itemId: "b" })!;
+    const plain = itemBounds(conn(id), doc(), measurer)!;
+    setConnectorLabel(id, [{ t: "A very long label that sticks out of the line" }], 0.5);
+    const labelled = itemBounds(conn(id), doc(), measurer)!;
+    expect(labelled.h).toBeGreaterThan(plain.h);
   });
 });

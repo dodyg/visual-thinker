@@ -10,7 +10,15 @@ void fontsReady()
 
 // Test hook for Playwright against the dev server (never present in production builds).
 if (import.meta.env.DEV) {
-  void Promise.all([import("@/store/boardStore"), import("@/store/uiStore"), import("@/features/export/exportActions")]).then(([b, u, x]) => {
-    (window as unknown as Record<string, unknown>).__vt = { board: b.useBoardStore, ui: u.useUiStore, buildSvg: x.buildSvg };
+  void Promise.all([
+    import("@/store/boardStore"),
+    import("@/store/uiStore"),
+    import("@/features/export/exportActions"),
+  ]).then(([b, u, x]) => {
+    (window as unknown as Record<string, unknown>).__vt = {
+      board: b.useBoardStore,
+      ui: u.useUiStore,
+      buildSvg: x.buildSvg,
+    };
   });
 }

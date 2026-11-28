@@ -24,7 +24,7 @@ import { useClipboardEvents } from "@/features/clipboard/useClipboardEvents";
 import { addShape, snap } from "@/store/actions/items";
 import { addConnector } from "@/store/actions/connectors";
 import type { Side } from "@/model/types";
-import { endTargetAt } from "@/geometry/connectorLayout";
+import { endTargetAt, layoutInDoc } from "@/geometry/connectorLayout";
 import { ConnectorEdge } from "./edges/ConnectorEdge";
 import { SharedDefs } from "@/visuals/defs";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
@@ -90,6 +90,23 @@ function Canvas() {
     },
     [screenToFlowPosition],
   );
+  // Double-click a connector to edit its label; a new label goes where the pointer is.
+  const onEdgeDoubleClick = useCallback(
+    (e: React.MouseEvent, edge: Edge) => {
+      const { doc } = useBoardStore.getState();
+      const c = doc.items[edge.id];
+      if (c?.type !== "connector") return;
+      const layout = layoutInDoc(doc, c);
+      const at = layout ? layout.full.nearestT(screenToFlowPosition({ x: e.clientX, y: e.clientY })) : 0.5;
+      useUiStore.getState().setSelection([edge.id]);
+      useUiStore.setState({
+        editing: edge.id,
+        labelEditT: c.label ? null : Math.round(at * 1000) / 1000,
+        editSeed: null,
+      });
+    },
+    [screenToFlowPosition],
+  );
   const onEdgeClick = useCallback((_e: React.MouseEvent, edge: Edge) => {
     useUiStore.getState().setSelection([edge.id]);
   }, []);
@@ -137,6 +154,7 @@ function Canvas() {
       onConnect={onConnect}
       onConnectEnd={onConnectEnd}
       onEdgeClick={onEdgeClick}
+      onEdgeDoubleClick={onEdgeDoubleClick}
       isValidConnection={(c) => c.source !== c.target}
       nodeTypes={nodeTypes}
       onNodesChange={onNodesChange}

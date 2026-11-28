@@ -18,6 +18,8 @@ export interface UiStore {
   enteredGroup: Id | null;
   /** Text typed to start editing (the first character); consumed by the editor when it opens. */
   editSeed: string | null;
+  /** Where along a connector a new label goes when its editor opens (set by double-click); null = the middle. */
+  labelEditT: number | null;
   hoverId: Id | null;
   /** Alignment guides and equal-spacing markers shown while dragging. */
   guides: Guide[];
@@ -50,6 +52,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   editing: null,
   enteredGroup: null,
   editSeed: null,
+  labelEditT: null,
   hoverId: null,
   guides: [],
   gapMarkers: [],

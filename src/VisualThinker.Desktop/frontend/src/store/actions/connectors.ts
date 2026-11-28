@@ -1,4 +1,4 @@
-import type { ColorRef, ConnectorEnd, ConnectorItem, Id, ShapeKind, Side } from "@/model/types";
+import type { ColorRef, ConnectorEnd, ConnectorItem, Id, Label, ShapeKind, Side } from "@/model/types";
 import { newId } from "@/model/ids";
 import { useBoardStore } from "../boardStore";
 
@@ -96,5 +96,35 @@ export function unpinEnd(id: Id, end: "source" | "target"): void {
   useBoardStore.getState().apply("Unpin connector end", (d) => {
     const item = d.items[id];
     if (item?.type === "connector") delete item[end].side;
+  });
+}
+
+/**
+ * Sets a connector's label text. A new label goes at `t` (default: the middle); an existing one keeps its position.
+ * An emptied label stays (so typing can continue) until `removeEmptyLabel` runs when editing ends.
+ */
+export function setConnectorLabel(id: Id, text: Label, t = 0.5): void {
+  useBoardStore.getState().apply("Edit label", (d) => {
+    const item = d.items[id];
+    if (item?.type === "connector") item.label = { text, t: item.label?.t ?? t };
+  });
+}
+
+/** Drops a connector's label when it has no text. */
+export function removeEmptyLabel(id: Id): void {
+  const c = useBoardStore.getState().doc.items[id];
+  if (c?.type !== "connector" || !c.label || !c.label.text.every((r) => r.t === "")) return;
+  useBoardStore.getState().apply("Edit label", (d) => {
+    const item = d.items[id];
+    if (item?.type === "connector") delete item.label;
+  });
+}
+
+/** Moves a connector's label along its route (one undo step). */
+export function setConnectorLabelT(id: Id, t: number): void {
+  useBoardStore.getState().apply("Move label", (d) => {
+    const item = d.items[id];
+    if (item?.type === "connector" && item.label)
+      item.label.t = Math.round(Math.min(1, Math.max(0, t)) * 1000) / 1000;
   });
 }

@@ -1,5 +1,5 @@
-import { EdgeToolbar, useReactFlow, type EdgeProps } from "@xyflow/react";
-import { memo, useMemo, useState } from "react";
+import { EdgeLabelRenderer, EdgeToolbar, useReactFlow, type EdgeProps } from "@xyflow/react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Choice } from "@/components/Choice";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
@@ -14,7 +14,19 @@ import {
 import type { Point } from "@/geometry/connectors";
 import type { ConnectorItem, EndMarker, Hue } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
-import { reconnectEnd, unpinEnd, updateConnectors } from "@/store/actions/connectors";
+import { labelBox, LABEL_MAX_WIDTH } from "@/geometry/connectorLabel";
+import { FONT_STACK, LINE_HEIGHT, SIZE_PX } from "@/geometry/text";
+import { resolveTextColor } from "@/features/color/resolve";
+import { readEditorText } from "@/canvas/overlays/TextEditor";
+import { getMeasurer } from "@/canvas/measurer";
+import {
+  reconnectEnd,
+  removeEmptyLabel,
+  setConnectorLabel,
+  setConnectorLabelT,
+  unpinEnd,
+  updateConnectors,
+} from "@/store/actions/connectors";
 import { useUiStore } from "@/store/uiStore";
 import { ConnectorVisual } from "@/visuals/ConnectorVisual";
 
@@ -91,6 +103,97 @@ function EndHandle({
         if (hit) reconnectEnd(connectorId, end, hit);
       }}
     />
+  );
+}
+
+/** contentEditable overlay for a connector label, centred on the label spot; one editing session = one undo step. */
+function LabelEditor({ c, layout }: { c: ConnectorItem; layout: ConnectorLayout }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const done = useRef(false);
+  const theme = useUiStore((s) => s.theme);
+  const labelEditT = useUiStore((s) => s.labelEditT);
+  const t = c.label?.t ?? labelEditT ?? 0.5;
+  const at = layout.full.labelPoint(t);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    useBoardStore.getState().beginGesture();
+    const cur = useBoardStore.getState().doc.items[c.id];
+    const existing = cur?.type === "connector" ? cur.label : undefined;
+    if (!existing) setConnectorLabel(c.id, [], useUiStore.getState().labelEditT ?? 0.5);
+    el.textContent = existing?.text.map((r) => r.t).join("") ?? "";
+    el.focus();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    // Opening on mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    removeEmptyLabel(c.id);
+    useBoardStore.getState().endGesture("Edit label");
+    useUiStore.setState({ editing: null, labelEditT: null });
+  };
+  // If the editor unmounts for another reason (connector deleted), still close the gesture.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => finish(), []);
+
+  return (
+    <EdgeLabelRenderer>
+      <div
+        ref={ref}
+        className="nodrag nopan nowheel"
+        contentEditable="plaintext-only"
+        suppressContentEditableWarning
+        dir="auto"
+        role="textbox"
+        aria-label="Connector label"
+        data-testid="label-editor"
+        spellCheck={false}
+        onInput={() => {
+          const el = ref.current;
+          if (!el) return;
+          const value = readEditorText(el);
+          setConnectorLabel(c.id, value === "" ? [] : [{ t: value }]);
+        }}
+        onKeyDown={(e) => {
+          e.stopPropagation(); // typing must not trigger canvas shortcuts
+          if (e.key === "Escape" || e.key === "Enter") {
+            e.preventDefault();
+            finish();
+          } else if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) {
+            e.preventDefault(); // one undo step per editing session
+          }
+        }}
+        onBlur={finish}
+        style={{
+          position: "absolute",
+          transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)`,
+          minWidth: 24,
+          maxWidth: LABEL_MAX_WIDTH + 16,
+          padding: "3px 6px",
+          borderRadius: 4,
+          outline: "2px solid #2563eb",
+          background: theme === "dark" ? "#1C1D22" : "#FAFAF7",
+          color: resolveTextColor("none", undefined, theme),
+          fontFamily: FONT_STACK.inter,
+          fontSize: SIZE_PX.M,
+          lineHeight: LINE_HEIGHT,
+          textAlign: "center",
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
+          pointerEvents: "all",
+          cursor: "text",
+        }}
+      />
+    </EdgeLabelRenderer>
   );
 }
 
@@ -191,6 +294,9 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
   const tgtItem = useBoardStore((s) => (c ? s.doc.items[c.target.itemId] : undefined));
   const theme = useUiStore((s) => s.theme);
   const [drag, setDrag] = useState<DragState | null>(null);
+  const [labelT, setLabelT] = useState<number | null>(null); // while the label is being dragged
+  const editing = useUiStore((s) => s.editing === id);
+  const { screenToFlowPosition } = useReactFlow();
 
   const rest = useMemo(() => {
     const src = attachRect(srcItem);
@@ -202,6 +308,9 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
   const layout = drag ? (previewLayout(c, drag) ?? rest) : rest;
   if (!layout) return null;
   const mid = layout.full.labelPoint(0.5);
+  const labelRect = c.label
+    ? (labelBox(c.label.text, layout.full, labelT ?? c.label.t, getMeasurer())?.rect ?? null)
+    : null;
   // The toolbar sits above the whole route (not on its middle), so it never covers the line or its end handles.
   const bounds = layoutBounds(layout, c.strokeWidth);
 
@@ -217,7 +326,13 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
           strokeLinejoin="round"
         />
       )}
-      <ConnectorVisual connector={c} layout={layout} theme={theme} />
+      <ConnectorVisual
+        connector={c.label && labelT !== null ? { ...c, label: { ...c.label, t: labelT } } : c}
+        layout={layout}
+        theme={theme}
+        measurer={getMeasurer()}
+        hideLabel={editing}
+      />
       {/* Wide invisible path so a thin line is easy to click. */}
       <path
         d={layout.full.d}
@@ -227,18 +342,47 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
         style={{ pointerEvents: "stroke" }}
         data-testid={`connector-hit-${id}`}
       />
+      {selected && c.label && !editing && labelRect && (
+        // Grab the label of the selected connector to slide it along the route.
+        <rect
+          x={labelRect.x}
+          y={labelRect.y}
+          width={labelRect.w}
+          height={labelRect.h}
+          fill="transparent"
+          style={{ pointerEvents: "all", cursor: "grab" }}
+          data-testid="connector-label-grip"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setLabelT(c.label!.t);
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+              setLabelT(layout.full.nearestT(screenToFlowPosition({ x: e.clientX, y: e.clientY })));
+          }}
+          onPointerUp={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            e.currentTarget.releasePointerCapture(e.pointerId);
+            const t = layout.full.nearestT(screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+            setLabelT(null);
+            setConnectorLabelT(id, t);
+          }}
+        />
+      )}
       {selected && (
         <>
           <EndHandle at={layout.from} end="source" connectorId={id} onDrag={setDrag} />
           <EndHandle at={layout.to} end="target" connectorId={id} onDrag={setDrag} />
         </>
       )}
+      {editing && <LabelEditor c={c} layout={layout} />}
       <EdgeToolbar
         edgeId={id}
         x={mid.x}
         y={bounds.y - 10}
         alignY="bottom"
-        isVisible={selected === true && drag === null}
+        isVisible={selected === true && drag === null && !editing}
       >
         <ConnectorToolbarContent c={c} />
       </EdgeToolbar>

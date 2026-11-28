@@ -206,3 +206,89 @@ test("Delete removes a selected connector, undo brings it back", async ({ page }
   await page.keyboard.press("Control+z");
   expect(await connectors(page)).toHaveLength(1);
 });
+
+async function connected(page: Page) {
+  const box = await twoShapes(page);
+  await page.getByTestId("tool-connector").click();
+  await page.mouse.click(box.x + 300, box.y + 250);
+  await page.mouse.click(box.x + 700, box.y + 250);
+  const [c] = await connectors(page);
+  return { box, id: c!.id };
+}
+
+const labelOf = async (page: Page) => {
+  const c = (await connectors(page))[0] as { label?: { text: { t: string }[]; t: number } };
+  return c.label;
+};
+
+test("double-click a connector adds a label where you clicked; Escape keeps it", async ({ page }) => {
+  const { box, id } = await connected(page);
+  await page.keyboard.press("Escape");
+  // The line runs between the shapes at y = 250; click a quarter of the way along the gap.
+  await page.mouse.dblclick(box.x + 440, box.y + 250); // a quarter of the way along the gap (380..620)
+  await expect(page.getByTestId("label-editor")).toBeFocused();
+  await page.keyboard.type("Yes");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("label-editor")).toHaveCount(0);
+  const label = await labelOf(page);
+  expect(label?.text).toEqual([{ t: "Yes" }]);
+  expect(label!.t).toBeLessThan(0.45); // near the start, where we clicked, not the middle
+  await expect(page.getByTestId("connector-label")).toContainText("Yes");
+});
+
+test("an emptied label is removed; typing a label is one undo step", async ({ page }) => {
+  const { box } = await connected(page);
+  await page.mouse.dblclick(box.x + 500, box.y + 250);
+  await page.keyboard.press("Escape"); // nothing typed
+  expect(await labelOf(page)).toBeUndefined();
+
+  const before = await page.evaluate(
+    () =>
+      (window as never as { __vt: { board: { getState: () => { past: unknown[] } } } }).__vt.board.getState()
+        .past.length,
+  );
+  await page.mouse.dblclick(box.x + 500, box.y + 250);
+  await page.keyboard.type("Hello there");
+  await page.keyboard.press("Enter");
+  const after = await page.evaluate(
+    () =>
+      (window as never as { __vt: { board: { getState: () => { past: unknown[] } } } }).__vt.board.getState()
+        .past.length,
+  );
+  expect(after - before).toBe(1);
+  expect((await labelOf(page))?.text).toEqual([{ t: "Hello there" }]);
+  await page.keyboard.press("Control+z");
+  expect(await labelOf(page)).toBeUndefined();
+});
+
+test("Enter edits the selected connector's label", async ({ page }) => {
+  await connected(page); // the new connector is selected
+  await page.locator("[data-testid=canvas]").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("label-editor")).toBeFocused();
+  await page.keyboard.type("Go");
+  await page.keyboard.press("Escape");
+  expect((await labelOf(page))?.text).toEqual([{ t: "Go" }]);
+});
+
+test("dragging the label of a selected connector slides it along the line", async ({ page }) => {
+  const { box } = await connected(page);
+  await page.mouse.dblclick(box.x + 500, box.y + 250);
+  await page.keyboard.type("Maybe");
+  await page.keyboard.press("Escape");
+  const start = (await labelOf(page))!.t;
+  expect(start).toBeCloseTo(0.5, 1);
+
+  const grip = (await page.getByTestId("connector-label-grip").boundingBox())!;
+  const gx = grip.x + grip.width / 2;
+  const gy = grip.y + grip.height / 2;
+  await page.mouse.move(gx, gy);
+  await page.mouse.down();
+  await page.mouse.move(gx - 40, gy, { steps: 5 });
+  await page.mouse.move(gx - 80, gy + 10, { steps: 5 }); // off the line: projected back onto it
+  await page.mouse.up();
+  const moved = (await labelOf(page))!.t;
+  expect(moved).toBeLessThan(start - 0.05);
+  expect(moved).toBeGreaterThanOrEqual(0);
+  expect(await connectors(page)).toHaveLength(1);
+});

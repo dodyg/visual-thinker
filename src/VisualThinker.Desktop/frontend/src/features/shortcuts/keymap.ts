@@ -109,8 +109,14 @@ export const SHORTCUTS: Shortcut[] = [
     label: "sc.editText",
     run: () => {
       const only = onlySelectedShape();
-      if (!only) return false;
-      useUiStore.getState().startEditing(only);
+      if (only) {
+        useUiStore.getState().startEditing(only);
+        return;
+      }
+      const { selection } = useUiStore.getState();
+      const id = selection.size === 1 ? [...selection][0]! : null;
+      if (!id || useBoardStore.getState().doc.items[id]?.type !== "connector") return false;
+      useUiStore.getState().startEditing(id); // a connector label
     },
   },
   {

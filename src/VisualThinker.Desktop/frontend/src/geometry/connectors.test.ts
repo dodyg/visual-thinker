@@ -244,3 +244,32 @@ describe("markerPath", () => {
     expect(down.d).toBe("M100 50L94.5 39L105.5 39Z");
   });
 });
+
+describe("nearestT", () => {
+  test("projects a point onto a straight path", () => {
+    const p = connectorPath("straight", { x: 0, y: 0 }, "right", { x: 200, y: 0 }, "left");
+    expect(p.nearestT({ x: 50, y: 30 })).toBeCloseTo(0.25, 3);
+    expect(p.nearestT({ x: -40, y: 5 })).toBeCloseTo(0, 4);
+    expect(p.nearestT({ x: 500, y: -5 })).toBeCloseTo(1, 4);
+  });
+
+  test.each(ROUTINGS)("%s: the point at t projects back to t", (routing) => {
+    const p = connectorPath(routing, { x: 100, y: 25 }, "right", { x: 400, y: 160 }, "left");
+    for (const t of [0.1, 0.35, 0.5, 0.8, 0.95]) {
+      expect(p.nearestT(p.labelPoint(t))).toBeCloseTo(t, 2);
+    }
+  });
+
+  test("picks the nearest branch of an elbow and survives off-path points", () => {
+    const p = connectorPath("elbow", { x: 100, y: 25 }, "right", { x: 400, y: 160 }, "left");
+    const t = p.nearestT({ x: 250, y: 40 });
+    expect(t).toBeGreaterThan(0.2);
+    expect(t).toBeLessThan(0.8);
+    expect(Number.isFinite(p.nearestT({ x: 1e6, y: -1e6 }))).toBe(true);
+  });
+
+  test("a zero-length path gives 0", () => {
+    const p = connectorPath("straight", { x: 5, y: 5 }, "right", { x: 5, y: 5 }, "left");
+    expect(p.nearestT({ x: 9, y: 9 })).toBe(0);
+  });
+});

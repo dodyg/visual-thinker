@@ -1,3 +1,5 @@
+import { labelBox } from "@/geometry/connectorLabel";
+import type { Measurer } from "@/geometry/text";
 import { layoutBounds, layoutInDoc } from "@/geometry/connectorLayout";
 import type { DocState, Item } from "@/model/types";
 
@@ -15,11 +17,15 @@ export const SHADOW_MARGIN = 8;
  * The area an item paints, in flow coordinates: its box grown by half the stroke width and, with a soft shadow,
  * by the shadow's reach. Connectors need `doc` (see below); items without a visual yet (P3) use their plain box.
  */
-export function itemBounds(item: Item, doc?: Pick<DocState, "items">): Rect | null {
+export function itemBounds(item: Item, doc?: Pick<DocState, "items">, measurer?: Measurer): Rect | null {
   if (item.type === "connector") {
     // A connector's area depends on the items it joins, so it can only be measured with the document.
     const layout = doc ? layoutInDoc(doc, item) : null;
-    return layout ? layoutBounds(layout, item.strokeWidth) : null;
+    if (!layout) return null;
+    const line = layoutBounds(layout, item.strokeWidth);
+    const label =
+      measurer && item.label ? labelBox(item.label.text, layout.full, item.label.t, measurer) : null;
+    return label ? (unionRects([line, label.rect]) ?? line) : line;
   }
   if (item.type !== "shape") {
     const w = "w" in item ? item.w : 0;

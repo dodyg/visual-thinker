@@ -162,6 +162,8 @@ export interface ConnectorPath {
   labelPoint(t: number): Point;
   /** Unit direction of travel (from source to target) at fraction `t`. */
   tangentAt(t: number): Point;
+  /** The fraction (0..1) of the route nearest to `p`: 64 samples, then a local refinement. */
+  nearestT(p: Point): number;
 }
 
 function build(segments: Segment[]): ConnectorPath {
@@ -197,7 +199,41 @@ function build(segments: Segment[]): ConnectorPath {
     return { s: last, u: 1 };
   };
 
+  const nearestT = (p: Point): number => {
+    if (segments.length === 0 || total === 0) return 0;
+    const d2 = (t: number) => {
+      const q = point(t);
+      return (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+    };
+    const N = 64;
+    let best = 0;
+    let bestD = Infinity;
+    for (let i = 0; i <= N; i++) {
+      const dd = d2(i / N);
+      if (dd < bestD) {
+        bestD = dd;
+        best = i / N;
+      }
+    }
+    // Refine inside the two neighbouring samples by repeated halving of the bracket.
+    let lo = Math.max(0, best - 1 / N);
+    let hi = Math.min(1, best + 1 / N);
+    for (let i = 0; i < 20; i++) {
+      const m1 = lo + (hi - lo) / 3;
+      const m2 = hi - (hi - lo) / 3;
+      if (d2(m1) < d2(m2)) hi = m2;
+      else lo = m1;
+    }
+    return (lo + hi) / 2;
+  };
+
+  const point = (t: number): Point => {
+    const { s, u } = locate(t);
+    return at(s, u);
+  };
+
   return {
+    nearestT,
     d: pathData(segments),
     length: total,
     labelPoint(t) {
