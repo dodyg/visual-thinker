@@ -1197,7 +1197,7 @@ export options remembered per board (P1-14), PNG metadata (P1-14), 16,384 cap (P
 Mark `[x]` when done, `[!]` when BLOCKED (with a §10 note).
 
 - **P0**: [x] P0-01 [x] P0-02 [x] P0-03 [x] P0-04 [x] P0-05 [x] P0-06
-- **P1**: [x] P1-01 [x] P1-02 [x] P1-03 [x] P1-04 [x] P1-05 [ ] P1-06 [ ] P1-07 [ ] P1-08 [ ] P1-09 [ ] P1-10
+- **P1**: [x] P1-01 [x] P1-02 [x] P1-03 [x] P1-04 [x] P1-05 [x] P1-06 [ ] P1-07 [ ] P1-08 [ ] P1-09 [ ] P1-10
   [ ] P1-11 [ ] P1-12 [ ] P1-13 [ ] P1-14 [ ] **P1-15 Gate 1**
 - **P2**: [ ] P2-01 [ ] P2-02 [ ] P2-03 [ ] P2-04 [ ] P2-05 [ ] P2-06 [ ] P2-07
 - **P3**: [ ] P3-01 [ ] P3-02 [ ] P3-03 [ ] P3-04 [ ] P3-05 [ ] P3-06 [ ] P3-07 [ ] P3-08
@@ -1220,6 +1220,7 @@ Append entries as `- [task id] [date] finding → proposed action`.
 - [P1-03] [2026-11-28] React Flow 13.0.3 differs from plan §2.2: the colour prop is `forceColorMode` (not `colorMode`); `onNodesChange` receives a `NodeChangeset` (use `.toArray()`). Offline check allowlists reactflow.dev strings (error messages, hidden attribution).
 - [P1-04] [2026-11-28] TextBlock draws one `<text>` per line (not one `<text>` with a `<tspan>` per line) so rtl lines can use `direction="rtl"` with x at the right edge (ADR 0001). For rtl lines left/right alignment means start/end and flips. The Playwright Arabic screenshot baseline is deferred to P1-05, when shapes first render text on the canvas.
 - [P1-06] [2026-11-28] shadcn 4.23 generated `export { cn } from "cn"` and added the unrelated npm package `cn`; replaced with a local `cn` (clsx + tailwind-merge) in `src/lib/utils.ts` and removed the package. Re-check after any `shadcn add`.
+- [P1-06] [2026-11-28] Floating toolbar is functional but crowded (two rows, wide); the colour row and layout get a polish pass with the full colour picker in P4. Text editing UI itself is P1-07: creating a shape sets `editing` (hides the floating toolbar) but no editor appears yet. Connector, sticky and mind map tool buttons are disabled until their features land. Arabic UI strings are machine-drafted (ar.review.md).
 - [P0-02] [2026-11-28] shadcn 4.23 `init` is interactive unless `-d`; used `-d -t vite -b radix --rtl`. It added a Geist font import (removed; Inter is used per P0-03).
 
 ---

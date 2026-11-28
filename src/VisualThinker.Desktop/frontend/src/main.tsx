@@ -1,8 +1,12 @@
 import { createRoot } from "react-dom/client";
 import "./style.css";
 import { App } from "./App";
+import { fontsReady } from "./fonts";
 
-createRoot(document.querySelector("#app")!).render(<App />);
+// Text measurement depends on the bundled fonts, so the canvas renders only after they are loaded.
+void fontsReady()
+  .catch(() => undefined)
+  .then(() => createRoot(document.querySelector("#app")!).render(<App />));
 
 // Test hook for Playwright against the dev server (never present in production builds).
 if (import.meta.env.DEV) {

@@ -1,3 +1,4 @@
+import { TEXT_PADDING_X } from "@/geometry/autogrow";
 import { shapePath } from "@/geometry/shapes";
 import { layoutText, type Measurer } from "@/geometry/text";
 import type { ShapeItem } from "@/model/types";
@@ -6,9 +7,6 @@ import type { Theme } from "@/features/color/palette";
 import { HUE_TABLE } from "@/features/color/palette";
 import { SHADOW_FILTER_ID } from "./defs";
 import { TextBlock } from "./TextBlock";
-
-/** Total horizontal text padding (6 px each side), spec section 9. */
-export const TEXT_PADDING_X = 12;
 
 export interface ShapeVisualProps {
   item: ShapeItem;

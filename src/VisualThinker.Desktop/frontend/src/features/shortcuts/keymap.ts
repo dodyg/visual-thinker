@@ -1,0 +1,64 @@
+import type { ShapeKind } from "@/model/types";
+import { useBoardStore } from "@/store/boardStore";
+import { deleteItems } from "@/store/actions/items";
+import { useUiStore, type Tool } from "@/store/uiStore";
+
+/** Tool keys. Only tools that exist so far are listed; the rest arrive with their features. */
+export const TOOL_KEYS: Record<string, { tool: Tool; kind?: ShapeKind }> = {
+  v: { tool: "select" },
+  r: { tool: "shape", kind: "rectangle" },
+  o: { tool: "shape", kind: "ellipse" },
+  d: { tool: "shape", kind: "diamond" },
+  t: { tool: "text", kind: "text" },
+};
+
+export function isEditableTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.closest("input, textarea, select, [contenteditable=true]") !== null
+  );
+}
+
+/** Handles one key press. Returns true when it was handled (caller should preventDefault). */
+export function handleKey(
+  e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey" | "target">,
+): boolean {
+  if (isEditableTarget(e.target)) return false;
+  const ui = useUiStore.getState();
+  const board = useBoardStore.getState();
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+
+  if (mod && !e.altKey) {
+    if (key === "z") {
+      if (e.shiftKey) board.redo();
+      else board.undo();
+      return true;
+    }
+    if (key === "y") {
+      board.redo();
+      return true;
+    }
+    return false;
+  }
+  if (e.altKey) return false;
+
+  if (key === "delete" || key === "backspace") {
+    if (ui.editing || ui.selection.size === 0) return false;
+    deleteItems(ui.selection);
+    return true;
+  }
+  if (key === "escape") {
+    if (ui.tool !== "select") ui.setTool("select");
+    else ui.setSelection([]);
+    return true;
+  }
+  if (!e.shiftKey) {
+    const entry = TOOL_KEYS[key];
+    if (entry) {
+      ui.setTool(entry.tool, entry.kind);
+      return true;
+    }
+  }
+  return false;
+}

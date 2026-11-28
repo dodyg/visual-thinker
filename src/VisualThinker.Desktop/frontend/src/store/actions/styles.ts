@@ -1,0 +1,95 @@
+import { shapePath } from "@/geometry/shapes";
+import type { Measurer } from "@/geometry/text";
+import { DEFAULT_SIZES } from "@/model/defaults";
+import type { Hue, Id, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
+import { getMeasurer } from "@/canvas/measurer";
+import { useBoardStore } from "../boardStore";
+import { growShapes } from "./items";
+
+type ShapeDraft = ShapeItem;
+
+function eachShape(ids: Iterable<Id>, fn: (s: ShapeDraft) => void, label: string, m: Measurer) {
+  const list = [...ids];
+  useBoardStore.getState().apply(label, (d) => {
+    for (const id of list) {
+      const item = d.items[id];
+      if (item?.type === "shape") fn(item as ShapeDraft);
+    }
+    growShapes(d, list, m);
+  });
+}
+
+export function updateStyle(
+  ids: Iterable<Id>,
+  patch: Partial<Omit<ShapeStyle, "text">>,
+  m = getMeasurer(),
+): void {
+  eachShape(ids, (s) => void Object.assign(s.style, patch), "Change style", m);
+}
+
+export function updateTextStyle(ids: Iterable<Id>, patch: Partial<TextStyle>, m = getMeasurer()): void {
+  eachShape(ids, (s) => void Object.assign(s.style.text, patch), "Change text style", m);
+}
+
+/** Sets fill, stroke and the text default from one hue: Soft fill, Strong stroke (spec section 8). */
+export function setHue(ids: Iterable<Id>, hue: Hue, m = getMeasurer()): void {
+  eachShape(
+    ids,
+    (s) => {
+      if (s.kind !== "text") s.style.fill = `${hue}.soft`;
+      if (s.kind !== "text") s.style.stroke = `${hue}.strong`;
+      delete s.style.text.color;
+    },
+    "Change colour",
+    m,
+  );
+}
+
+/** Switches shape kind. Text shapes lose or gain fill and stroke so the switch is reversible in spirit. */
+export function setShapeKind(ids: Iterable<Id>, kind: ShapeKind, m = getMeasurer()): void {
+  eachShape(
+    ids,
+    (s) => {
+      if (kind === "text") {
+        s.style.fill = "none";
+        s.style.stroke = "none";
+      } else if (s.kind === "text") {
+        s.style.fill = "sky.soft";
+        s.style.stroke = "sky.strong";
+      }
+      s.kind = kind;
+      if (kind === "circle" || kind === "smallCircle") {
+        const side = Math.min(s.w, s.h);
+        s.w = side;
+        s.h = side;
+      } else if (s.w < 24 || s.h < 24) {
+        Object.assign(s, DEFAULT_SIZES[kind]);
+      }
+    },
+    "Change shape",
+    m,
+  );
+}
+
+/** Corner radius only has an effect on rounded rectangles, so switch kind when it is changed on a plain rectangle. */
+export function setCornerRadius(
+  ids: Iterable<Id>,
+  radius: ShapeStyle["cornerRadius"],
+  m = getMeasurer(),
+): void {
+  eachShape(
+    ids,
+    (s) => {
+      s.style.cornerRadius = radius;
+      if (radius > 0 && s.kind === "rectangle") s.kind = "roundedRectangle";
+      if (radius === 0 && s.kind === "roundedRectangle") s.kind = "rectangle";
+    },
+    "Change corners",
+    m,
+  );
+}
+
+/** Text box of a shape right now, for editors that need to place themselves. */
+export function textBoxOf(item: ShapeItem) {
+  return shapePath(item.kind, item.w, item.h, item.style.cornerRadius).textBox;
+}

@@ -1,0 +1,127 @@
+import {
+  Diamond,
+  Circle,
+  MousePointer2,
+  Network,
+  Shapes,
+  Spline,
+  Square,
+  StickyNote,
+  Type,
+  type LucideIcon,
+} from "lucide-react";
+import { useT, type StringKey } from "@/features/i18n/i18n";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { ShapeKind } from "@/model/types";
+import { useUiStore, type Tool } from "@/store/uiStore";
+
+const ALL_KINDS: ShapeKind[] = [
+  "rectangle",
+  "roundedRectangle",
+  "ellipse",
+  "circle",
+  "diamond",
+  "triangle",
+  "hexagon",
+  "parallelogram",
+  "cylinder",
+  "pill",
+  "document",
+  "smallCircle",
+];
+
+interface ToolButton {
+  id: string;
+  label: StringKey;
+  icon: LucideIcon;
+  tool: Tool;
+  kind?: ShapeKind;
+  enabled: boolean;
+}
+
+const TOOLS: ToolButton[] = [
+  { id: "select", label: "tool.select", icon: MousePointer2, tool: "select", enabled: true },
+  { id: "rectangle", label: "tool.rectangle", icon: Square, tool: "shape", kind: "rectangle", enabled: true },
+  { id: "ellipse", label: "tool.ellipse", icon: Circle, tool: "shape", kind: "ellipse", enabled: true },
+  { id: "diamond", label: "tool.diamond", icon: Diamond, tool: "shape", kind: "diamond", enabled: true },
+];
+
+const LATER: ToolButton[] = [
+  { id: "connector", label: "tool.connector", icon: Spline, tool: "connector", enabled: false },
+  { id: "sticky", label: "tool.sticky", icon: StickyNote, tool: "sticky", enabled: false },
+  { id: "text", label: "tool.text", icon: Type, tool: "text", kind: "text", enabled: true },
+  { id: "mindmap", label: "tool.mindmap", icon: Network, tool: "mindmap", enabled: false },
+];
+
+export function Toolbar() {
+  const t = useT();
+  const tool = useUiStore((s) => s.tool);
+  const shapeKind = useUiStore((s) => s.shapeKind);
+  const setTool = useUiStore((s) => s.setTool);
+
+  const active = (b: ToolButton) => tool === b.tool && (b.tool !== "shape" || shapeKind === b.kind);
+
+  const renderButton = (b: ToolButton) => {
+    const Icon = b.icon;
+    return (
+      <Tooltip key={b.id}>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon"
+            variant={active(b) ? "default" : "ghost"}
+            aria-label={t(b.label)}
+            aria-pressed={active(b)}
+            data-testid={`tool-${b.id}`}
+            disabled={!b.enabled}
+            onClick={() => setTool(b.tool, b.kind)}
+          >
+            <Icon />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right">
+          {b.enabled ? t(b.label) : `${t(b.label)} - ${t("tool.comingSoon")}`}
+        </TooltipContent>
+      </Tooltip>
+    );
+  };
+
+  return (
+    <nav
+      className="bg-background/95 absolute start-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1 rounded-xl border p-1 shadow-md"
+      aria-label="Tools"
+      data-testid="tool-palette"
+    >
+      {TOOLS.map(renderButton)}
+      <Popover>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>
+              <Button size="icon" variant="ghost" aria-label={t("tool.moreShapes")} data-testid="tool-more">
+                <Shapes />
+              </Button>
+            </PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="right">{t("tool.moreShapes")}</TooltipContent>
+        </Tooltip>
+        <PopoverContent side="right" className="w-56 p-1">
+          <div className="flex flex-col">
+            {ALL_KINDS.map((kind) => (
+              <Button
+                key={kind}
+                variant={tool === "shape" && shapeKind === kind ? "secondary" : "ghost"}
+                className="justify-start"
+                data-testid={`more-${kind}`}
+                onClick={() => setTool("shape", kind)}
+              >
+                {t(`shape.${kind}` as StringKey)}
+              </Button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+      {LATER.map(renderButton)}
+    </nav>
+  );
+}

@@ -15,6 +15,9 @@ import { memo, useCallback, useEffect, useMemo } from "react";
 import { useBoardStore } from "@/store/boardStore";
 import { toFlowNodes, type FlowItemNode } from "@/store/flowAdapter";
 import { useUiStore } from "@/store/uiStore";
+import { addShape, snap } from "@/store/actions/items";
+import { FloatingToolbar } from "./overlays/FloatingToolbar";
+import { ShapeNode } from "./nodes/ShapeNode";
 import { useFlowChanges } from "./useFlowChanges";
 
 /** Stand-in visual until the real shape/sticky/image nodes arrive (P1-05+). */
@@ -28,7 +31,7 @@ const PlaceholderNode = memo(function PlaceholderNode({ width, height, selected 
 });
 
 const nodeTypes: NodeTypes = {
-  shape: PlaceholderNode,
+  shape: ShapeNode,
   sticky: PlaceholderNode,
   image: PlaceholderNode,
 };
@@ -37,7 +40,7 @@ function Canvas() {
   const doc = useBoardStore((s) => s.doc);
   const selection = useUiStore((s) => s.selection);
   const theme = useUiStore((s) => s.theme);
-  const { fitView } = useReactFlow();
+  const { fitView, screenToFlowPosition } = useReactFlow();
   const { onNodesChange, onDragStart, onDragStop } = useFlowChanges();
 
   const nodes = useMemo(() => toFlowNodes(doc, selection), [doc, selection]);
@@ -47,6 +50,23 @@ function Canvas() {
       d.canvas.viewport = { x: viewport.x, y: viewport.y, zoom: viewport.zoom };
     });
   }, []);
+
+  // Clicking the empty canvas with a creation tool drops a shape there, selects it and starts editing its text.
+  const onPaneClick = useCallback(
+    (e: React.MouseEvent) => {
+      const ui = useUiStore.getState();
+      if (ui.tool !== "shape" && ui.tool !== "text") {
+        if (ui.selection.size > 0) ui.setSelection([]);
+        return;
+      }
+      const p = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+      const id = addShape(ui.tool === "text" ? "text" : ui.shapeKind, snap(p.x), snap(p.y));
+      ui.setSelection([id]);
+      ui.setEditing(id);
+      ui.setTool("select");
+    },
+    [screenToFlowPosition],
+  );
 
   // Shift+1 zoom to fit, Shift+2 zoom to selection.
   useEffect(() => {
@@ -79,6 +99,7 @@ function Canvas() {
       onSelectionDragStart={onDragStart}
       onSelectionDragStop={onDragStop}
       onMoveEnd={onMoveEnd}
+      onPaneClick={onPaneClick}
       defaultViewport={doc.canvas.viewport}
       minZoom={0.1}
       maxZoom={4}
@@ -96,6 +117,7 @@ function Canvas() {
       proOptions={{ hideAttribution: true }}
     >
       {doc.canvas.grid && <Background variant={BackgroundVariant.Dots} gap={16} size={1} />}
+      <FloatingToolbar />
       {doc.canvas.minimap && <MiniMap position="bottom-right" pannable zoomable />}
     </ReactFlow>
   );

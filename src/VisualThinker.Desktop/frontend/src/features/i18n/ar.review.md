@@ -1,0 +1,1 @@
+- Arabic strings in src/features/i18n/ar.json are machine-drafted and need native review (P1-06).

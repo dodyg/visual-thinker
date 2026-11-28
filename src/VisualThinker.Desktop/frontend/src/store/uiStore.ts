@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Id } from "@/model/types";
+import type { Id, ShapeKind } from "@/model/types";
 import { useBoardStore } from "./boardStore";
 
 export type Tool = "select" | "shape" | "connector" | "sticky" | "text" | "mindmap";
@@ -8,6 +8,8 @@ export type Theme = "light" | "dark";
 /** Ephemeral UI state. Never part of the document or of undo history. */
 export interface UiStore {
   tool: Tool;
+  /** Kind drawn by the shape tool. */
+  shapeKind: ShapeKind;
   selection: ReadonlySet<Id>;
   editing: Id | null;
   hoverId: Id | null;
@@ -18,12 +20,14 @@ export interface UiStore {
   filePath: string | null;
   dirty: boolean;
   readOnlyUntilEdit: boolean;
+  setTool(tool: Tool, shapeKind?: ShapeKind): void;
   setSelection(ids: Iterable<Id>): void;
   setEditing(id: Id | null): void;
 }
 
 export const useUiStore = create<UiStore>()((set) => ({
   tool: "select",
+  shapeKind: "rectangle",
   selection: new Set<Id>(),
   editing: null,
   hoverId: null,
@@ -34,6 +38,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   filePath: null,
   dirty: false,
   readOnlyUntilEdit: false,
+  setTool: (tool, shapeKind) => set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind })),
   setSelection: (ids) => set({ selection: new Set(ids) }),
   setEditing: (id) => set({ editing: id }),
 }));
