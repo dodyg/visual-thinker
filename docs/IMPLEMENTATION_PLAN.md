@@ -33,7 +33,8 @@ You are one of several agents implementing this plan. Follow these rules exactly
    ```powershell
    npm --prefix src/VisualThinker.Desktop/frontend run check
    ```
-   (`check` = typecheck + lint + vitest; defined in P0-04.)
+   (`check` = typecheck + lint + vitest; defined in P0-04. `dotnet test` runs the TUnit suites through
+   Microsoft.Testing.Platform, configured in P0-01.)
 5. **Tests are part of the task**, not a follow-up. Every task names the tests to add.
 6. **Do not widen scope.** If you notice missing work, add a line under [§10 Discovered work](#10-discovered-work)
    instead of doing it.
@@ -109,7 +110,7 @@ Pin exact versions (no `^`/`~`) in `package.json`; use Central Package Managemen
 | Rendering | `SkiaSharp`, `SkiaSharp.NativeAssets.Win32` | 4.158.0 (check latest 4.x at P0) | |
 | Rendering | `Svg.Skia` | 5.2.4 | Confirm it depends on the SkiaSharp major above |
 | Hashing | `System.IO.Hashing` | match .NET 11 | CRC32 for the PNG `tEXt` chunk |
-| Tests (.NET) | `xunit.v3`, `Microsoft.NET.Test.Sdk`, `AwesomeAssertions` or plain asserts | latest stable | |
+| Tests (.NET) | `TUnit` (+ `TUnit.Templates` for scaffolding) | 1.87.12 | **The only .NET test framework.** Runs on Microsoft.Testing.Platform; uses TUnit's built-in assertions. Do **not** add `xunit`, `NUnit`, `MSTest`, `Microsoft.NET.Test.Sdk`, `coverlet` or third-party assertion libraries. See §6.1 |
 | UI | `react`, `react-dom` | 19.3.1 | |
 | Diagram | `@xyflow/react` | 13.0.3 | **v13 differs from v12**, see §2.2 |
 | State | `zustand` | 5.1.0 | plus `immer` 11.2.x for recipes |
@@ -220,8 +221,8 @@ visual-thinker/
 │          styles/ globals.css fonts.css
 │        e2e/ *.spec.ts  fixtures/*.board.json
 └─ tests/
-   ├─ VisualThinker.Core.Tests/     # xUnit v3; includes golden PNG tests
-   └─ VisualThinker.Desktop.Tests/  # service tests with NeoFakeDialogs / NeoFakeClipboard
+   ├─ VisualThinker.Core.Tests/     # TUnit; includes golden PNG tests (Golden/*.png baselines)
+   └─ VisualThinker.Desktop.Tests/  # TUnit; service tests with NeoFakeDialogs / NeoFakeClipboard
 ```
 
 ---
@@ -374,7 +375,35 @@ attributes, not Tailwind.
 
 **Testing pyramid**: vitest for pure logic (target ≥ 85% line coverage of `geometry/`, `model/`, `store/`,
 `features/**/*.ts`); Playwright against the browser preview (`vite.browser.config.ts`) for interaction flows;
-xUnit for host logic, including golden PNG comparisons.
+TUnit for all .NET code (host logic, RPC services, golden PNG comparisons). TUnit is a .NET framework, so the
+frontend keeps vitest and Playwright.
+
+### 6.1 TUnit conventions (.NET tests)
+
+- **Project setup**: test projects are console-style projects that reference only the `TUnit` package (version
+  from `Directory.Packages.props`) plus the project under test. Do not set `IsTestProject` manually and do not
+  reference `Microsoft.NET.Test.Sdk` — TUnit brings Microsoft.Testing.Platform itself. Scaffold with
+  `dotnet new install TUnit.Templates::1.87.12` then `dotnet new TUnit -n <Name>`, then delete the sample tests.
+- **`dotnet test` wiring**: on the .NET 10+ SDK, `dotnet test` needs Microsoft.Testing.Platform mode turned on
+  in `global.json`: `"test": { "runner": "Microsoft.Testing.Platform" }` (P0-01). A test project can also be run
+  directly with `dotnet run --project tests/<Name>`.
+- **Writing tests**: `[Test]` on methods; tests are `async Task` and every assertion is awaited:
+  `await Assert.That(actual).IsEqualTo(expected);`. Data-driven tests use `[Arguments(...)]` or
+  `[MethodDataSource(nameof(Cases))]`. Group related checks with `using (Assert.Multiple()) { ... }`.
+  Setup/teardown with `[Before(Test)]` / `[After(Test)]` (or the test class constructor + `IAsyncDisposable`).
+- **Parallelism**: TUnit runs tests in parallel by default. Every test that touches disk gets its own temp
+  folder (`Path.Combine(Path.GetTempPath(), "vt-tests", Guid.NewGuid().ToString("N"))`, deleted in
+  `[After(Test)]`); never share `AppPaths` roots between tests. Mark timing-sensitive tests (render
+  performance) with `[NotInParallel("perf")]`.
+- **Categories**: tag slow tests with `[Category("Golden")]` or `[Category("Perf")]`. Run a subset with
+  `dotnet test -- --treenode-filter "/*/*/*/*[Category=Golden]"` (verify the filter syntax with
+  `dotnet run --project tests/<Name> -- --help`).
+- **Coverage and reports**: use the platform extensions TUnit ships with (`-- --coverage`,
+  `-- --report-trx`); do not add coverlet.
+- **Golden images**: baselines live in `tests/VisualThinker.Core.Tests/Golden/`, copied to output; on mismatch
+  the test writes `<name>.actual.png` and `<name>.diff.png` next to the test output and fails with their paths.
+  Update a baseline only deliberately, by copying the `.actual.png` over it in the same commit as the change
+  that caused it.
 
 ---
 
@@ -399,7 +428,8 @@ Schedule follows spec §13: ~12 weeks, 5 phases, 2 gates. PNG export lands in Ph
 - **Depends on**: —
 - **Read**: `.agents/skills/neoastra/SKILL.md` (whole), NeoAstra `docs/frontend-tooling-and-assets.md` §"Consumer path".
 - **Steps**:
-  1. Create `global.json` (`"sdk": { "version": "11.0.100", "rollForward": "latestFeature" }`).
+  1. Create `global.json` with `"sdk": { "version": "11.0.100", "rollForward": "latestFeature" }` and
+     `"test": { "runner": "Microsoft.Testing.Platform" }` (required for `dotnet test` to run TUnit).
   2. `dotnet new install NeoAstra.Templates::1.14.0`.
   3. From `src/`: `dotnet new neoastra-react -n VisualThinker.Desktop --neoAstraVersion 1.14.0`.
   4. Repo root: `dotnet new tool-manifest` then `dotnet tool install NeoAstra.Tool --version 1.14.0`.
@@ -409,12 +439,17 @@ Schedule follows spec §13: ~12 weeks, 5 phases, 2 gates. PNG export lands in Ph
      `AnalysisLevel=latest-recommended`, add `Microsoft.CodeAnalysis.BannedApiAnalyzers` with
      `BannedSymbols.txt` banning `T:System.Net.Http.HttpClient`, `T:System.Net.WebClient`,
      `T:System.Net.Sockets.Socket`, `T:System.Net.Http.HttpMessageHandler`.
-  7. Create `src/VisualThinker.Core` (classlib, net11.0), `tests/VisualThinker.Core.Tests`,
-     `tests/VisualThinker.Desktop.Tests` (xUnit v3). Create `VisualThinker.slnx` including all four.
+  7. Create `src/VisualThinker.Core` (classlib, net11.0). Install `TUnit.Templates::1.87.12` and create
+     `tests/VisualThinker.Core.Tests` and `tests/VisualThinker.Desktop.Tests` with `dotnet new TUnit`
+     (retarget to `net11.0`, move the `TUnit` version into `Directory.Packages.props`, delete sample tests,
+     follow §6.1). Create `VisualThinker.slnx` including all four. Add one trivial `[Test]` per project so the
+     runner is proven to discover tests.
   8. Run `dotnet neoastra doctor`, then `dotnet build`, then `dotnet run --project src/VisualThinker.Desktop --no-build`.
 - **If net11.0 fails** with NeoAstra build targets: record the error in §10, retarget to `net10.0`, continue,
   and mark P0-01 done with a note. Do not patch NeoAstra targets.
-- **Done when**: the template window opens and its sample RPC call works; `dotnet test` runs (0 tests OK);
+- **Done when**: the template window opens and its sample RPC call works; `dotnet test VisualThinker.slnx`
+  discovers and passes the trivial TUnit test in both test projects; no test project references
+  `Microsoft.NET.Test.Sdk`, xUnit, NUnit or MSTest;
   `frontend/package-lock.json` and `.config/dotnet-tools.json` exist and are committed; `.gitignore` excludes
   `bin/ obj/ frontend/dist/ node_modules/ test-results/ playwright-report/`.
 
@@ -726,7 +761,7 @@ Schedule follows spec §13: ~12 weeks, 5 phases, 2 gates. PNG export lands in Ph
      reaches its `NeoWindow` from `NeoRpcContext` — verify in the XML docs).
   5. `SettingsService` and `AppService.log/openLink` (validate http/https; use `desktop.Opener` — verify name).
   6. Add every DTO to `AppJsonContext`.
-- **Tests (`VisualThinker.Desktop.Tests`)**: construct services directly with `NeoFakeDialogs`; save → open
+- **Tests (TUnit, `VisualThinker.Desktop.Tests`)**: construct services directly with `NeoFakeDialogs`; save → open
   round trip; stale revision ignored; canceled dialog returns `canceled`.
 
 #### P1-13 Frontend file commands and autosave
@@ -777,9 +812,10 @@ Schedule follows spec §13: ~12 weeks, 5 phases, 2 gates. PNG export lands in Ph
   4. `ExportService.exportPng`: show save dialog (`.png`, suggested name = board name), render (or decode
      the fallback base64 and validate PNG signature), add metadata, `AtomicFile` write.
      `copyPngToClipboard`: render → `desktop.Clipboard.WriteAsync(NeoClipboardFormat.Png, bytes)`.
-- **Tests**: vitest — bounds math, scale/padding size math, 16,384 cap; xUnit — golden PNGs for 3 fixture SVGs
-  (compare per-pixel with tolerance ≤ 1 per channel, ≤ 0.5% differing pixels for anti-aliasing),
-  metadata chunk present and PNG still decodes, 500-element SVG at 2× renders < 3 s (log, assert < 6 s in CI).
+- **Tests**: vitest — bounds math, scale/padding size math, 16,384 cap; TUnit — golden PNGs for 3 fixture SVGs
+  (`[Category("Golden")]`, `[MethodDataSource]` over the fixtures; compare per-pixel with tolerance ≤ 1 per
+  channel, ≤ 0.5% differing pixels for anti-aliasing), metadata chunk present and PNG still decodes,
+  500-element SVG at 2× renders < 3 s (`[Category("Perf")]`, `[NotInParallel("perf")]`; log, assert < 6 s in CI).
 - **Done when**: exported PNGs of the fixtures visually match the canvas at 100% zoom (screenshot pair
   committed in the PR description or `docs/decisions/img/`).
 
@@ -952,7 +988,7 @@ Schedule follows spec §13: ~12 weeks, 5 phases, 2 gates. PNG export lands in Ph
   receives file drops; if only paths arrive, add `importImageFromPath` to `board` service and §10).
   Host `ImageImporter`: decode with `SKBitmap.Decode`, refuse > 50 MB input or > 100 MP, downscale so the
   longest side ≤ 4,096 px, re-encode PNG, store in the session folder, return id/size/base64.
-- **Tests**: xUnit — malformed image refused, huge image downscaled, output is PNG.
+- **Tests**: TUnit — malformed image refused, huge image downscaled, output is PNG.
 
 #### P3-07 Paste from other apps
 - **Depends on**: P3-05, P3-06, P1-09
@@ -1124,7 +1160,7 @@ Schedule follows spec §13: ~12 weeks, 5 phases, 2 gates. PNG export lands in Ph
 | Mind maps: 50 topics via Tab/Enter, balanced, collapse | P3-01–P3-04 | `e2e/mindmap-keyboard.spec.ts` |
 | Sticky notes: 30 via N + Ctrl+Enter, text fits, colors persist | P3-05 | `e2e/sticky.spec.ts` |
 | Colors: one click per hue/note color, 4.5:1 both themes | P4-01, P4-02, D1 | `contrast.test.ts`, P4-08 |
-| PNG export: board/selection, 1×–4×, transparent/solid, matches screen | P1-14, P4-02 | xUnit golden tests, Gate 1 |
+| PNG export: board/selection, 1×–4×, transparent/solid, matches screen | P1-14, P4-02 | TUnit golden tests, Gate 1 |
 | Offline: no errors, no network calls with adapter disabled | P0-02, P5-04 | `docs/gates/offline.md` |
 | Reliability: kill mid-edit loses ≤ 2 s, reopens from recovery | P1-13, P5-02 | `scripts/kill-test.ps1` |
 | Performance/NFR table (startup, fps, latency, memory) | P5-03 | `docs/gates/perf.md` |
