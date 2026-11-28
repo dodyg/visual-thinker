@@ -11,6 +11,10 @@ const allowed = [
   /^https?:\/\/www\.w3\.org\/1998\/Math\/MathML/,
   /^https?:\/\/www\.w3\.org\/XML\/1998\/namespace/,
   /^https?:\/\/www\.w3\.org\/2000\/xmlns/,
+  // React Flow: documentation links inside error messages and the (hidden) attribution link; never fetched.
+  /^https?:\/\/\$\{e\}flow\.dev\/error/,
+  /^https?:\/\/reactflow\.dev/,
+  /^https?:\/\/bit\.ly\/3cXEKWf/,
   /^https?:\/\/react\.dev\/errors/,
   /^https?:\/\/reactjs\.org\/docs\/error-decoder/,
 ];

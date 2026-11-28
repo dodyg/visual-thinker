@@ -1,3 +1,4 @@
+import { BoardCanvas } from "@/canvas/BoardCanvas";
 import { Button } from "@/components/ui/button";
 
 export function App() {
@@ -8,7 +9,9 @@ export function App() {
           VisualThinker
         </Button>
       </header>
-      <main id="canvas" className="flex-1" tabIndex={-1} data-testid="canvas" />
+      <main id="canvas" className="min-h-0 flex-1" tabIndex={-1} data-testid="canvas">
+        <BoardCanvas />
+      </main>
     </div>
   );
 }

@@ -1197,7 +1197,7 @@ export options remembered per board (P1-14), PNG metadata (P1-14), 16,384 cap (P
 Mark `[x]` when done, `[!]` when BLOCKED (with a §10 note).
 
 - **P0**: [x] P0-01 [x] P0-02 [x] P0-03 [x] P0-04 [x] P0-05 [x] P0-06
-- **P1**: [x] P1-01 [x] P1-02 [ ] P1-03 [ ] P1-04 [ ] P1-05 [ ] P1-06 [ ] P1-07 [ ] P1-08 [ ] P1-09 [ ] P1-10
+- **P1**: [x] P1-01 [x] P1-02 [x] P1-03 [ ] P1-04 [ ] P1-05 [ ] P1-06 [ ] P1-07 [ ] P1-08 [ ] P1-09 [ ] P1-10
   [ ] P1-11 [ ] P1-12 [ ] P1-13 [ ] P1-14 [ ] **P1-15 Gate 1**
 - **P2**: [ ] P2-01 [ ] P2-02 [ ] P2-03 [ ] P2-04 [ ] P2-05 [ ] P2-06 [ ] P2-07
 - **P3**: [ ] P3-01 [ ] P3-02 [ ] P3-03 [ ] P3-04 [ ] P3-05 [ ] P3-06 [ ] P3-07 [ ] P3-08
@@ -1217,6 +1217,7 @@ Append entries as `- [task id] [date] finding → proposed action`.
 
 - [P0-01] [2026-11-28] net11.0 builds with NeoAstra 1.14.0 without changes; `PublishAot` removed from the template (D5). `dotnet neoastra doctor` hung for >2 min in this environment; not investigated.
 - [P0-04] [2026-11-28] typescript-eslint 8.74 refuses TS 7. Workaround: `typescript` is aliased to `@typescript/typescript6` (used only by ESLint) and TS 7.0.2 is installed as `typescript7`; the `typecheck` script runs `node_modules/typescript7/bin/tsc`. `.npmrc` has `legacy-peer-deps=true` for the same reason. Revisit when typescript-eslint supports TS 7.1.
+- [P1-03] [2026-11-28] React Flow 13.0.3 differs from plan §2.2: the colour prop is `forceColorMode` (not `colorMode`); `onNodesChange` receives a `NodeChangeset` (use `.toArray()`). Offline check allowlists reactflow.dev strings (error messages, hidden attribution).
 - [P0-02] [2026-11-28] shadcn 4.23 `init` is interactive unless `-d`; used `-d -t vite -b radix --rtl`. It added a Geist font import (removed; Inter is used per P0-03).
 
 ---
