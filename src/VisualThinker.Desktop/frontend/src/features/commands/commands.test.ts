@@ -34,7 +34,7 @@ describe("the command list", () => {
     expect(withKeys.length).toBeGreaterThan(10);
     for (const c of withKeys) expect(c.keys).toMatch(/\S/);
     // And the shortcuts it runs exist.
-    for (const id of ["edit.undo", "view.present", "tool.rectangle", "general.palette"])
+    for (const id of ["edit.undo", "view.present", "view.presentSelection", "tool.rectangle", "general.palette"])
       expect(SHORTCUTS.some((s) => s.id === id), id).toBe(true);
   });
 
@@ -51,6 +51,7 @@ describe("the command list", () => {
     expect(present().enabled?.()).toBe(false);
     useUiStore.getState().setSelection(["x"]);
     expect(present().enabled?.()).toBe(true);
+    expect(present().keys).toBe("Shift+F5");
   });
 
   test("a shortcut-backed command runs the shortcut; the palette toggles itself", () => {

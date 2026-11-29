@@ -389,6 +389,14 @@ export const SHORTCUTS: Shortcut[] = [
     label: "present.start",
     run: () => void startPresentation(),
   },
+  {
+    id: "view.presentSelection",
+    keys: "Shift+F5",
+    when: "canvas",
+    category: "view",
+    label: "present.selection",
+    run: () => void startPresentation(true),
+  },
   // The palette opens from text fields with Ctrl+Shift+P; plain Ctrl+K is the link command inside a text field.
   {
     id: "general.palette",

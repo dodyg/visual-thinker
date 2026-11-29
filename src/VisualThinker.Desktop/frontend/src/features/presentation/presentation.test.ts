@@ -14,6 +14,7 @@ import {
   startPresentation,
   stopPresentation,
 } from "./presentation";
+import { handleKey } from "@/features/shortcuts/keymap";
 import { buildSlides, MIN_SLIDE } from "./slides";
 
 vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
@@ -156,6 +157,23 @@ describe("presenting", () => {
     useUiStore.getState().setSelection(["b"]);
     startPresentation(true);
     expect(useUiStore.getState().presentation!.slides.map((s) => s.title)).toEqual(["B"]);
+  });
+
+  test("F5 presents the whole board and Shift+F5 only the selection", () => {
+    useBoardStore.getState().load(docWith(shape("a", 0, 0, "A"), shape("b", 400, 0, "B")));
+    const press = (shiftKey: boolean) =>
+      handleKey({ key: "F5", ctrlKey: false, metaKey: false, shiftKey, altKey: false, target: document.body });
+    const titles = () => useUiStore.getState().presentation?.slides.map((s) => s.title);
+
+    expect(press(true)).toBe(true); // nothing selected: refused, with a message
+    expect(titles()).toBeUndefined();
+    useUiStore.getState().setSelection(["b"]);
+    press(true);
+    expect(titles()).toEqual(["B"]);
+    stopPresentation();
+    useUiStore.getState().setSelection(["b"]);
+    press(false);
+    expect(titles()).toEqual(["Overview", "A", "B"]);
   });
 
   test("keys step, jump and exit; everything else is ignored", () => {

@@ -170,6 +170,10 @@ export function MainMenu() {
             {t("present.start")}
             <MenubarShortcut>F5</MenubarShortcut>
           </MenubarItem>
+          <MenubarItem onSelect={() => void startPresentation(true)} data-testid="menu-present-selection">
+            {t("present.selection")}
+            <MenubarShortcut>Shift+F5</MenubarShortcut>
+          </MenubarItem>
           <MenubarSeparator />
           <MenubarItem onSelect={() => getCanvasCommands()?.zoomToFit()}>
             {t("view.zoomFit")}

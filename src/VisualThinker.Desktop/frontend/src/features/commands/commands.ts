@@ -87,6 +87,7 @@ export function buildCommands(api: Api, t: T, displayName: string): Command[] {
       title: t("present.selection"),
       group: group.present,
       keywords: "slideshow slides only selected",
+      keys: shortcutHint("view.presentSelection"),
       enabled: hasSelection,
       run: () => void startPresentation(true),
     },
