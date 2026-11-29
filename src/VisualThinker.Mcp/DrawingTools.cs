@@ -23,7 +23,7 @@ public sealed class DrawingTools(IAgentGateway gateway)
         + "Every tool call is one undo step for the person using the window.";
 
     private const string ShapeKinds = "rectangle, roundedRectangle, ellipse, circle, diamond, triangle, hexagon, parallelogram, cylinder, text, pill, document, smallCircle";
-    private const string Colors = "white, silver, slate, charcoal, sky, indigo, lavender, magenta, teal, forest, olive, clay, rose, tangerine, sunflower";
+    private const string Colors = "white, silver, slate, charcoal, sky, indigo, lavender, magenta, teal, forest, olive, clay, rose, tangerine, sunflower, coral, sage, cyan, lime, pink";
     private const string StickyColors = "butter, peach, blush, lilac, sky, mint, pistachio, paper";
 
     [McpServerTool(Name = "get_board", ReadOnly = true), Description("Lists everything on the board: shapes, notes, images, connectors and mind maps with their ids, positions, sizes and text. Call this before editing.")]

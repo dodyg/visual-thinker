@@ -62,6 +62,9 @@ const HUES: readonly Hue[] = [
   "indigo",
   "lavender",
   "rose",
+  "cyan",
+  "lime",
+  "pink",
 ];
 const STICKY: readonly StickyColor[] = [
   "butter",
@@ -91,7 +94,7 @@ const SHAPE_KINDS: readonly ShapeKind[] = [
 const SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 const MARKERS: readonly EndMarker[] = ["none", "arrow", "triangle", "circle", "diamond"];
 const COLOR_RE =
-  /^(white|silver|slate|charcoal|coral|tangerine|sunflower|sage|teal|forest|olive|clay|sky|indigo|lavender|magenta|rose)\.(soft|base|strong)$/;
+  /^(white|silver|slate|charcoal|coral|tangerine|sunflower|sage|teal|forest|olive|clay|sky|indigo|lavender|magenta|rose|cyan|lime|pink)\.(soft|base|strong)$/;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);

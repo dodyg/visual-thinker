@@ -16,7 +16,10 @@ export type Hue =
   | "indigo"
   | "lavender"
   | "magenta"
-  | "rose";
+  | "rose"
+  | "cyan"
+  | "lime"
+  | "pink";
 export type Shade = "soft" | "base" | "strong";
 export type StickyColor = "butter" | "peach" | "blush" | "lilac" | "sky" | "mint" | "pistachio" | "paper";
 /** 'sky.soft' | '#A1B2C3' (custom) | 'none' */
