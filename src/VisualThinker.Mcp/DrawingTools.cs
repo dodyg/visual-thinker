@@ -18,7 +18,7 @@ public sealed class DrawingTools(IAgentGateway gateway)
     public const string Instructions =
         "Draw on the board that is open in the VisualThinker window. Coordinates are in board pixels: x grows to the right, "
         + "y grows downward, (x, y) is the top-left corner of an item. Call get_board first to see what exists and to get "
-        + "item ids. Typical sizes: a shape is 160x80, a note is 200x200; leave 40-80 px between items. Connect shapes with "
+        + "item ids (on a large board use list_items to search, and get_selection to see what the user has selected). Typical sizes: a shape is 160x80, a note is 200x200; leave 40-80 px between items. Connect shapes with "
         + "add_connector rather than drawing lines. After drawing, call render_board to look at the result and fix overlaps. "
         + "Every tool call is one undo step for the person using the window.";
 
@@ -28,6 +28,25 @@ public sealed class DrawingTools(IAgentGateway gateway)
 
     [McpServerTool(Name = "get_board", ReadOnly = true), Description("Lists everything on the board: shapes, notes, images, connectors and mind maps with their ids, positions, sizes and text. Call this before editing.")]
     public Task<CallToolResult> GetBoard(CancellationToken cancellationToken) => RunAsync("get_board", new JsonObject(), cancellationToken);
+
+    [McpServerTool(Name = "list_items", ReadOnly = true), Description("Searches the board and returns matching items (same fields as get_board). Use it instead of get_board on a large board: filter by type, by text, or by what an item is connected to. Results are in z-order and paged.")]
+    public Task<CallToolResult> ListItems(
+        [Description("Only items of this type: shape, sticky, image, connector or mindmap.")] string? type = null,
+        [Description("Only items whose text contains this (case-insensitive). A mind map matches when any of its topics does; a connector matches on its label.")] string? textContains = null,
+        [Description("Only the items joined to this item by a connector, and those connectors. Pass an item id (a mind map id covers its topics).")] string? connectedTo = null,
+        [Description("Most items to return, 1-500. Default 100.")] int? limit = null,
+        [Description("How many matches to skip, for paging. Default 0.")] int? offset = null,
+        CancellationToken cancellationToken = default) =>
+        RunAsync("list_items", Args(("type", type), ("textContains", textContains), ("connectedTo", connectedTo), ("limit", limit), ("offset", offset)), cancellationToken);
+
+    [McpServerTool(Name = "get_item", ReadOnly = true), Description("Returns one item with its connections: every connector that starts or ends at it, the item at the other end and the connector label.")]
+    public Task<CallToolResult> GetItem(
+        [Description("The item id.")] string id,
+        CancellationToken cancellationToken = default) =>
+        RunAsync("get_item", Args(("id", id)), cancellationToken);
+
+    [McpServerTool(Name = "get_selection", ReadOnly = true), Description("Returns what the user has selected in the window right now: the selected items and, if one is selected, the mind map topic. Use it when they say 'this' or 'these'.")]
+    public Task<CallToolResult> GetSelection(CancellationToken cancellationToken) => RunAsync("get_selection", new JsonObject(), cancellationToken);
 
     [McpServerTool(Name = "add_shape", Destructive = false), Description("Adds a shape. Returns its id.")]
     public Task<CallToolResult> AddShape(

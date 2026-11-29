@@ -139,6 +139,86 @@ function getBoard(): unknown {
   return { count: list.length, items: list };
 }
 
+const ITEM_TYPES = ["shape", "sticky", "image", "connector", "mindmap"] as const;
+
+/** Every piece of text an item carries (a mind map: all its topics), for searching. */
+function textsOf(it: Item): string[] {
+  switch (it.type) {
+    case "shape":
+    case "sticky":
+      return [textOf(it.label)];
+    case "connector":
+      return it.label ? [textOf(it.label.text)] : [];
+    case "mindmap":
+      return Object.values(it.topics).map((t) => textOf(t.label));
+    case "image":
+      return [];
+  }
+}
+
+/** The connectors that start or end at an item, with the item at their other end. */
+function connectionsOf(id: Id): Record<string, unknown>[] {
+  const { items, order } = doc();
+  const out: Record<string, unknown>[] = [];
+  for (const cid of order) {
+    const c = items[cid];
+    if (c?.type !== "connector") continue;
+    const outgoing = c.source.itemId === id;
+    if (!outgoing && c.target.itemId !== id) continue;
+    const own = outgoing ? c.source : c.target;
+    const other = outgoing ? c.target : c.source;
+    out.push({
+      connectorId: cid,
+      direction: outgoing ? "out" : "in",
+      otherId: other.itemId,
+      ...(own.topicId ? { topicId: own.topicId } : {}),
+      ...(other.topicId ? { otherTopicId: other.topicId } : {}),
+      ...(c.label ? { text: textOf(c.label.text) } : {}),
+    });
+  }
+  return out;
+}
+
+function listItems(args: Args): unknown {
+  const type = oneOf(args, "type", ITEM_TYPES);
+  const needle = str(args, "textContains")?.toLowerCase();
+  const linked = str(args, "connectedTo");
+  const limit = Math.round(num(args, "limit", false, 1, 500) ?? 100);
+  const offset = Math.round(num(args, "offset", false, 0, 1e6) ?? 0);
+  if (linked !== undefined) item(linked);
+  const neighbours =
+    linked === undefined ? null : new Set(connectionsOf(linked).flatMap((c) => [c.otherId as string, c.connectorId as string]));
+
+  const { items, order } = doc();
+  const hits = order.flatMap((id) => {
+    const it = items[id];
+    if (!it || (type && it.type !== type)) return [];
+    if (neighbours && !neighbours.has(id)) return [];
+    if (needle !== undefined && !textsOf(it).some((t) => t.toLowerCase().includes(needle))) return [];
+    return [it];
+  });
+  const page = hits.slice(offset, offset + limit).map(summarize);
+  return { total: hits.length, offset, count: page.length, items: page };
+}
+
+function getItem(args: Args): unknown {
+  const id = str(args, "id", true);
+  return { ...summarize(item(id)), connections: connectionsOf(id) };
+}
+
+function getSelection(): unknown {
+  const { selection, topic } = useUiStore.getState();
+  const { items, order } = doc();
+  const chosen = order.flatMap((id) => (selection.has(id) && items[id] ? [summarize(items[id])] : []));
+  const owner = topic ? items[topic.mapId] : undefined;
+  const picked = topic && owner?.type === "mindmap" ? owner.topics[topic.topicId] : undefined;
+  return {
+    count: chosen.length,
+    items: chosen,
+    topic: topic && picked ? { mapId: topic.mapId, topicId: topic.topicId, text: textOf(picked.label) } : null,
+  };
+}
+
 function addShape(args: Args): unknown {
   const kind = oneOf(args, "kind", SHAPE_KINDS) ?? fail('"kind" is required.');
   const x = num(args, "x", true);
@@ -408,6 +488,9 @@ function renderBoard(): unknown {
 
 const COMMANDS: Record<string, (args: Args) => unknown> = {
   get_board: getBoard,
+  list_items: listItems,
+  get_item: getItem,
+  get_selection: getSelection,
   add_shape: addShape,
   add_sticky_note: addStickyNote,
   add_connector: addConnectorCommand,

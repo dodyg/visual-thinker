@@ -50,6 +50,9 @@ Coordinates are board pixels, `(x, y)` is an item's top-left corner (a mind map'
 | Tool | What it does |
 | --- | --- |
 | `get_board` | Lists items (ids, kinds, positions, sizes, text, connector ends, mind map topics) |
+| `list_items` | Searches items by `type`, `textContains` or `connectedTo`, paged (`limit`, `offset`) → `{ total, count, items }` |
+| `get_item` | One item plus the connectors on it (`connections`: direction, other end, label) |
+| `get_selection` | What the user has selected: items and the selected mind map topic |
 | `add_shape` | Adds a shape (`kind`, `x`, `y`, optional `text`, `width`, `height`, `color`) → `{ id }` |
 | `add_sticky_note` | Adds a note (`x`, `y`, `text`, optional `color`, `size`) → `{ id }` |
 | `add_connector` | Joins two items (`sourceId`, `targetId`, optional `text`, `routing`, markers, `lineStyle`) → `{ id }` |
