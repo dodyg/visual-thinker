@@ -238,5 +238,11 @@
   "connector.hintStart": "انقر على شكل لبدء الموصل · Esc للإلغاء",
   "connector.hintEnd": "انقر الآن على الشكل المراد الربط به · Esc للإلغاء",
   "fmt.cornerSharp": "زوايا حادة",
-  "fmt.cornerRound": "دائرية بالكامل"
+  "fmt.cornerRound": "دائرية بالكامل",
+  "fmt.rowStyle": "النمط",
+  "fmt.rowBorder": "الحد",
+  "fmt.rowCorners": "الزوايا",
+  "fmt.rowEffects": "التأثيرات",
+  "fmt.rowText": "النص",
+  "fmt.align": "محاذاة النص"
 }
