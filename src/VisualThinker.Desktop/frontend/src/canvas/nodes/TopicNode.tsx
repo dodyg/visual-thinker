@@ -7,6 +7,7 @@ import { useBoardStore } from "@/store/boardStore";
 import type { FlowItemNode } from "@/store/flowAdapter";
 import { editTopic, moveTopic, selectTopic } from "@/store/actions/mindmap";
 import { parseTopicKey, topicKey, useUiStore } from "@/store/uiStore";
+import { openLinkAt } from "@/features/richtext/openLink";
 import { badgeSideFor, TopicVisual } from "@/visuals/TopicVisual";
 import { getMeasurer } from "../measurer";
 import { TopicEditor } from "../overlays/TopicEditor";
@@ -86,6 +87,9 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
       data-testid={`topic-${topicId}`}
       data-topic-key={key}
       onPointerDown={onPointerDown}
+      onClick={(e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey) openLinkAt(e.target);
+      }}
       onDoubleClick={() => editTopic(mapId, topicId)}
       style={{
         width: w,

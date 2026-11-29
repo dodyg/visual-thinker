@@ -1,5 +1,7 @@
 import { useT } from "@/features/i18n/i18n";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { runsToHtml } from "@/features/richtext/runs";
+import { useRichEditing } from "@/features/richtext/useRichEditing";
 import { STICKY_TEXT } from "@/features/color/palette";
 import { fitText, STICKY_PADDING, stickyTextBox } from "@/features/sticky/fitText";
 import { FONT_STACK, LINE_HEIGHT } from "@/geometry/text";
@@ -9,7 +11,6 @@ import { setLabel } from "@/store/actions/items";
 import { addNoteRightOf } from "@/store/actions/sticky";
 import { useUiStore } from "@/store/uiStore";
 import { getMeasurer } from "../measurer";
-import { readEditorText } from "./TextEditor";
 
 /**
  * contentEditable overlay for a note. The font follows the fitted size as the text grows, so what is typed looks like
@@ -29,8 +30,9 @@ export function StickyEditor({ item }: { item: StickyItem }) {
     if (!el) return;
     const seed = useUiStore.getState().editSeed;
     useBoardStore.getState().beginGesture();
-    const initial = seed ?? item.label.map((r) => r.t).join("");
-    el.textContent = initial;
+    const initial = seed ?? "";
+    if (seed !== null) el.textContent = initial;
+    else el.innerHTML = runsToHtml(item.label);
     if (seed !== null) {
       setLabel(item.id, [{ t: initial }]);
       useUiStore.setState({ editSeed: null });
@@ -54,12 +56,7 @@ export function StickyEditor({ item }: { item: StickyItem }) {
   };
   useEffect(() => () => finish(), []);
 
-  const onInput = () => {
-    const el = ref.current;
-    if (!el) return;
-    const value = readEditorText(el);
-    setLabel(item.id, value === "" ? [] : [{ t: value }]);
-  };
+  const rich = useRichEditing(ref, (label) => setLabel(item.id, label));
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     e.stopPropagation(); // typing must not reach the global shortcuts
@@ -70,6 +67,11 @@ export function StickyEditor({ item }: { item: StickyItem }) {
       e.preventDefault();
       finish();
       addNoteRightOf(item.id);
+    } else if (rich.formatKey(e)) {
+      // handled (bold, italic, strike or link box)
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      rich.lineBreak();
     } else if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) {
       e.preventDefault();
     }
@@ -89,7 +91,7 @@ export function StickyEditor({ item }: { item: StickyItem }) {
     >
       <div
         ref={ref}
-        contentEditable="plaintext-only"
+        contentEditable="true"
         suppressContentEditableWarning
         dir="auto"
         role="textbox"
@@ -97,9 +99,12 @@ export function StickyEditor({ item }: { item: StickyItem }) {
         aria-label={t("a11y.noteText")}
         data-testid="text-editor"
         spellCheck={false}
-        onInput={onInput}
+        onInput={rich.onInput}
+        onPaste={rich.onPaste}
         onKeyDown={onKeyDown}
-        onBlur={finish}
+        onBlur={() => {
+          if (!rich.linkOpen) finish();
+        }}
         style={{
           width: "100%",
           maxHeight: "100%",
@@ -117,6 +122,7 @@ export function StickyEditor({ item }: { item: StickyItem }) {
           caretColor: "currentColor",
         }}
       />
+      {rich.linkBox}
     </div>
   );
 }
