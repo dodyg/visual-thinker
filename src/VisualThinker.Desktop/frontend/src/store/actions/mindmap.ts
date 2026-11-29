@@ -198,8 +198,18 @@ export function removeTopic(mapId: Id, topicId: Id): void {
     return;
   }
   const after = selectionAfterRemoval(cur, topicId);
+  const gone = new Set(Object.keys(cur.topics).filter((id) => !next.topics[id]));
   useBoardStore.getState().apply("Delete", (d) => {
     d.items[mapId] = next;
+    // Cross-links to or from a removed topic go with it.
+    const dead = new Set<Id>();
+    for (const [id, it] of Object.entries(d.items)) {
+      if (it.type !== "connector") continue;
+      const hit = (e: { itemId: Id; topicId?: Id }) => e.itemId === mapId && e.topicId !== undefined && gone.has(e.topicId);
+      if (hit(it.source) || hit(it.target)) dead.add(id);
+    }
+    for (const id of dead) delete d.items[id];
+    if (dead.size > 0) d.order = d.order.filter((id) => !dead.has(id));
   });
   if (after) ui.setTopic({ mapId, topicId: after });
 }

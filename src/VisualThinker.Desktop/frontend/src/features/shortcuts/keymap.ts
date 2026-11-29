@@ -354,7 +354,8 @@ export const SHORTCUTS: Shortcut[] = [
     label: "sc.escape",
     run: () => {
       const ui = useUiStore.getState();
-      if (ui.picker) ui.setPicker(null);
+      if (ui.linkFrom) ui.setLinkFrom(null);
+      else if (ui.picker) ui.setPicker(null);
       else if (ui.shortcutsOpen) ui.setShortcutsOpen(false);
       else if (ui.tool !== "select") ui.setTool("select");
       else ui.setSelection([]);

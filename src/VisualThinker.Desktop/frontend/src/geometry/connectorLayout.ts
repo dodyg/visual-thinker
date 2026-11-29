@@ -9,12 +9,30 @@ import {
   type MarkerShape,
   type Point,
 } from "@/geometry/connectors";
-import type { ConnectorItem, DocState, Id, Item, Side } from "@/model/types";
+import { getMeasurer } from "@/canvas/measurer";
+import { absoluteRect, mapLayout } from "@/features/mindmap/geometry";
+import type { Measurer } from "@/geometry/text";
+import type { ConnectorEnd, ConnectorItem, DocState, Id, Item, Side } from "@/model/types";
 
 /** The box of an item a connector can attach to; null for items without one (connectors, mind maps for now). */
 export function attachRect(item: Item | undefined): Rect | null {
   if (!item || item.type === "connector" || item.type === "mindmap") return null;
   return { x: item.x, y: item.y, w: item.w, h: item.h };
+}
+
+/**
+ * The box a connector end attaches to: the item's box, or for an end on a mind map topic that topic's box. A topic
+ * hidden by a collapsed branch is replaced by its nearest visible ancestor. The measurer is only needed for topics.
+ */
+export function endRect(item: Item | undefined, end: ConnectorEnd, measurer?: Measurer): Rect | null {
+  if (end.topicId !== undefined && item?.type === "mindmap") {
+    const rects = mapLayout(item, measurer ?? getMeasurer());
+    let id: Id | null = end.topicId;
+    while (id !== null && !rects.has(id)) id = item.topics[id]?.parentId ?? null;
+    const r = id === null ? undefined : rects.get(id);
+    return r ? absoluteRect(item, r) : null;
+  }
+  return attachRect(item);
 }
 
 export interface ConnectorLayout {
@@ -71,9 +89,13 @@ export function layoutConnector(c: EndSpec, src: Rect, tgt: Rect): ConnectorLayo
 }
 
 /** Layout of a connector item in a document, or null when an end is missing or cannot be attached to. */
-export function layoutInDoc(doc: Pick<DocState, "items">, c: ConnectorItem): ConnectorLayout | null {
-  const src = attachRect(doc.items[c.source.itemId]);
-  const tgt = attachRect(doc.items[c.target.itemId]);
+export function layoutInDoc(
+  doc: Pick<DocState, "items">,
+  c: ConnectorItem,
+  measurer?: Measurer,
+): ConnectorLayout | null {
+  const src = endRect(doc.items[c.source.itemId], c.source, measurer);
+  const tgt = endRect(doc.items[c.target.itemId], c.target, measurer);
   return src && tgt ? layoutConnector(c, src, tgt) : null;
 }
 

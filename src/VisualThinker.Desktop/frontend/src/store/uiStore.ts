@@ -52,6 +52,8 @@ export interface UiStore {
   selection: ReadonlySet<Id>;
   /** The selected mind map topic, if any. The map's own id is then also in `selection`. */
   topic: { mapId: Id; topicId: Id } | null;
+  /** Link mode: the topic a cross-link is being drawn from; the next topic or shape clicked is its other end. */
+  linkFrom: { mapId: Id; topicId: Id } | null;
   /** While a topic is dragged to re-parent it: the topic under the pointer (a drop target), if valid. */
   topicDrop: { mapId: Id; dragId: Id; overId: Id | null } | null;
   /** Item being edited; a mind map topic is "mapId:topicId" (see topicKey). */
@@ -99,6 +101,7 @@ export interface UiStore {
   setPicker(p: ShapePickerState | null): void;
   setTopic(t: { mapId: Id; topicId: Id } | null): void;
   setTopicDrop(d: UiStore["topicDrop"]): void;
+  setLinkFrom(l: UiStore["linkFrom"]): void;
   exportOpen: boolean;
   setExportOpen(open: boolean): void;
   setShortcutsOpen(open: boolean): void;
@@ -114,6 +117,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   shapeKind: "rectangle",
   selection: new Set<Id>(),
   topic: null,
+  linkFrom: null,
   topicDrop: null,
   editing: null,
   enteredGroup: null,
@@ -145,6 +149,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   setPicker: (picker) => set({ picker }),
   setTopic: (topic) => set(topic ? { topic, selection: new Set([topic.mapId]) } : { topic: null }),
   setTopicDrop: (topicDrop) => set({ topicDrop }),
+  setLinkFrom: (linkFrom) => set({ linkFrom }),
   exportOpen: false,
   setExportOpen: (open) => set({ exportOpen: open }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),

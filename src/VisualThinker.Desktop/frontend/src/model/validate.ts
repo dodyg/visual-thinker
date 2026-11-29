@@ -361,9 +361,14 @@ export function validateDoc(raw: unknown): ValidationResult {
     items.push(out);
   }
   const ids = new Set(items.filter((i) => i.type !== "connector").map((i) => i.id));
+  const topicOk = (e: { itemId: string; topicId?: string }) => {
+    if (e.topicId === undefined) return true;
+    const owner = items.find((o) => o.id === e.itemId);
+    return owner?.type === "mindmap" && owner.topics[e.topicId] !== undefined;
+  };
   doc.items = items.filter((i) => {
     if (i.type !== "connector") return true;
-    const ok = ids.has(i.source.itemId) && ids.has(i.target.itemId);
+    const ok = ids.has(i.source.itemId) && ids.has(i.target.itemId) && topicOk(i.source) && topicOk(i.target);
     if (!ok) warnings.push("Dropped a connector with a missing endpoint.");
     return ok;
   });

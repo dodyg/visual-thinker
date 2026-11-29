@@ -90,7 +90,7 @@ function itemMarkup(item: Item, req: SvgRequest): string {
     case "sticky":
       return svgMarkup(<StickyVisual item={item} measurer={req.measurer} shadowId={shadowIdOf(item)} />);
     case "connector": {
-      const layout = layoutInDoc(req.doc, item);
+      const layout = layoutInDoc(req.doc, item, req.measurer);
       return layout
         ? svgMarkup(
             <ConnectorVisual

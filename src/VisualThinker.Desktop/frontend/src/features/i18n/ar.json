@@ -200,6 +200,8 @@
   "map.pattern.grid": "شبكة",
   "map.pattern.waves": "موجات",
   "map.pattern.zigzag": "متعرج",
+  "map.link": "ربط بموضوع أو شكل آخر…",
+  "map.linkHint": "انقر على الموضوع أو الشكل المراد ربطه. Esc للإلغاء.",
   "map.branchColor": "لون الفرع",
   "map.collapseAll": "طي الكل",
   "map.expandAll": "توسيع الكل",

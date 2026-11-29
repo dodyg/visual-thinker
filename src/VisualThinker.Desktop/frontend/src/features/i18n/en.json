@@ -200,6 +200,8 @@
   "map.pattern.grid": "Grid",
   "map.pattern.waves": "Waves",
   "map.pattern.zigzag": "Zigzag",
+  "map.link": "Link to another topic or shape…",
+  "map.linkHint": "Click the topic or shape to link to. Esc cancels.",
   "map.branchColor": "Branch colour",
   "map.collapseAll": "Collapse all",
   "map.expandAll": "Expand all",

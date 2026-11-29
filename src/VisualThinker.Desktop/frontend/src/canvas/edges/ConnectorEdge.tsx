@@ -6,6 +6,7 @@ import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import {
   attachRect,
+  endRect,
   endTargetAt,
   layoutBounds,
   layoutConnector,
@@ -43,7 +44,7 @@ function previewLayout(c: ConnectorItem, drag: DragState): ConnectorLayout | nul
   const { doc } = useBoardStore.getState();
   const hit = endTargetAt(doc, drag.point);
   const fixedEnd = drag.end === "source" ? c.target : c.source;
-  const fixed = attachRect(doc.items[fixedEnd.itemId]);
+  const fixed = endRect(doc.items[fixedEnd.itemId], fixedEnd);
   if (!fixed) return null;
   const moving = hit
     ? { rect: attachRect(doc.items[hit.itemId]), side: hit.side }
@@ -302,8 +303,8 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
   const { screenToFlowPosition } = useReactFlow();
 
   const rest = useMemo(() => {
-    const src = attachRect(srcItem);
-    const tgt = attachRect(tgtItem);
+    const src = c ? endRect(srcItem, c.source) : null;
+    const tgt = c ? endRect(tgtItem, c.target) : null;
     return c && src && tgt ? layoutConnector(c, src, tgt) : null;
   }, [c, srcItem, tgtItem]);
 

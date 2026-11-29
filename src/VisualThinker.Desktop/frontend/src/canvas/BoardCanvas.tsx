@@ -36,6 +36,7 @@ import { importImageBlob, isImageFile } from "@/features/images/importImage";
 import { StickyToolbar } from "./overlays/StickyToolbar";
 import { addSticky } from "@/store/actions/sticky";
 import { addMindMap, editTopic } from "@/store/actions/mindmap";
+import { completeLink } from "@/store/actions/connectors";
 import { SharedDefs } from "@/visuals/defs";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
 import { ConnectorGuide } from "./overlays/ConnectorGuide";
@@ -85,7 +86,8 @@ function Canvas() {
   const { onNodesChange, onDragStart, onDragStop } = useFlowChanges();
   useClipboardEvents();
 
-  const connecting = useUiStore((s) => s.tool === "connector");
+  const connecting = useUiStore((s) => s.tool === "connector" || s.linkFrom !== null);
+  const linking = useUiStore((s) => s.linkFrom !== null);
   const connectorFrom = useUiStore((s) => s.connectorFrom);
   const nodes = useMemo(() => {
     const flow = toFlowNodes(doc, selection, topic);
@@ -191,6 +193,10 @@ function Canvas() {
   const onPaneClick = useCallback(
     (e: React.MouseEvent) => {
       const ui = useUiStore.getState();
+      if (ui.linkFrom) {
+        ui.setLinkFrom(null);
+        return;
+      }
       if (ui.tool === "sticky") {
         const p = screenToFlowPosition({ x: e.clientX, y: e.clientY });
         const id = addSticky(p.x, p.y);
@@ -249,7 +255,12 @@ function Canvas() {
         onNodesChange={onNodesChange}
         onNodeDragStart={onDragStart}
         onNodeDragStop={onDragStop}
-        onNodeClick={() => useUiStore.setState({ toolbarHidden: false })}
+        onNodeClick={(_e, node) => {
+          // In link mode the clicked topic or item becomes the other end of the cross-link.
+          const data = node.data as { itemId?: string; topicId?: string };
+          if (useUiStore.getState().linkFrom && data.itemId) completeLink({ itemId: data.itemId, topicId: data.topicId });
+          useUiStore.setState({ toolbarHidden: false });
+        }}
         onSelectionDragStart={onDragStart}
         onSelectionDragStop={onDragStop}
         onMoveEnd={onMoveEnd}
@@ -282,6 +293,15 @@ function Canvas() {
         <ConnectorGuide />
         <FloatingToolbar />
         <MapToolbar />
+        {linking && (
+          <div
+            className="bg-background text-foreground absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-md border px-3 py-1.5 text-sm shadow-md"
+            role="status"
+            data-testid="link-hint"
+          >
+            {t("map.linkHint")}
+          </div>
+        )}
         <StickyToolbar />
         {doc.canvas.zoomControls && (
           <Controls

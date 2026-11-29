@@ -5,6 +5,7 @@ import { DEFAULT_SIZES } from "@/model/defaults";
 import { newId } from "@/model/ids";
 import { addShape, snap } from "./items";
 import { useBoardStore } from "../boardStore";
+import { useUiStore } from "../uiStore";
 
 /** Shapes that mean "flowchart": connectors touching one default to elbow routing. */
 export const FLOWCHART_KINDS: ReadonlySet<ShapeKind> = new Set([
@@ -24,10 +25,16 @@ export interface EndRef {
   itemId: Id;
   /** Pinned side; absent = automatic. */
   side?: Side;
+  /** An end on a topic of a mind map item. */
+  topicId?: Id;
 }
 
-const toEnd = (e: EndRef): ConnectorEnd =>
-  e.side ? { itemId: e.itemId, side: e.side } : { itemId: e.itemId };
+const toEnd = (e: EndRef): ConnectorEnd => {
+  const end: ConnectorEnd = { itemId: e.itemId };
+  if (e.topicId !== undefined) end.topicId = e.topicId;
+  if (e.side) end.side = e.side;
+  return end;
+};
 
 /**
  * Creates a connector between two items (one undo step) and returns its id, or null when it cannot be made (same
@@ -38,10 +45,17 @@ export function addConnector(source: EndRef, target: EndRef, style: ConnectorSty
   const { doc } = useBoardStore.getState();
   const s = doc.items[source.itemId];
   const t = doc.items[target.itemId];
-  if (!s || !t || s.id === t.id) return null;
-  const attachable = (i: typeof s) => i.type === "shape" || i.type === "sticky" || i.type === "image";
-  if (!attachable(s) || !attachable(t)) return null;
+  if (!s || !t) return null;
+  // A mind map is only attachable through one of its topics (a cross-link), and never to the same topic.
+  if (s.id === t.id && source.topicId === target.topicId) return null;
+  const attachable = (i: typeof s, topicId: Id | undefined) =>
+    i.type === "shape" ||
+    i.type === "sticky" ||
+    i.type === "image" ||
+    (i.type === "mindmap" && topicId !== undefined && i.topics[topicId] !== undefined);
+  if (!attachable(s, source.topicId) || !attachable(t, target.topicId)) return null;
 
+  const crossLink = source.topicId !== undefined || target.topicId !== undefined;
   const flowchart = (i: typeof s) => i.type === "shape" && FLOWCHART_KINDS.has(i.kind);
   const stroke: ColorRef = s.type === "shape" && s.style.stroke !== "none" ? s.style.stroke : "slate.strong";
   const id = newId();
@@ -50,12 +64,12 @@ export function addConnector(source: EndRef, target: EndRef, style: ConnectorSty
     type: "connector",
     source: toEnd(source),
     target: toEnd(target),
-    routing: flowchart(s) || flowchart(t) ? "elbow" : "straight",
+    routing: crossLink ? "curved" : flowchart(s) || flowchart(t) ? "elbow" : "straight",
     start: "none",
     end: "arrow",
     stroke,
     strokeWidth: 2,
-    strokeStyle: "solid",
+    strokeStyle: crossLink ? "dashed" : "solid",
     ...style,
   };
   useBoardStore.getState().apply("Add connector", (d) => {
@@ -63,6 +77,21 @@ export function addConnector(source: EndRef, target: EndRef, style: ConnectorSty
     d.order.push(id);
   });
   return id;
+}
+
+/**
+ * Link mode: the topic in `linkFrom` is joined to the clicked item or topic by a cross-link (a dashed curve), which is
+ * then selected. Returns false (and stays in link mode) when the click cannot be an end, e.g. the same topic.
+ */
+export function completeLink(to: { itemId: Id; topicId?: Id }): boolean {
+  const ui = useUiStore.getState();
+  const from = ui.linkFrom;
+  if (!from) return false;
+  const id = addConnector({ itemId: from.mapId, topicId: from.topicId }, to);
+  if (!id) return false;
+  ui.setLinkFrom(null);
+  ui.setSelection([id]);
+  return true;
 }
 
 /** Moves one end of a connector to another item and/or side (one undo step). A side-less target is automatic. */

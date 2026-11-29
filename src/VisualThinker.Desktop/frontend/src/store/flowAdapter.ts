@@ -112,12 +112,12 @@ const mapNodes = (map: MindMapItem, selectedTopic: Id | null) => mapEntry(map, s
 // only tells React Flow which two nodes it joins.
 const edgeCache = new WeakMap<Item, { selected: Edge; unselected: Edge }>();
 
-function buildEdge(item: Extract<Item, { type: "connector" }>, selected: boolean): Edge {
+function buildEdge(item: Extract<Item, { type: "connector" }>, selected: boolean, source: Id, target: Id): Edge {
   return {
     id: item.id,
     type: "connector",
-    source: item.source.itemId,
-    target: item.target.itemId,
+    source,
+    target,
     selected,
     selectable: true,
     deletable: false,
@@ -126,7 +126,17 @@ function buildEdge(item: Extract<Item, { type: "connector" }>, selected: boolean
   };
 }
 
-/** Edges for the connectors whose two ends are node items. */
+/** The flow node a connector end joins: the item's node, or the visible topic node for an end on a mind map topic. */
+function endNodeId(item: Item, end: { itemId: Id; topicId?: Id }): string | null {
+  if (end.topicId === undefined) return isNodeItem(item) ? end.itemId : null;
+  if (item.type !== "mindmap") return null;
+  const rects = mapLayout(item, getMeasurer());
+  let id: Id | null = end.topicId;
+  while (id !== null && !rects.has(id)) id = item.topics[id]?.parentId ?? null;
+  return id === null ? null : topicKey(item.id, id);
+}
+
+/** Edges for the connectors whose two ends are node items or mind map topics. */
 export function toFlowEdges(doc: DocState, selection: ReadonlySet<Id>, topic: SelectedTopic = null): Edge[] {
   const edges: Edge[] = [];
   for (const id of doc.order) {
@@ -138,10 +148,22 @@ export function toFlowEdges(doc: DocState, selection: ReadonlySet<Id>, topic: Se
     if (item?.type !== "connector") continue;
     const src = doc.items[item.source.itemId];
     const tgt = doc.items[item.target.itemId];
-    if (!src || !tgt || !isNodeItem(src) || !isNodeItem(tgt)) continue;
+    if (!src || !tgt) continue;
+    const linksTopic = item.source.topicId !== undefined || item.target.topicId !== undefined;
+    if (linksTopic) {
+      // An end on a mind map topic joins that topic's node (or its nearest visible ancestor when it is collapsed away).
+      const from = endNodeId(src, item.source);
+      const to = endNodeId(tgt, item.target);
+      if (from && to) edges.push(buildEdge(item, selection.has(id), from, to));
+      continue;
+    }
+    if (!isNodeItem(src) || !isNodeItem(tgt)) continue;
     let entry = edgeCache.get(item);
     if (!entry) {
-      entry = { selected: buildEdge(item, true), unselected: buildEdge(item, false) };
+      entry = {
+        selected: buildEdge(item, true, item.source.itemId, item.target.itemId),
+        unselected: buildEdge(item, false, item.source.itemId, item.target.itemId),
+      };
       edgeCache.set(item, entry);
     }
     edges.push(selection.has(id) ? entry.selected : entry.unselected);
