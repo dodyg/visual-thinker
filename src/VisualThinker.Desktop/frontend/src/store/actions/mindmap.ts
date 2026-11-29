@@ -1,6 +1,6 @@
 import { translate } from "@/features/i18n/i18n";
 import { newId } from "@/model/ids";
-import type { Hue, Id, Label, MindMapItem, TopicText } from "@/model/types";
+import type { Hue, Id, Label, MindMapItem, TopicShape, TopicText } from "@/model/types";
 import { getMeasurer } from "@/canvas/measurer";
 import { mapLayout } from "@/features/mindmap/geometry";
 import { navigateTopic, selectionAfterRemoval, type ArrowKey } from "@/features/mindmap/keyboard";
@@ -65,6 +65,18 @@ export function setTopicLabel(mapId: Id, topicId: Id, label: Label): void {
   updateMap(mapId, "Edit text", (m) => {
     const t = m.topics[topicId];
     return t ? { ...m, topics: { ...m.topics, [topicId]: { ...t, label } } } : null;
+  });
+}
+
+/** Sets a topic's outline; undefined goes back to the level's default. */
+export function setTopicShape(mapId: Id, topicId: Id, shape: TopicShape | undefined): void {
+  updateMap(mapId, "Topic shape", (m) => {
+    const t = m.topics[topicId];
+    if (!t || t.shape === shape) return null;
+    const next = { ...t };
+    if (shape) next.shape = shape;
+    else delete next.shape;
+    return { ...m, topics: { ...m.topics, [topicId]: next } };
   });
 }
 

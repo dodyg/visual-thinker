@@ -3,7 +3,7 @@
 import { hierarchy, tree, type HierarchyNode } from "d3-hierarchy";
 import type { Rect } from "@/geometry/bounds";
 import { layoutText, SIZE_PX, type LayoutOptions, type Measurer } from "@/geometry/text";
-import type { Id, Label, MindMapItem, TextStyle } from "@/model/types";
+import type { Id, Label, MindMapItem, TextStyle, TopicShape } from "@/model/types";
 import { children } from "./model";
 
 /** Widest a topic's text may get before it wraps. */
@@ -31,6 +31,22 @@ export function topicLevel(map: MindMapItem, id: Id): TopicLevel {
   const t = map.topics[id];
   if (!t || t.parentId === null) return "root";
   return t.parentId === map.rootId ? "branch" : "leaf";
+}
+
+const DEFAULT_SHAPE: Record<TopicLevel, TopicShape> = { root: "pill", branch: "box", leaf: "underline" };
+
+/** The outline a topic is drawn with: its own choice, else the level's default. */
+export function topicShape(map: MindMapItem, id: Id): TopicShape {
+  return map.topics[id]?.shape ?? DEFAULT_SHAPE[topicLevel(map, id)];
+}
+
+/** Level metrics adjusted to the shape: boxed shapes need breathing room, underline / plain hug the text. */
+export function topicMetrics(map: MindMapItem, id: Id) {
+  const k = TOPIC_METRICS[topicLevel(map, id)];
+  const shape = topicShape(map, id);
+  if (shape === DEFAULT_SHAPE[topicLevel(map, id)]) return k;
+  if (shape === "pill" || shape === "box") return { ...k, padX: Math.max(k.padX, 14), padY: Math.max(k.padY, 8) };
+  return { ...k, padX: 4, padY: 4 };
 }
 
 /** How a topic's text is drawn: the level's defaults with the topic's own overrides applied. */
@@ -61,7 +77,7 @@ export function topicIconSpace(map: MindMapItem, id: Id): number {
 
 /** Size of a topic's box: its wrapped text plus the level's padding. */
 export function topicSize(map: MindMapItem, id: Id, m: Measurer): { w: number; h: number } {
-  const k = TOPIC_METRICS[topicLevel(map, id)];
+  const k = topicMetrics(map, id);
   const s = topicText(map, id);
   const space = topicIconSpace(map, id);
   const text = layoutText(s.label, s.style, MAX_TEXT_WIDTH, m, s.options);

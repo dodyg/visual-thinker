@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { NEUTRALS, type Theme } from "@/features/color/palette";
 import { resolveColor, resolveTextColor } from "@/features/color/resolve";
 import { branchEdges, taperedPath } from "@/features/mindmap/geometry";
-import { TOPIC_METRICS, topicIconSize, topicIconSpace, topicLevel, topicText } from "@/features/mindmap/layout";
+import { topicIconSize, topicIconSpace, topicLevel, topicMetrics, topicShape, topicText } from "@/features/mindmap/layout";
 import { ICON_DATA, type TopicIcon } from "@/features/mindmap/iconData";
 import { branchHue } from "@/features/mindmap/model";
 import type { Rect } from "@/geometry/bounds";
@@ -45,7 +45,10 @@ export function TopicVisual({
   const topic = map.topics[topicId];
   if (!topic) return null;
   const level = topicLevel(map, topicId);
-  const k = TOPIC_METRICS[level];
+  const k = topicMetrics(map, topicId);
+  const shape = topicShape(map, topicId);
+  const boxed = shape === "pill" || shape === "box";
+  const filled = level === "root" && boxed; // the root's box is a solid fill with light text
   const hue = branchHue(map, topicId);
   const soft = `${hue}.soft` as ColorRef;
   const base = resolveColor(`${hue}.base` as ColorRef, theme, "stroke")!;
@@ -54,23 +57,22 @@ export function TopicVisual({
   const iconSize = topicIconSize(map, topicId);
   const layout = layoutText(s.label, s.style, Math.max(1, w - 2 * k.padX - space), measurer, s.options);
   const rootFill = resolveColor((topic.color ? `${topic.color}.base` : "slate.strong") as ColorRef, theme, "stroke")!;
-  const textColor = level === "root" ? NEUTRALS[theme].canvas : resolveTextColor(soft, undefined, theme);
+  const textColor = filled ? NEUTRALS[theme].canvas : resolveTextColor(soft, undefined, theme);
   const top = Math.max(0, (h - layout.height) / 2);
 
   return (
     <g>
-      {level === "root" && <rect width={w} height={h} rx={h / 2} fill={rootFill} />}
-      {level === "branch" && (
+      {boxed && (
         <rect
           width={w}
           height={h}
-          rx={10}
-          fill={resolveColor(soft, theme, "fill")!}
-          stroke={base}
-          strokeWidth={1.5}
+          rx={shape === "pill" ? h / 2 : 10}
+          fill={filled ? rootFill : resolveColor(soft, theme, "fill")!}
+          stroke={filled ? undefined : base}
+          strokeWidth={filled ? undefined : 1.5}
         />
       )}
-      {level === "leaf" && <rect x={0} y={h - 2} width={w} height={2} rx={1} fill={base} />}
+      {shape === "underline" && <rect x={0} y={h - 2} width={w} height={2} rx={1} fill={base} />}
       {!hideText && layout.lines.length > 0 && (
         <TextBlock layout={layout} x={k.padX + space} y={top} color={textColor} />
       )}

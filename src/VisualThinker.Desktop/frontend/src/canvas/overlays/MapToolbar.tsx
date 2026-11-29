@@ -6,13 +6,24 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ICON_DATA, TOPIC_ICONS } from "@/features/mindmap/iconData";
 import { HUE_TABLE } from "@/features/color/palette";
-import { topicText } from "@/features/mindmap/layout";
+import { topicShape, topicText } from "@/features/mindmap/layout";
 import { BRANCH_HUES } from "@/features/mindmap/model";
 import { useT } from "@/features/i18n/i18n";
 import type { MindMapItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
-import { setAllCollapsed, setMapLayout, setTopicColor, setTopicIcon, setTopicText } from "@/store/actions/mindmap";
+import { setAllCollapsed, setMapLayout, setTopicColor, setTopicIcon, setTopicShape, setTopicText } from "@/store/actions/mindmap";
 import { topicKey, useUiStore } from "@/store/uiStore";
+
+function ShapeGlyph({ kind }: { kind: "pill" | "box" | "underline" | "plain" }) {
+  return (
+    <svg width={18} height={14} viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden>
+      {kind === "pill" && <rect x={1} y={3} width={16} height={8} rx={4} />}
+      {kind === "box" && <rect x={1} y={3} width={16} height={8} rx={2} />}
+      {kind === "underline" && <path d="M2 12h14" strokeLinecap="round" />}
+      {(kind === "underline" || kind === "plain") && <path d="M5 7h8" strokeLinecap="round" opacity={0.5} />}
+    </svg>
+  );
+}
 
 function iconGlyph(name: string, size: number) {
   const shapes = ICON_DATA[name as keyof typeof ICON_DATA] ?? [];
@@ -85,6 +96,18 @@ export function MapToolbar() {
             setTopicText(map.id, topic.topicId, { font: shown.style.font === "hand" ? undefined : "hand" }),
           )}
         </div>
+        <Choice
+          value={topicShape(map, topic.topicId)}
+          label={t("map.shape")}
+          testId="topic-shape"
+          onChange={(v) => setTopicShape(map.id, topic.topicId, v)}
+          options={[
+            { value: "pill", content: <ShapeGlyph kind="pill" />, label: t("map.shapePill") },
+            { value: "box", content: <ShapeGlyph kind="box" />, label: t("map.shapeBox") },
+            { value: "underline", content: <ShapeGlyph kind="underline" />, label: t("map.shapeUnderline") },
+            { value: "plain", content: <ShapeGlyph kind="plain" />, label: t("map.shapePlain") },
+          ]}
+        />
         <Popover>
           <PopoverTrigger asChild>
             <Button size="sm" variant="outline" aria-label={t("map.icon")} title={t("map.icon")} data-testid="topic-icon-button">

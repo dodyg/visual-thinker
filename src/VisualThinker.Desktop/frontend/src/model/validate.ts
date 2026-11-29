@@ -214,6 +214,7 @@ function topic(r: Rec, id: string): Topic {
   };
   if (HUES.includes(r.color as Hue)) t.color = r.color as Hue;
   if (r.collapsed === true) t.collapsed = true;
+  if (r.shape === "pill" || r.shape === "box" || r.shape === "underline" || r.shape === "plain") t.shape = r.shape;
   if (typeof r.icon === "string" && r.icon in ICON_DATA) t.icon = r.icon;
   if (isRec(r.text)) {
     const x: TopicText = {};

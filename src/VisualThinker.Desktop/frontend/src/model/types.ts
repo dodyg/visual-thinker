@@ -131,7 +131,10 @@ export interface Topic {
   text?: TopicText;
   /** A small icon drawn before the text (idea, flag, ...). */
   icon?: string;
+  /** The topic's outline; unset follows the level (root pill, first level box, deeper underline). */
+  shape?: TopicShape;
 }
+export type TopicShape = "pill" | "box" | "underline" | "plain";
 export interface TopicText {
   bold?: boolean;
   italic?: true;

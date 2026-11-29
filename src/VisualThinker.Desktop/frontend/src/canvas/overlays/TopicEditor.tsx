@@ -2,7 +2,7 @@ import { useT } from "@/features/i18n/i18n";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { NEUTRALS } from "@/features/color/palette";
 import { resolveTextColor } from "@/features/color/resolve";
-import { TOPIC_METRICS, topicIconSpace, topicLevel, topicText } from "@/features/mindmap/layout";
+import { topicIconSpace, topicMetrics, topicShape, topicText } from "@/features/mindmap/layout";
 import { branchHue } from "@/features/mindmap/model";
 import { FONT_STACK, LINE_HEIGHT } from "@/geometry/text";
 import type { ColorRef, Id, MindMapItem } from "@/model/types";
@@ -20,11 +20,11 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   const done = useRef(false);
   const theme = useUiStore((s) => s.theme);
   useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
-  const level = topicLevel(map, topicId);
-  const k = TOPIC_METRICS[level];
+  const k = topicMetrics(map, topicId);
+  const shape = topicShape(map, topicId);
   const text = topicText(map, topicId);
   const color =
-    level === "root"
+    map.topics[topicId]?.parentId === null && (shape === "pill" || shape === "box")
       ? NEUTRALS[theme].canvas
       : resolveTextColor(`${branchHue(map, topicId)}.soft` as ColorRef, undefined, theme);
 

@@ -142,3 +142,13 @@ describe("topic icon", () => {
     expect(tall.h).toBeGreaterThan(plain.h);
   });
 });
+
+describe("topic shape", () => {
+  test("defaults follow the level and an override changes the padding", () => {
+    const m = bigMap(3, "right");
+    const base = layoutMindMap(m, fake).get("t1")!;
+    const plain = layoutMindMap({ ...m, topics: { ...m.topics, t1: { ...m.topics.t1!, shape: "plain" } } }, fake).get("t1")!;
+    expect(plain.w).toBeLessThan(base.w);
+    expect(plain.h).toBeLessThan(base.h);
+  });
+});
