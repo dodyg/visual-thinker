@@ -31,7 +31,7 @@ export function RecoveryDialog() {
         </DialogHeader>
         <ul className="flex flex-col gap-2">
           {(items ?? []).map((item) => (
-            <li key={item.boardId} className="flex items-center justify-between gap-3 rounded-lg border p-2" data-testid={`recovered-${item.boardId}`}>
+            <li key={item.boardId} className="flex items-center justify-between gap-3 rounded-md border p-2" data-testid={`recovered-${item.boardId}`}>
               <div className="min-w-0">
                 <div className="truncate font-medium">{item.displayName}</div>
                 <div className="text-muted-foreground text-xs">

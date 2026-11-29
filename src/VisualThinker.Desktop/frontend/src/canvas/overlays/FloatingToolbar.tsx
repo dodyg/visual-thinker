@@ -96,7 +96,7 @@ export function FloatingToolbar() {
   return (
     <NodeToolbar nodeId={[...selection]} isVisible position={Position.Top} offset={12}>
       <div
-        className="bg-background grid w-max grid-cols-[4.5rem_auto] items-center gap-x-3 gap-y-1.5 rounded-xl border p-2 shadow-md"
+        className="bg-background grid w-max grid-cols-[4.5rem_auto] items-center gap-x-3 gap-y-1.5 rounded-md border p-2 shadow-md"
         data-testid="floating-toolbar"
         role="toolbar"
         aria-label={t("a11y.format")}

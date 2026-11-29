@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ShapeKind } from "@/model/types";
+import { tidyUp } from "@/store/actions/tidy";
+import { toast } from "sonner";
 import { useUiStore, type Tool } from "@/store/uiStore";
 
 const ALL_KINDS: ShapeKind[] = [
@@ -102,7 +104,7 @@ export function Toolbar() {
 
   return (
     <nav
-      className="bg-background/95 absolute start-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1 rounded-xl border p-1 shadow-md"
+      className="bg-background/95 absolute start-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1 rounded-md border p-1 shadow-md"
       aria-label={t("a11y.tools")}
       data-testid="tool-palette"
     >
@@ -135,20 +137,39 @@ export function Toolbar() {
         </PopoverContent>
       </Popover>
       {LATER.map(renderButton)}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t(down ? "flow.tidyDown" : "flow.tidyRight")}
-            data-testid="tidy-direction"
-            onClick={() => setTidyDirection(down ? "RIGHT" : "DOWN")}
-          >
-            {down ? <ArrowDownToLine /> : <ArrowRightToLine />}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="right">{t(down ? "flow.tidyDown" : "flow.tidyRight")}</TooltipContent>
-      </Tooltip>
+      <Popover>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>
+              <Button size="icon" variant="ghost" aria-label={t("flow.tidy")} data-testid="tidy-direction">
+                {down ? <ArrowDownToLine /> : <ArrowRightToLine />}
+              </Button>
+            </PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="right">{hinted(t("flow.tidy"), "flow.tidy")}</TooltipContent>
+        </Tooltip>
+        <PopoverContent side="right" className="w-56 p-1">
+          <div className="flex flex-col">
+            {(["DOWN", "RIGHT"] as const).map((dir) => (
+              <Button
+                key={dir}
+                variant={tidyDirection === dir ? "secondary" : "ghost"}
+                className="justify-start"
+                data-testid={`tidy-${dir.toLowerCase()}`}
+                onClick={() => {
+                  setTidyDirection(dir);
+                  void tidyUp().then((done) => {
+                    if (!done) toast.info(t("flow.tidyNeedsSelection"));
+                  });
+                }}
+              >
+                {dir === "DOWN" ? <ArrowDownToLine /> : <ArrowRightToLine />}
+                {t(dir === "DOWN" ? "flow.tidyDown" : "flow.tidyRight")}
+              </Button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

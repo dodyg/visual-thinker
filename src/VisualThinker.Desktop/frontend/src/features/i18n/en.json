@@ -147,8 +147,8 @@
   "quickAdd.left": "Add shape to the left",
   "sc.quickAdd": "Add a connected copy of the shape",
   "sc.tidy": "Tidy up the flowchart",
-  "flow.tidyDown": "Tidy direction: down",
-  "flow.tidyRight": "Tidy direction: right",
+  "flow.tidyDown": "Tidy up, flowing down",
+  "flow.tidyRight": "Tidy up, flowing right",
   "map.toolbar": "Mind map",
   "map.layout": "Layout",
   "map.layoutBalanced": "Balanced",
@@ -244,5 +244,7 @@
   "fmt.rowCorners": "Corners",
   "fmt.rowEffects": "Effects",
   "fmt.rowText": "Text",
-  "fmt.align": "Text alignment"
+  "fmt.align": "Text alignment",
+  "flow.tidy": "Tidy up",
+  "flow.tidyNeedsSelection": "Select a connected shape (or two or more shapes) to tidy up."
 }

@@ -31,7 +31,7 @@ export function StickyToolbar() {
   return (
     <NodeToolbar nodeId={ids} isVisible position={Position.Top} offset={12}>
       <div
-        className="bg-background flex w-max max-w-[30rem] flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border p-1.5 shadow-md"
+        className="bg-background flex w-max max-w-[30rem] flex-wrap items-center gap-x-2 gap-y-1 rounded-md border p-1.5 shadow-md"
         data-testid="sticky-toolbar"
         role="toolbar"
         aria-label={t("note.toolbar")}

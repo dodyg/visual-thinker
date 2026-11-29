@@ -147,8 +147,8 @@
   "quickAdd.left": "إضافة شكل إلى اليسار",
   "sc.quickAdd": "إضافة نسخة متصلة من الشكل",
   "sc.tidy": "ترتيب المخطط",
-  "flow.tidyDown": "اتجاه الترتيب: لأسفل",
-  "flow.tidyRight": "اتجاه الترتيب: لليمين",
+  "flow.tidyDown": "ترتيب لأسفل",
+  "flow.tidyRight": "ترتيب لليمين",
   "map.toolbar": "خريطة ذهنية",
   "map.layout": "التخطيط",
   "map.layoutBalanced": "متوازن",
@@ -244,5 +244,7 @@
   "fmt.rowCorners": "الزوايا",
   "fmt.rowEffects": "التأثيرات",
   "fmt.rowText": "النص",
-  "fmt.align": "محاذاة النص"
+  "fmt.align": "محاذاة النص",
+  "flow.tidy": "ترتيب المخطط",
+  "flow.tidyNeedsSelection": "حدد شكلًا متصلًا (أو شكلين أو أكثر) للترتيب."
 }
