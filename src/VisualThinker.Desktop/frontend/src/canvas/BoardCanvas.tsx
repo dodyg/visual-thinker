@@ -253,6 +253,7 @@ function Canvas() {
         onSelectionDragStop={onDragStop}
         onMoveEnd={onMoveEnd}
         onPaneClick={onPaneClick}
+        elevateEdgesOnSelect={false}
         zoomOnDoubleClick={false}
         disableKeyboardA11y
         defaultViewport={doc.canvas.viewport}
