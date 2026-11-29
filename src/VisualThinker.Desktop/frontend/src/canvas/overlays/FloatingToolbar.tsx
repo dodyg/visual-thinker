@@ -40,6 +40,18 @@ const KINDS: ShapeKind[] = [
   "smallCircle",
 ];
 
+const CORNER_STEPS = ["0", "4", "8", "16", "24", "32", "999"] as const;
+
+/** A 16 px preview of one corner: a sharp elbow at 0 up to a quarter circle for the softest steps. */
+function CornerIcon({ radius }: { radius: number }) {
+  const r = Math.min(radius, 12) * (radius >= 999 ? 1 : 0.75);
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <path d={`M2 14V${2 + r}${r > 0 ? `A${r} ${r} 0 0 1 ${2 + r} 2` : ""}H14`} strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** Formatting bar shown above the selected shapes. Every change goes through `apply` (undoable). */
 export function FloatingToolbar() {
   const t = useT();
@@ -101,11 +113,15 @@ export function FloatingToolbar() {
           ]}
         />
         <Choice
-          value={String(style.cornerRadius) as "0" | "4" | "8" | "16"}
+          value={String(style.cornerRadius) as (typeof CORNER_STEPS)[number]}
           label={t("fmt.corners")}
           testId="corner-radius"
           onChange={(v) => setCornerRadius(ids, Number(v) as ShapeStyle["cornerRadius"])}
-          options={(["0", "4", "8", "16"] as const).map((v) => ({ value: v, content: v, label: `${v} px` }))}
+          options={CORNER_STEPS.map((v) => ({
+            value: v,
+            content: <CornerIcon radius={Number(v)} />,
+            label: v === "0" ? t("fmt.cornerSharp") : v === "999" ? t("fmt.cornerRound") : `${v} px`,
+          }))}
         />
         <Toggle
           size="sm"

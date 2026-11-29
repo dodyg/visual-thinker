@@ -135,7 +135,7 @@ function shapeStyle(v: unknown): ShapeStyle {
     stroke: colorRef(r.stroke, d.stroke),
     strokeWidth: pick(r.strokeWidth, [1, 2, 3, 4] as const, d.strokeWidth),
     strokeStyle: pick(r.strokeStyle, ["solid", "dashed", "dotted"] as const, d.strokeStyle),
-    cornerRadius: pick(r.cornerRadius, [0, 4, 8, 16] as const, d.cornerRadius),
+    cornerRadius: pick(r.cornerRadius, [0, 4, 8, 16, 24, 32, 999] as const, d.cornerRadius),
     shadow: pick(r.shadow, ["none", "soft"] as const, d.shadow),
     opacity: clamp(r.opacity, 0.1, 1, 1),
     text: textStyle(r.text),

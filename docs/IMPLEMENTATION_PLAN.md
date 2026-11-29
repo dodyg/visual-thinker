@@ -258,7 +258,7 @@ export type ShapeKind =
 export interface ShapeStyle {
   fill: ColorRef; stroke: ColorRef;
   strokeWidth: 1|2|3|4; strokeStyle: 'solid'|'dashed'|'dotted';
-  cornerRadius: 0|4|8|16; shadow: 'none'|'soft'; opacity: number;   // 0.1..1
+  cornerRadius: 0|4|8|16|24|32|999;  /* 999 = fully round ends */ shadow: 'none'|'soft'; opacity: number;   // 0.1..1
   text: TextStyle;
 }
 

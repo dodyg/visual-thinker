@@ -43,7 +43,8 @@ export interface ShapeStyle {
   stroke: ColorRef;
   strokeWidth: 1 | 2 | 3 | 4;
   strokeStyle: "solid" | "dashed" | "dotted";
-  cornerRadius: 0 | 4 | 8 | 16;
+  /** 0 = sharp ... 32 = very soft; 999 = fully round ends (the radius is clamped to half the shorter side). */
+  cornerRadius: 0 | 4 | 8 | 16 | 24 | 32 | 999;
   shadow: "none" | "soft";
   opacity: number; // 0.1..1
   text: TextStyle;
