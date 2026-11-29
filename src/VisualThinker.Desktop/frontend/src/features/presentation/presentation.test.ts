@@ -1,0 +1,168 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { setMeasurerForTests } from "@/canvas/measurer";
+import type { Measurer } from "@/geometry/text";
+import { DEFAULT_SIZES, defaultShapeStyleFor, emptyDocState } from "@/model/defaults";
+import type { DocState, MindMapItem, ShapeItem, StickyItem } from "@/model/types";
+import { useBoardStore } from "@/store/boardStore";
+import { useUiStore } from "@/store/uiStore";
+import { buildMindMap } from "@/store/actions/importDoc";
+import {
+  gotoSlide,
+  handlePresentationKey,
+  nextSlide,
+  previousSlide,
+  startPresentation,
+  stopPresentation,
+} from "./presentation";
+import { buildSlides, MIN_SLIDE } from "./slides";
+
+vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
+
+const measurer: Measurer = { width: (t, f) => [...t].length * f.sizePx * 0.6 };
+const labels = { overview: "Overview", map: "Map", image: "Image", item: "Item" };
+
+function shape(id: string, x: number, y: number, text: string): ShapeItem {
+  return {
+    id,
+    type: "shape",
+    kind: "rectangle",
+    x,
+    y,
+    ...DEFAULT_SIZES.rectangle,
+    style: defaultShapeStyleFor("rectangle"),
+    label: text ? [{ t: text }] : [],
+    autoGrow: false,
+  };
+}
+
+const note = (id: string, x: number, y: number, text: string): StickyItem => ({
+  id,
+  type: "sticky",
+  x,
+  y,
+  w: 200,
+  h: 200,
+  color: "butter",
+  label: [{ t: text }],
+  font: "inter",
+});
+
+function docWith(...items: (ShapeItem | StickyItem | MindMapItem)[]): DocState {
+  const d = emptyDocState();
+  for (const i of items) {
+    d.items[i.id] = i;
+    d.order.push(i.id);
+  }
+  return d;
+}
+
+beforeEach(() => {
+  setMeasurerForTests(measurer);
+  useBoardStore.getState().load(emptyDocState());
+  useUiStore.setState({ presentation: null, selection: new Set(), language: "en" });
+});
+
+describe("buildSlides", () => {
+  test("an empty board has no slides", () => {
+    expect(buildSlides(emptyDocState(), measurer, labels)).toEqual([]);
+  });
+
+  test("a single item is one slide, at least the minimum size, centred on the item", () => {
+    const slides = buildSlides(docWith(shape("a", 100, 100, "Only")), measurer, labels);
+    expect(slides).toHaveLength(1);
+    const { rect } = slides[0]!;
+    expect(slides[0]!.title).toBe("Only");
+    expect(rect.w).toBeGreaterThanOrEqual(MIN_SLIDE.w);
+    expect(rect.h).toBeGreaterThanOrEqual(MIN_SLIDE.h);
+    expect(rect.x + rect.w / 2).toBeCloseTo(100 + 80, 0);
+  });
+
+  test("several items give an overview first, then reading order (rows top to bottom, then left to right)", () => {
+    const slides = buildSlides(
+      docWith(shape("c", 400, 400, "Third row"), shape("b", 400, 0, "Right"), shape("a", 0, 10, "Left"), note("n", 0, 800, "Note")),
+      measurer,
+      labels,
+    );
+    expect(slides.map((s) => s.title)).toEqual(["Overview", "Left", "Right", "Third row", "Note"]);
+  });
+
+  test("shapes without text are skipped, but notes always count", () => {
+    const slides = buildSlides(docWith(shape("a", 0, 0, ""), shape("b", 300, 0, "Named")), measurer, labels);
+    expect(slides.map((s) => s.title)).toEqual(["Named"]);
+  });
+
+  test("a mind map is a slide for the whole map, then one per main branch", () => {
+    const map = buildMindMap(
+      {
+        text: "Plan",
+        children: [
+          { text: "Goals", children: [{ text: "Ship", children: [] }] },
+          { text: "Risks", children: [] },
+        ],
+      },
+      0,
+      0,
+    );
+    const slides = buildSlides(docWith(map), measurer, labels);
+    expect(slides.map((s) => s.title)).toEqual(["Overview", "Plan", "Goals", "Risks"]);
+    // A branch slide shows less than the whole map.
+    const whole = slides[1]!.rect;
+    const goals = slides[2]!.rect;
+    expect(goals.w * goals.h).toBeLessThanOrEqual(whole.w * whole.h);
+  });
+
+  test("a map with one branch is not split further", () => {
+    const map = buildMindMap({ text: "Solo", children: [{ text: "Only", children: [] }] }, 0, 0);
+    expect(buildSlides(docWith(map), measurer, labels).map((s) => s.title)).toEqual(["Solo"]);
+  });
+});
+
+describe("presenting", () => {
+  test("starting with an empty board does nothing", () => {
+    expect(startPresentation()).toBe(false);
+    expect(useUiStore.getState().presentation).toBeNull();
+  });
+
+  test("starting clears the selection and shows the first slide; stepping stays within the slides", () => {
+    useBoardStore.getState().load(docWith(shape("a", 0, 0, "A"), shape("b", 400, 0, "B")));
+    useUiStore.getState().setSelection(["a"]);
+    expect(startPresentation()).toBe(true);
+    const p = () => useUiStore.getState().presentation!;
+    expect(useUiStore.getState().selection.size).toBe(0);
+    expect(p().slides.map((s) => s.title)).toEqual(["Overview", "A", "B"]);
+    expect(p().index).toBe(0);
+    previousSlide();
+    expect(p().index).toBe(0);
+    nextSlide();
+    nextSlide();
+    nextSlide();
+    expect(p().index).toBe(2);
+    gotoSlide(0);
+    expect(p().index).toBe(0);
+    stopPresentation();
+    expect(useUiStore.getState().presentation).toBeNull();
+  });
+
+  test("keys step, jump and exit; everything else is ignored", () => {
+    useBoardStore.getState().load(docWith(shape("a", 0, 0, "A"), shape("b", 400, 0, "B")));
+    startPresentation();
+    const key = (k: string, extra: Partial<KeyboardEvent> = {}) =>
+      handlePresentationKey({ key: k, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, ...extra });
+    const index = () => useUiStore.getState().presentation?.index;
+
+    expect(key("ArrowRight")).toBe(true);
+    expect(index()).toBe(1);
+    expect(key(" ")).toBe(true);
+    expect(index()).toBe(2);
+    expect(key(" ", { shiftKey: true })).toBe(true);
+    expect(index()).toBe(1);
+    expect(key("Home")).toBe(true);
+    expect(index()).toBe(0);
+    expect(key("End")).toBe(true);
+    expect(index()).toBe(2);
+    expect(key("Delete")).toBe(false); // nothing on the board can be changed
+    expect(key("z", { ctrlKey: true })).toBe(false);
+    expect(key("Escape")).toBe(true);
+    expect(useUiStore.getState().presentation).toBeNull();
+  });
+});

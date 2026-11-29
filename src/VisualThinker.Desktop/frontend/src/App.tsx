@@ -12,25 +12,31 @@ import { useAgentBridge } from "@/features/agent/useAgentBridge";
 import { useAutosave } from "@/features/files/useAutosave";
 import { useShortcuts } from "@/features/shortcuts/useShortcuts";
 import { useApi } from "@/rpc/api";
+import { useUiStore } from "@/store/uiStore";
+import { CommandPalette } from "@/features/commands/CommandPalette";
 
 export function App() {
   useShortcuts();
   const api = useApi();
   useAutosave(api);
   useAgentBridge(api);
+  const presenting = useUiStore((s) => s.presentation !== null);
   return (
     <TooltipProvider>
       <div className="flex h-screen flex-col">
-        <header className="bg-background border-b px-2 py-1">
-          <MainMenu />
-        </header>
+        {!presenting && (
+          <header className="bg-background border-b px-2 py-1">
+            <MainMenu />
+          </header>
+        )}
         <main id="canvas" dir="ltr" className="relative min-h-0 flex-1" tabIndex={-1} data-testid="canvas">
           <BoardCanvas />
-          <Toolbar />
+          {!presenting && <Toolbar />}
           <ShortcutsDialog />
           <RecoveryDialog />
           <ShapePicker />
           <ExportDialog />
+          <CommandPalette />
           <ImportDialog />
           <Toaster />
         </main>

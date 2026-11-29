@@ -18,6 +18,7 @@ import {
 import { THEMES, type ThemeDef } from "@/features/color/themes";
 import { getExportCommands } from "@/features/export/exportActions";
 import { getFileCommands } from "@/features/files/fileCommands";
+import { startPresentation } from "@/features/presentation/presentation";
 import { exportMindMap } from "@/features/interchange/actions";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import { getCanvasCommands } from "@/features/shortcuts/keymap";
@@ -160,6 +161,15 @@ export function MainMenu() {
           >
             {t("view.agentAccess")}
           </MenubarCheckboxItem>
+          <MenubarSeparator />
+          <MenubarItem onSelect={() => useUiStore.getState().setCommandPaletteOpen(true)} data-testid="menu-palette">
+            {t("menu.palette")}
+            <MenubarShortcut>Ctrl+K</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => void startPresentation()} data-testid="menu-present">
+            {t("present.start")}
+            <MenubarShortcut>F5</MenubarShortcut>
+          </MenubarItem>
           <MenubarSeparator />
           <MenubarItem onSelect={() => getCanvasCommands()?.zoomToFit()}>
             {t("view.zoomFit")}

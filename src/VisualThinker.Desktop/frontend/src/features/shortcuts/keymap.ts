@@ -16,6 +16,7 @@ import {
   removeTopic,
   toggleTopicCollapse,
 } from "@/store/actions/mindmap";
+import { startPresentation } from "@/features/presentation/presentation";
 import { quickAddAndEdit } from "@/store/actions/quickAdd";
 import { expandSelection, groupItems, ungroupItems } from "@/store/actions/groups";
 import { deleteItems } from "@/store/actions/items";
@@ -378,6 +379,27 @@ export const SHORTCUTS: Shortcut[] = [
     run: () => {
       if (!canvasCommands || useUiStore.getState().selection.size === 0) return false;
       canvasCommands.zoomToSelection();
+    },
+  },
+  {
+    id: "view.present",
+    keys: "F5",
+    when: "canvas",
+    category: "view",
+    label: "present.start",
+    run: () => void startPresentation(),
+  },
+  // The palette opens from text fields with Ctrl+Shift+P; plain Ctrl+K is the link command inside a text field.
+  {
+    id: "general.palette",
+    keys: ["Mod+K", "Mod+Shift+P"],
+    when: "global",
+    category: "general",
+    label: "palette.title",
+    run: (e) => {
+      if (isEditableTarget(e.target) && !e.shiftKey) return false;
+      const ui = useUiStore.getState();
+      ui.setCommandPaletteOpen(!ui.commandPaletteOpen);
     },
   },
   // File commands: global, so they work from text fields too; run() also stops the browser's own Ctrl+O / Ctrl+S.

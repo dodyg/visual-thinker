@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Guide } from "@/geometry/snapping";
 import type { GapMarker } from "@/geometry/spacing";
+import type { Slide } from "@/features/presentation/slides";
 import type { ColorRef, Id, Item, ShapeKind, Side } from "@/model/types";
 import { useBoardStore } from "./boardStore";
 
@@ -106,6 +107,11 @@ export interface UiStore {
   setExportOpen(open: boolean): void;
   importOpen: boolean;
   setImportOpen(open: boolean): void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen(open: boolean): void;
+  /** Presentation mode: the slides and the one on show. Null when not presenting. */
+  presentation: { slides: Slide[]; index: number } | null;
+  setPresentation(p: UiStore["presentation"]): void;
   setShortcutsOpen(open: boolean): void;
   setTool(tool: Tool, shapeKind?: ShapeKind): void;
   setSelection(ids: Iterable<Id>): void;
@@ -156,6 +162,10 @@ export const useUiStore = create<UiStore>()((set) => ({
   setExportOpen: (open) => set({ exportOpen: open }),
   importOpen: false,
   setImportOpen: (open) => set({ importOpen: open }),
+  commandPaletteOpen: false,
+  setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+  presentation: null,
+  setPresentation: (presentation) => set({ presentation }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
   setTool: (tool, shapeKind) =>
     set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind, connectorFrom: null })),
