@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { PatternDef, TOPIC_PATTERNS } from "@/features/mindmap/patterns";
 import { shapePath, TOPIC_SHAPES } from "@/features/mindmap/shapes";
 import { NodeToolbar, Position } from "@xyflow/react";
 import { useGestureSettled } from "./useGestureSettled";
@@ -10,10 +11,22 @@ import { HUE_TABLE } from "@/features/color/palette";
 import { topicShape, topicText } from "@/features/mindmap/layout";
 import { BRANCH_HUES } from "@/features/mindmap/model";
 import { useT, type StringKey } from "@/features/i18n/i18n";
-import type { MindMapItem, TopicShape } from "@/model/types";
+import type { MindMapItem, TopicPattern, TopicShape } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
-import { setAllCollapsed, setMapLayout, setTopicColor, setTopicIcon, setTopicShape, setTopicText } from "@/store/actions/mindmap";
+import { setAllCollapsed, setMapLayout, setTopicColor, setTopicIcon, setTopicPattern, setTopicShape, setTopicText } from "@/store/actions/mindmap";
 import { topicKey, useUiStore } from "@/store/uiStore";
+
+function PatternSwatch({ kind }: { kind: TopicPattern }) {
+  const id = `swatch-${kind}`;
+  return (
+    <svg width={18} height={14} viewBox="0 0 18 14" aria-hidden>
+      <defs>
+        <PatternDef id={id} kind={kind} color="currentColor" />
+      </defs>
+      <rect x={1} y={1} width={16} height={12} rx={3} fill={`url(#${id})`} stroke="currentColor" strokeWidth={1} />
+    </svg>
+  );
+}
 
 function ShapeGlyph({ kind }: { kind: TopicShape }) {
   const round = kind === "circle";
@@ -142,6 +155,43 @@ export function MapToolbar() {
               onClick={() => setTopicShape(map.id, topic.topicId, undefined)}
             >
               {t("map.shapeDefault")}
+            </Button>
+          </PopoverContent>
+        </Popover>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button size="sm" variant="outline" aria-label={t("map.pattern")} title={t("map.pattern")} data-testid="topic-pattern-button">
+              <PatternSwatch kind={map.topics[topic.topicId]?.pattern ?? "dots"} />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-2" data-testid="topic-pattern-picker">
+            <div className="grid grid-cols-6 gap-1">
+              {TOPIC_PATTERNS.map((p) => {
+                const label = t(`map.pattern.${p}` as StringKey);
+                return (
+                  <Button
+                    key={p}
+                    size="icon-sm"
+                    variant={map.topics[topic.topicId]?.pattern === p ? "secondary" : "ghost"}
+                    aria-label={label}
+                    title={label}
+                    data-testid={`topic-pattern-${p}`}
+                    onClick={() => setTopicPattern(map.id, topic.topicId, map.topics[topic.topicId]?.pattern === p ? undefined : p)}
+                  >
+                    <PatternSwatch kind={p} />
+                  </Button>
+                );
+              })}
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2 w-full"
+              disabled={!map.topics[topic.topicId]?.pattern}
+              data-testid="topic-pattern-none"
+              onClick={() => setTopicPattern(map.id, topic.topicId, undefined)}
+            >
+              {t("map.patternNone")}
             </Button>
           </PopoverContent>
         </Popover>

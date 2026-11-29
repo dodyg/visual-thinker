@@ -3,6 +3,7 @@
 // with a warning; connectors whose ends reference missing items are dropped; numbers are clamped
 // (w,h in [8, 20000]; |x|,|y| <= 1e6; opacity in [0.1, 1]).
 import { defaultShapeStyle, emptyBoardDoc } from "./defaults";
+import { TOPIC_PATTERNS } from "@/features/mindmap/patterns";
 import { TOPIC_SHAPES } from "@/features/mindmap/shapes";
 import { ICON_DATA } from "@/features/mindmap/iconData";
 import { newId } from "./ids";
@@ -29,6 +30,7 @@ import type {
   TextRun,
   TextStyle,
   Topic,
+  TopicPattern,
   TopicShape,
   TopicText,
 } from "./types";
@@ -216,6 +218,7 @@ function topic(r: Rec, id: string): Topic {
   };
   if (HUES.includes(r.color as Hue)) t.color = r.color as Hue;
   if (r.collapsed === true) t.collapsed = true;
+  if (TOPIC_PATTERNS.includes(r.pattern as TopicPattern)) t.pattern = r.pattern as TopicPattern;
   if (TOPIC_SHAPES.includes(r.shape as TopicShape)) t.shape = r.shape as TopicShape;
   if (typeof r.icon === "string" && r.icon in ICON_DATA) t.icon = r.icon;
   if (isRec(r.text)) {

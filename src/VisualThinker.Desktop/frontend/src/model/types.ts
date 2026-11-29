@@ -133,7 +133,10 @@ export interface Topic {
   icon?: string;
   /** The topic's outline; unset follows the level (root pill, first level box, deeper underline). */
   shape?: TopicShape;
+  /** A subtle texture over the topic's fill. */
+  pattern?: TopicPattern;
 }
+export type TopicPattern = "dots" | "stripes" | "crosshatch" | "grid" | "waves" | "zigzag";
 export type TopicShape =
   | "pill"
   | "box"

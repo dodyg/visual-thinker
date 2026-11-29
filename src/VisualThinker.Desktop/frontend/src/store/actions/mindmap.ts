@@ -1,6 +1,6 @@
 import { translate } from "@/features/i18n/i18n";
 import { newId } from "@/model/ids";
-import type { Hue, Id, Label, MindMapItem, TopicShape, TopicText } from "@/model/types";
+import type { Hue, Id, Label, MindMapItem, TopicPattern, TopicShape, TopicText } from "@/model/types";
 import { getMeasurer } from "@/canvas/measurer";
 import { mapLayout } from "@/features/mindmap/geometry";
 import { navigateTopic, selectionAfterRemoval, type ArrowKey } from "@/features/mindmap/keyboard";
@@ -76,6 +76,18 @@ export function setTopicShape(mapId: Id, topicId: Id, shape: TopicShape | undefi
     const next = { ...t };
     if (shape) next.shape = shape;
     else delete next.shape;
+    return { ...m, topics: { ...m.topics, [topicId]: next } };
+  });
+}
+
+/** Sets a topic's fill pattern; undefined removes it. */
+export function setTopicPattern(mapId: Id, topicId: Id, pattern: TopicPattern | undefined): void {
+  updateMap(mapId, "Topic pattern", (m) => {
+    const t = m.topics[topicId];
+    if (!t || t.pattern === pattern) return null;
+    const next = { ...t };
+    if (pattern) next.pattern = pattern;
+    else delete next.pattern;
     return { ...m, topics: { ...m.topics, [topicId]: next } };
   });
 }

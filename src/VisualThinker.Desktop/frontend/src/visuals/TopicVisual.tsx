@@ -1,4 +1,5 @@
 import { OPEN_SHAPES, PATH_SHAPES, shapeInsetBottom, shapePath } from "@/features/mindmap/shapes";
+import { PATTERN_OPACITY, PatternDef } from "@/features/mindmap/patterns";
 import { createElement } from "react";
 import { NEUTRALS, type Theme } from "@/features/color/palette";
 import { resolveColor, resolveTextColor } from "@/features/color/resolve";
@@ -62,6 +63,28 @@ export function TopicVisual({
   const rootFill = resolveColor((topic.color ? `${topic.color}.base` : "slate.strong") as ColorRef, theme, "stroke")!;
   const textColor = filled ? NEUTRALS[theme].canvas : resolveTextColor(soft, undefined, theme);
   const top = Math.max(0, (h - inset - layout.height) / 2);
+  // A pattern textures the fill of the shapes that have one; the root's solid fill gets a light texture.
+  const pattern = boxed ? topic.pattern : undefined;
+  const patternColor = filled ? NEUTRALS[theme].canvas : base;
+  const patternId = `vt-pat-${pattern}-${hue}-${theme}-${filled ? "f" : "s"}`;
+  const textureShape = pattern ? (
+    <>
+      <defs>
+        <PatternDef id={patternId} kind={pattern} color={patternColor} />
+      </defs>
+      {PATH_SHAPES.includes(shape) ? (
+        <path d={shapePath(shape, w, h)} fill={`url(#${patternId})`} opacity={PATTERN_OPACITY} />
+      ) : (
+        <rect
+          width={w}
+          height={h}
+          rx={shape === "pill" ? h / 2 : 10}
+          fill={`url(#${patternId})`}
+          opacity={PATTERN_OPACITY}
+        />
+      )}
+    </>
+  ) : null;
 
   return (
     <g>
@@ -84,6 +107,7 @@ export function TopicVisual({
           strokeWidth={filled ? undefined : 1.5}
         />
       )}
+      {textureShape}
       {open && (
         <path
           d={shapePath(shape, w, h)}
