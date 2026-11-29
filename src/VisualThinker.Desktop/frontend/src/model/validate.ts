@@ -238,7 +238,7 @@ function mindmap(r: Rec, id: string): MindMapItem | null {
   return {
     ...base(r, id),
     type: "mindmap",
-    layout: pick(r.layout, ["balanced", "right", "down"] as const, "balanced"),
+    layout: pick(r.layout, ["balanced", "balancedVertical", "right", "down"] as const, "balanced"),
     rootId: r.rootId,
     topics,
   };

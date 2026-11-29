@@ -25,7 +25,7 @@ export interface TopicVisualProps {
   /** Number of topics hidden below a collapsed topic: draws the badge when above 0. */
   hidden?: number;
   /** Which side the badge sits on (the side facing away from the root). */
-  badgeSide?: "left" | "right" | "bottom";
+  badgeSide?: "left" | "right" | "bottom" | "top";
 }
 
 /**
@@ -141,13 +141,13 @@ function CollapsedBadge({
   w: number;
   h: number;
   count: number;
-  side: "left" | "right" | "bottom";
+  side: "left" | "right" | "bottom" | "top";
   color: string;
   theme: Theme;
 }) {
   const r = 9;
   const cx = side === "right" ? w + r + 2 : side === "left" ? -r - 2 : w / 2;
-  const cy = side === "bottom" ? h + r + 2 : h / 2;
+  const cy = side === "bottom" ? h + r + 2 : side === "top" ? -r - 2 : h / 2;
   return (
     <g>
       <circle cx={cx} cy={cy} r={r} fill={color} />
@@ -181,7 +181,7 @@ export function MapEdgesVisual({
       {branchEdges(map, rects).map(({ parentId, childId }) => (
         <path
           key={childId}
-          d={taperedPath(rects.get(parentId)!, rects.get(childId)!, map.layout === "down")}
+          d={taperedPath(rects.get(parentId)!, rects.get(childId)!, map.layout === "down" || map.layout === "balancedVertical")}
           fill={resolveColor(`${branchHue(map, childId)}.base` as ColorRef, theme, "stroke")!}
         />
       ))}
@@ -190,7 +190,8 @@ export function MapEdgesVisual({
 }
 
 /** Side of the badge for a topic: away from the root in left/right layouts, below in the down layout. */
-export function badgeSideFor(map: MindMapItem, rect: Rect): "left" | "right" | "bottom" {
+export function badgeSideFor(map: MindMapItem, rect: Rect): "left" | "right" | "bottom" | "top" {
   if (map.layout === "down") return "bottom";
+  if (map.layout === "balancedVertical") return rect.y + rect.h / 2 < 0 ? "top" : "bottom";
   return rect.x + rect.w / 2 < 0 ? "left" : "right";
 }

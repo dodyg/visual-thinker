@@ -156,6 +156,7 @@
   "map.toolbar": "Mind map",
   "map.layout": "Layout",
   "map.layoutBalanced": "Balanced",
+  "map.layoutBalancedVertical": "Balanced vertical",
   "map.layoutRight": "Right",
   "map.layoutDown": "Down",
   "map.textStyle": "Text style",

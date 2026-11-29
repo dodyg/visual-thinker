@@ -87,7 +87,7 @@ public sealed class DrawingTools(IAgentGateway gateway)
         [Description("Text of the central topic.")] string text,
         [Description("Horizontal centre of the map, in board pixels.")] double x,
         [Description("Vertical centre of the map, in board pixels.")] double y,
-        [Description("balanced (default), right or down.")] string? layout = null,
+        [Description("balanced (default), balancedVertical (branches above and below), right or down.")] string? layout = null,
         CancellationToken cancellationToken = default) =>
         RunAsync("add_mind_map", Args(("text", text), ("x", x), ("y", y), ("layout", layout)), cancellationToken);
 

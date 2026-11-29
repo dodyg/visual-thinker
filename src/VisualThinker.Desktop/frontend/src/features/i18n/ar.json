@@ -156,6 +156,7 @@
   "map.toolbar": "خريطة ذهنية",
   "map.layout": "التخطيط",
   "map.layoutBalanced": "متوازن",
+  "map.layoutBalancedVertical": "متوازن عمودي",
   "map.layoutRight": "لليمين",
   "map.layoutDown": "لأسفل",
   "map.textStyle": "نمط النص",

@@ -171,13 +171,14 @@ function layoutTree(root: Node, sizes: Sizes, direction: "right" | "down"): Map<
   return out;
 }
 
-/** Extent along the breadth axis of a laid-out tree. */
-function extent(rects: Map<Id, Rect>): number {
+/** Extent along the breadth axis of a laid-out tree (vertical for trees growing right, horizontal for down). */
+function extent(rects: Map<Id, Rect>, direction: "right" | "down" = "right"): number {
   let lo = Infinity;
   let hi = -Infinity;
   for (const r of rects.values()) {
-    lo = Math.min(lo, r.y);
-    hi = Math.max(hi, r.y + r.h);
+    const [a, size] = direction === "right" ? [r.y, r.h] : [r.x, r.w];
+    lo = Math.min(lo, a);
+    hi = Math.max(hi, a + size);
   }
   return hi - lo;
 }
@@ -197,7 +198,30 @@ export function layoutMindMap(map: MindMapItem, m: Measurer): Map<Id, Rect> {
   const root = sizes.get(map.rootId)!;
   const out = new Map<Id, Rect>();
 
-  if (map.layout === "balanced") {
+  if (map.layout === "balancedVertical") {
+    // Like balanced, turned a quarter: first-level branches go above and below the root, each to the shorter side.
+    const kids = children(map, map.rootId).map((c) => c.id);
+    const side: { top: Id[]; bottom: Id[] } = { top: [], bottom: [] };
+    let wt = 0;
+    let wb = 0;
+    for (const k of kids) {
+      const own = extent(layoutTree(build(map, k), sizes, "down"), "down") + DOWN_SIBLING_GAP;
+      if (wb <= wt) {
+        side.bottom.push(k);
+        wb += own;
+      } else {
+        side.top.push(k);
+        wt += own;
+      }
+    }
+    const bottomRects = layoutTree(build(map, map.rootId, side.bottom), sizes, "down");
+    const topRects = layoutTree(build(map, map.rootId, side.top), sizes, "down");
+    for (const [id, r] of bottomRects) out.set(id, r);
+    for (const [id, r] of topRects) {
+      if (id === map.rootId) continue;
+      out.set(id, { ...r, y: root.h - r.y - r.h }); // mirror around the root's centre
+    }
+  } else if (map.layout === "balanced") {
     const kids = children(map, map.rootId).map((c) => c.id);
     const side: { left: Id[]; right: Id[] } = { left: [], right: [] };
     let hl = 0;

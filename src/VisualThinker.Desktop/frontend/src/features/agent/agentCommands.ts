@@ -39,7 +39,7 @@ const STICKY_COLORS = Object.keys(STICKY_TABLE) as StickyColor[];
 const MARKERS = ["none", "arrow", "triangle", "circle", "diamond"] as const;
 const ROUTINGS = ["straight", "curved", "elbow"] as const;
 const LINE_STYLES = ["solid", "dashed", "dotted"] as const;
-const LAYOUTS = ["balanced", "right", "down"] as const;
+const LAYOUTS = ["balanced", "balancedVertical", "right", "down"] as const;
 const MAX_TEXT = 2000;
 
 // ---- argument helpers ------------------------------------------------------------------------------------------

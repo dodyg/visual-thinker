@@ -89,6 +89,7 @@ export function MapToolbar() {
           onChange={(v) => setMapLayout(map.id, v)}
           options={[
             { value: "balanced", content: "↔", label: t("map.layoutBalanced") },
+            { value: "balancedVertical", content: "↕", label: t("map.layoutBalancedVertical") },
             { value: "right", content: "→", label: t("map.layoutRight") },
             { value: "down", content: "↓", label: t("map.layoutDown") },
           ]}

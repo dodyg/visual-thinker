@@ -19,6 +19,7 @@ function depthOf(map: MindMapItem, id: Id): number {
 /** Which side of the root a topic is on. In the right and down layouts everything counts as "right". */
 function sideOf(map: MindMapItem, rects: Layout, id: Id): "left" | "right" {
   const r = rects.get(id);
+  if (map.layout === "balancedVertical") return r && cy(r) < 0 ? "left" : "right"; // "left" = above the root
   return map.layout === "balanced" && r && cx(r) < 0 ? "left" : "right";
 }
 
@@ -43,7 +44,7 @@ function cousin(map: MindMapItem, rects: Layout, id: Id, step: -1 | 1): Id | nul
   if (!me) return null;
   const depth = depthOf(map, id);
   const side = sideOf(map, rects, id);
-  const vertical = map.layout === "down";
+  const vertical = map.layout === "down" || map.layout === "balancedVertical";
   let best: { id: Id; d: number; tie: number } | null = null;
   for (const [other, r] of rects) {
     if (other === id || depthOf(map, other) !== depth || sideOf(map, rects, other) !== side) continue;
@@ -74,6 +75,21 @@ export function navigateTopic(map: MindMapItem, rects: Layout, id: Id, key: Arro
     if (key === "ArrowUp") return topic.parentId;
     const step = key === "ArrowRight" ? 1 : -1;
     return isRoot ? null : (sibling(map, rects, id, step) ?? cousin(map, rects, id, step));
+  }
+
+  if (map.layout === "balancedVertical") {
+    // Balanced turned a quarter: Up / Down go away from or back towards the root by side; Left / Right walk siblings.
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      const step = key === "ArrowRight" ? 1 : -1;
+      return isRoot ? null : (sibling(map, rects, id, step) ?? cousin(map, rects, id, step));
+    }
+    const toBottom = key === "ArrowDown";
+    if (isRoot) {
+      const onSide = kids.filter((k) => (sideOf(map, rects, k.id) === "right") === toBottom);
+      return onSide[0]?.id ?? null;
+    }
+    const outward = sideOf(map, rects, id) === "right" ? toBottom : !toBottom;
+    return outward ? (kids[0]?.id ?? null) : topic.parentId;
   }
 
   if (key === "ArrowUp" || key === "ArrowDown") {

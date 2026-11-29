@@ -167,7 +167,7 @@ export interface TopicText {
 }
 export interface MindMapItem extends ItemBase {
   type: "mindmap";
-  layout: "balanced" | "right" | "down";
+  layout: "balanced" | "balancedVertical" | "right" | "down";
   rootId: Id;
   topics: Record<Id, Topic>;
 }

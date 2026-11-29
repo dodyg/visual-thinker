@@ -152,3 +152,17 @@ describe("topic shape", () => {
     expect(plain.h).toBeLessThan(base.h);
   });
 });
+
+describe("balancedVertical layout", () => {
+  test("branches go above and below the root without overlapping", () => {
+    const m = bigMap(30, "balancedVertical");
+    const rects = layoutMindMap(m, fake);
+    const root = rects.get("r")!;
+    const all = [...rects.entries()].filter(([id]) => id !== "r");
+    expect(all.some(([, r]) => r.y + r.h <= root.y)).toBe(true);
+    expect(all.some(([, r]) => r.y >= root.y + root.h)).toBe(true);
+    const list = [...rects.values()];
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) expect(overlaps(list[i]!, list[j]!)).toBe(false);
+  });
+});
