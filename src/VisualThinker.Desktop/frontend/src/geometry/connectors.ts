@@ -49,7 +49,7 @@ export function anchorPoint(rect: Rect, side: Side): Point {
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Does a connector leaving `from` through `side` head towards `other` (rather than back through the shape)? */
-function faces(from: Point, side: Side, other: Point): boolean {
+export function faces(from: Point, side: Side, other: Point): boolean {
   const o = outward(side);
   return (other.x - from.x) * o.x + (other.y - from.y) * o.y > 0;
 }

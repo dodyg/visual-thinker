@@ -1,4 +1,5 @@
 import { NodeToolbar, Position } from "@xyflow/react";
+import { useGestureSettled } from "./useGestureSettled";
 import { useMemo } from "react";
 import { Choice } from "@/components/Choice";
 import { STICKY_TABLE } from "@/features/color/palette";
@@ -15,14 +16,14 @@ export function StickyToolbar() {
   const t = useT();
   const selection = useUiStore((s) => s.selection);
   const editing = useUiStore((s) => s.editing);
-  const dragging = useBoardStore((s) => s.gestureBase !== null);
+  const settled = useGestureSettled();
   const items = useBoardStore((s) => s.doc.items);
   const notes = useMemo(
     () => [...selection].map((id) => items[id]).filter((i): i is StickyItem => i?.type === "sticky"),
     [selection, items],
   );
   const first = notes[0];
-  if (!first || dragging || editing) return null;
+  if (!first || !settled || editing) return null;
   const ids = notes.map((n) => n.id);
   const size = (Object.keys(STICKY_SIZES) as (keyof typeof STICKY_SIZES)[]).find(
     (k) => STICKY_SIZES[k] === first.w && first.w === first.h,

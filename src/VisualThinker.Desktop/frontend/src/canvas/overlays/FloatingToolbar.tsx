@@ -1,4 +1,5 @@
 import { NodeToolbar, Position } from "@xyflow/react";
+import { useGestureSettled } from "./useGestureSettled";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic } from "lucide-react";
 import { useMemo } from "react";
 import { Choice } from "@/components/Choice";
@@ -75,7 +76,7 @@ function RowLabel({ children }: { children: React.ReactNode }) {
 export function FloatingToolbar() {
   const t = useT();
   const selection = useUiStore((s) => s.selection);
-  const dragging = useBoardStore((s) => s.gestureBase !== null);
+  const settled = useGestureSettled();
   const editing = useUiStore((s) => s.editing);
   const items = useBoardStore((s) => s.doc.items);
 
@@ -85,7 +86,7 @@ export function FloatingToolbar() {
   );
   const ids = useMemo(() => shapes.map((s) => s.id), [shapes]);
   const first = shapes[0];
-  if (!first || dragging || editing) return null;
+  if (!first || !settled || editing) return null;
 
   const style: ShapeStyle = first.style;
   const text: TextStyle = style.text;

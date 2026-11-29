@@ -1,4 +1,5 @@
 import { NodeToolbar, Position } from "@xyflow/react";
+import { useGestureSettled } from "./useGestureSettled";
 import { Choice } from "@/components/Choice";
 import { Button } from "@/components/ui/button";
 import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
@@ -13,12 +14,12 @@ export function MapToolbar() {
   const t = useT();
   const topic = useUiStore((s) => s.topic);
   const editing = useUiStore((s) => s.editing);
-  const dragging = useBoardStore((s) => s.gestureBase !== null);
+  const settled = useGestureSettled();
   const map = useBoardStore((s) => {
     const item = topic ? s.doc.items[topic.mapId] : undefined;
     return item?.type === "mindmap" ? (item as MindMapItem) : undefined;
   });
-  if (!topic || !map || editing || dragging) return null;
+  if (!topic || !map || editing || !settled) return null;
   const isRoot = topic.topicId === map.rootId;
   const current = map.topics[topic.topicId]?.color;
 

@@ -63,6 +63,8 @@ export interface UiStore {
   /** Where along a connector a new label goes when its editor opens (set by double-click); null = the middle. */
   labelEditT: number | null;
   hoverId: Id | null;
+  /** True after items were moved: the formatting toolbar stays hidden until the selection changes or is clicked. */
+  toolbarHidden: boolean;
   /** Alignment guides and equal-spacing markers shown while dragging. */
   guides: Guide[];
   gapMarkers: GapMarker[];
@@ -116,6 +118,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   editSeed: null,
   labelEditT: null,
   hoverId: null,
+  toolbarHidden: false,
   guides: [],
   gapMarkers: [],
   theme: "light",
@@ -148,7 +151,9 @@ export const useUiStore = create<UiStore>()((set) => ({
     const selection = new Set(ids);
     set((s) => {
       const topic = s.topic && selection.has(s.topic.mapId) ? s.topic : null;
-      return selection.size === 0 ? { selection, topic, enteredGroup: null } : { selection, topic };
+      return selection.size === 0
+        ? { selection, topic, enteredGroup: null, toolbarHidden: false }
+        : { selection, topic, toolbarHidden: false };
     });
   },
   setEditing: (id) => set({ editing: id, editSeed: null }),

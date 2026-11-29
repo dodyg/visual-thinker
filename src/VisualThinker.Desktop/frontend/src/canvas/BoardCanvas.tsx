@@ -248,6 +248,7 @@ function Canvas() {
         onNodesChange={onNodesChange}
         onNodeDragStart={onDragStart}
         onNodeDragStop={onDragStop}
+        onNodeClick={() => useUiStore.setState({ toolbarHidden: false })}
         onSelectionDragStart={onDragStart}
         onSelectionDragStop={onDragStop}
         onMoveEnd={onMoveEnd}

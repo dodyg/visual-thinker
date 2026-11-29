@@ -10,6 +10,7 @@ import { parseTopicKey, useUiStore } from "@/store/uiStore";
 import { absoluteRect, mapLayout } from "@/features/mindmap/geometry";
 import { getMeasurer } from "./measurer";
 import { selectTopic } from "@/store/actions/mindmap";
+import { releaseBackwardPins } from "@/store/actions/connectors";
 import { isAltHeld, useModifierTracking } from "./modifiers";
 
 /** Moves in the document are quantized to avoid sub-pixel drift in saved files. */
@@ -151,8 +152,9 @@ export function useFlowChanges() {
 
   const onDragStart = useCallback(() => useBoardStore.getState().beginGesture(), []);
   const onDragStop = useCallback(() => {
+    releaseBackwardPins(useUiStore.getState().selection);
     useBoardStore.getState().endGesture("Move");
-    useUiStore.setState({ guides: [], gapMarkers: [] });
+    useUiStore.setState({ guides: [], gapMarkers: [], toolbarHidden: true });
   }, []);
 
   return { onNodesChange, onDragStart, onDragStop };
