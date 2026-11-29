@@ -55,6 +55,8 @@
   "unlock": "Unlock",
   "group": "Group",
   "ungroup": "Ungroup",
+  "map.menuAddChild": "Add child topic",
+  "map.menuAddSibling": "Add sibling topic",
   "sc.cat.tools": "Tools",
   "sc.cat.edit": "Editing",
   "sc.cat.view": "View",

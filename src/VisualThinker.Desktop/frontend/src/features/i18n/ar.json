@@ -55,6 +55,8 @@
   "unlock": "إلغاء القفل",
   "group": "تجميع",
   "ungroup": "فك التجميع",
+  "map.menuAddChild": "إضافة موضوع فرعي",
+  "map.menuAddSibling": "إضافة موضوع شقيق",
   "sc.cat.tools": "الأدوات",
   "sc.cat.edit": "التحرير",
   "sc.cat.view": "العرض",
