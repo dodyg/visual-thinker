@@ -1,6 +1,6 @@
 import { translate } from "@/features/i18n/i18n";
 import { newId } from "@/model/ids";
-import type { Hue, Id, Label, MindMapItem } from "@/model/types";
+import type { Hue, Id, Label, MindMapItem, TopicPattern, TopicShape, TopicText } from "@/model/types";
 import { getMeasurer } from "@/canvas/measurer";
 import { mapLayout } from "@/features/mindmap/geometry";
 import { navigateTopic, selectionAfterRemoval, type ArrowKey } from "@/features/mindmap/keyboard";
@@ -65,6 +65,56 @@ export function setTopicLabel(mapId: Id, topicId: Id, label: Label): void {
   updateMap(mapId, "Edit text", (m) => {
     const t = m.topics[topicId];
     return t ? { ...m, topics: { ...m.topics, [topicId]: { ...t, label } } } : null;
+  });
+}
+
+/** Sets a topic's outline; undefined goes back to the level's default. */
+export function setTopicShape(mapId: Id, topicId: Id, shape: TopicShape | undefined): void {
+  updateMap(mapId, "Topic shape", (m) => {
+    const t = m.topics[topicId];
+    if (!t || t.shape === shape) return null;
+    const next = { ...t };
+    if (shape) next.shape = shape;
+    else delete next.shape;
+    return { ...m, topics: { ...m.topics, [topicId]: next } };
+  });
+}
+
+/** Sets a topic's fill pattern; undefined removes it. */
+export function setTopicPattern(mapId: Id, topicId: Id, pattern: TopicPattern | undefined): void {
+  updateMap(mapId, "Topic pattern", (m) => {
+    const t = m.topics[topicId];
+    if (!t || t.pattern === pattern) return null;
+    const next = { ...t };
+    if (pattern) next.pattern = pattern;
+    else delete next.pattern;
+    return { ...m, topics: { ...m.topics, [topicId]: next } };
+  });
+}
+
+/** Sets or clears (undefined) a topic's icon. */
+export function setTopicIcon(mapId: Id, topicId: Id, icon: string | undefined): void {
+  updateMap(mapId, "Topic icon", (m) => {
+    const t = m.topics[topicId];
+    if (!t) return null;
+    const next = { ...t };
+    if (icon) next.icon = icon;
+    else delete next.icon;
+    return { ...m, topics: { ...m.topics, [topicId]: next } };
+  });
+}
+
+/** Merges style overrides into a topic's text style; a key set to undefined goes back to the level's default. */
+export function setTopicText(mapId: Id, topicId: Id, patch: { [K in keyof TopicText]: TopicText[K] | undefined }): void {
+  updateMap(mapId, "Text style", (m) => {
+    const t = m.topics[topicId];
+    if (!t) return null;
+    const text: Record<string, unknown> = { ...t.text, ...patch };
+    for (const k of Object.keys(text)) if (text[k] === undefined) delete text[k];
+    const next = { ...t };
+    if (Object.keys(text).length > 0) next.text = text as TopicText;
+    else delete next.text;
+    return { ...m, topics: { ...m.topics, [topicId]: next } };
   });
 }
 
@@ -148,8 +198,18 @@ export function removeTopic(mapId: Id, topicId: Id): void {
     return;
   }
   const after = selectionAfterRemoval(cur, topicId);
+  const gone = new Set(Object.keys(cur.topics).filter((id) => !next.topics[id]));
   useBoardStore.getState().apply("Delete", (d) => {
     d.items[mapId] = next;
+    // Cross-links to or from a removed topic go with it.
+    const dead = new Set<Id>();
+    for (const [id, it] of Object.entries(d.items)) {
+      if (it.type !== "connector") continue;
+      const hit = (e: { itemId: Id; topicId?: Id }) => e.itemId === mapId && e.topicId !== undefined && gone.has(e.topicId);
+      if (hit(it.source) || hit(it.target)) dead.add(id);
+    }
+    for (const id of dead) delete d.items[id];
+    if (dead.size > 0) d.order = d.order.filter((id) => !dead.has(id));
   });
   if (after) ui.setTopic({ mapId, topicId: after });
 }

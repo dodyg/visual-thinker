@@ -18,16 +18,35 @@ public sealed class DrawingTools(IAgentGateway gateway)
     public const string Instructions =
         "Draw on the board that is open in the VisualThinker window. Coordinates are in board pixels: x grows to the right, "
         + "y grows downward, (x, y) is the top-left corner of an item. Call get_board first to see what exists and to get "
-        + "item ids. Typical sizes: a shape is 160x80, a note is 200x200; leave 40-80 px between items. Connect shapes with "
+        + "item ids (on a large board use list_items to search, and get_selection to see what the user has selected). Typical sizes: a shape is 160x80, a note is 200x200; leave 40-80 px between items. Connect shapes with "
         + "add_connector rather than drawing lines. After drawing, call render_board to look at the result and fix overlaps. "
         + "Every tool call is one undo step for the person using the window.";
 
     private const string ShapeKinds = "rectangle, roundedRectangle, ellipse, circle, diamond, triangle, hexagon, parallelogram, cylinder, text, pill, document, smallCircle";
-    private const string Colors = "white, silver, slate, charcoal, sky, indigo, lavender, magenta, teal, forest, olive, clay, rose, tangerine, sunflower";
+    private const string Colors = "white, silver, slate, charcoal, sky, indigo, lavender, magenta, teal, forest, olive, clay, rose, tangerine, sunflower, coral, sage, cyan, lime, pink";
     private const string StickyColors = "butter, peach, blush, lilac, sky, mint, pistachio, paper";
 
     [McpServerTool(Name = "get_board", ReadOnly = true), Description("Lists everything on the board: shapes, notes, images, connectors and mind maps with their ids, positions, sizes and text. Call this before editing.")]
     public Task<CallToolResult> GetBoard(CancellationToken cancellationToken) => RunAsync("get_board", new JsonObject(), cancellationToken);
+
+    [McpServerTool(Name = "list_items", ReadOnly = true), Description("Searches the board and returns matching items (same fields as get_board). Use it instead of get_board on a large board: filter by type, by text, or by what an item is connected to. Results are in z-order and paged.")]
+    public Task<CallToolResult> ListItems(
+        [Description("Only items of this type: shape, sticky, image, connector or mindmap.")] string? type = null,
+        [Description("Only items whose text contains this (case-insensitive). A mind map matches when any of its topics does; a connector matches on its label.")] string? textContains = null,
+        [Description("Only the items joined to this item by a connector, and those connectors. Pass an item id (a mind map id covers its topics).")] string? connectedTo = null,
+        [Description("Most items to return, 1-500. Default 100.")] int? limit = null,
+        [Description("How many matches to skip, for paging. Default 0.")] int? offset = null,
+        CancellationToken cancellationToken = default) =>
+        RunAsync("list_items", Args(("type", type), ("textContains", textContains), ("connectedTo", connectedTo), ("limit", limit), ("offset", offset)), cancellationToken);
+
+    [McpServerTool(Name = "get_item", ReadOnly = true), Description("Returns one item with its connections: every connector that starts or ends at it, the item at the other end and the connector label.")]
+    public Task<CallToolResult> GetItem(
+        [Description("The item id.")] string id,
+        CancellationToken cancellationToken = default) =>
+        RunAsync("get_item", Args(("id", id)), cancellationToken);
+
+    [McpServerTool(Name = "get_selection", ReadOnly = true), Description("Returns what the user has selected in the window right now: the selected items and, if one is selected, the mind map topic. Use it when they say 'this' or 'these'.")]
+    public Task<CallToolResult> GetSelection(CancellationToken cancellationToken) => RunAsync("get_selection", new JsonObject(), cancellationToken);
 
     [McpServerTool(Name = "add_shape", Destructive = false), Description("Adds a shape. Returns its id.")]
     public Task<CallToolResult> AddShape(
@@ -51,17 +70,19 @@ public sealed class DrawingTools(IAgentGateway gateway)
         CancellationToken cancellationToken = default) =>
         RunAsync("add_sticky_note", Args(("x", x), ("y", y), ("text", text), ("color", color), ("size", size)), cancellationToken);
 
-    [McpServerTool(Name = "add_connector", Destructive = false), Description("Connects two shapes or notes with an arrow that follows them when they move. Returns the connector's id.")]
+    [McpServerTool(Name = "add_connector", Destructive = false), Description("Connects two shapes, notes or mind map topics with an arrow that follows them when they move. To link topics (a cross-link outside the map's hierarchy, drawn dashed and curved by default) pass the mind map's id as sourceId or targetId together with sourceTopicId or targetTopicId. Returns the connector's id.")]
     public Task<CallToolResult> AddConnector(
-        [Description("Id of the item the connector starts at.")] string sourceId,
-        [Description("Id of the item the connector ends at.")] string targetId,
+        [Description("Id of the item the connector starts at. For a mind map topic: the mind map's id.")] string sourceId,
+        [Description("Id of the item the connector ends at. For a mind map topic: the mind map's id.")] string targetId,
         [Description("A label shown on the connector, for example 'yes' or 'no'.")] string? text = null,
         [Description("straight, curved or elbow. Default: elbow next to flowchart shapes, otherwise straight.")] string? routing = null,
         [Description("Marker at the start: none, arrow, triangle, circle or diamond. Default none.")] string? startMarker = null,
         [Description("Marker at the end: none, arrow, triangle, circle or diamond. Default arrow.")] string? endMarker = null,
         [Description("solid, dashed or dotted.")] string? lineStyle = null,
+        [Description("When sourceId is a mind map: the id of the topic the connector starts at.")] string? sourceTopicId = null,
+        [Description("When targetId is a mind map: the id of the topic the connector ends at.")] string? targetTopicId = null,
         CancellationToken cancellationToken = default) =>
-        RunAsync("add_connector", Args(("sourceId", sourceId), ("targetId", targetId), ("text", text), ("routing", routing), ("startMarker", startMarker), ("endMarker", endMarker), ("lineStyle", lineStyle)), cancellationToken);
+        RunAsync("add_connector", Args(("sourceId", sourceId), ("targetId", targetId), ("text", text), ("routing", routing), ("startMarker", startMarker), ("endMarker", endMarker), ("lineStyle", lineStyle), ("sourceTopicId", sourceTopicId), ("targetTopicId", targetTopicId)), cancellationToken);
 
     [McpServerTool(Name = "update_item", Destructive = false, Idempotent = true), Description("Changes an existing shape, note or connector. Only the properties you pass change.")]
     public Task<CallToolResult> UpdateItem(
@@ -87,7 +108,7 @@ public sealed class DrawingTools(IAgentGateway gateway)
         [Description("Text of the central topic.")] string text,
         [Description("Horizontal centre of the map, in board pixels.")] double x,
         [Description("Vertical centre of the map, in board pixels.")] double y,
-        [Description("balanced (default), right or down.")] string? layout = null,
+        [Description("balanced (default), balancedVertical (branches above and below), right or down.")] string? layout = null,
         CancellationToken cancellationToken = default) =>
         RunAsync("add_mind_map", Args(("text", text), ("x", x), ("y", y), ("layout", layout)), cancellationToken);
 

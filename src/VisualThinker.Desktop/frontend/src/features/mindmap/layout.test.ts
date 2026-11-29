@@ -125,3 +125,44 @@ describe("layoutMindMap", () => {
     expect(r.h).toBeGreaterThan(0);
   });
 });
+
+describe("topic icon", () => {
+  test("an icon widens its topic by the icon and gap, and text style can make it taller", () => {
+    const m = bigMap(3, "right");
+    const plain = layoutMindMap(m, fake).get("t1")!;
+    const withIcon = layoutMindMap(
+      { ...m, topics: { ...m.topics, t1: { ...m.topics.t1!, icon: "lightbulb" } } },
+      fake,
+    ).get("t1")!;
+    expect(withIcon.w).toBeGreaterThan(plain.w);
+    const tall = layoutMindMap(
+      { ...m, topics: { ...m.topics, t1: { ...m.topics.t1!, label: [{ t: "a\nb" }] } } },
+      fake,
+    ).get("t1")!;
+    expect(tall.h).toBeGreaterThan(plain.h);
+  });
+});
+
+describe("topic shape", () => {
+  test("defaults follow the level and an override changes the padding", () => {
+    const m = bigMap(3, "right");
+    const base = layoutMindMap(m, fake).get("t1")!;
+    const plain = layoutMindMap({ ...m, topics: { ...m.topics, t1: { ...m.topics.t1!, shape: "plain" } } }, fake).get("t1")!;
+    expect(plain.w).toBeLessThan(base.w);
+    expect(plain.h).toBeLessThan(base.h);
+  });
+});
+
+describe("balancedVertical layout", () => {
+  test("branches go above and below the root without overlapping", () => {
+    const m = bigMap(30, "balancedVertical");
+    const rects = layoutMindMap(m, fake);
+    const root = rects.get("r")!;
+    const all = [...rects.entries()].filter(([id]) => id !== "r");
+    expect(all.some(([, r]) => r.y + r.h <= root.y)).toBe(true);
+    expect(all.some(([, r]) => r.y >= root.y + root.h)).toBe(true);
+    const list = [...rects.values()];
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) expect(overlaps(list[i]!, list[j]!)).toBe(false);
+  });
+});

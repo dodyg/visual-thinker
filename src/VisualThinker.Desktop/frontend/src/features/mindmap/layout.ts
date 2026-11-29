@@ -2,8 +2,9 @@
 // Deterministic: the same map and measurer always give the same rectangles.
 import { hierarchy, tree, type HierarchyNode } from "d3-hierarchy";
 import type { Rect } from "@/geometry/bounds";
-import { layoutText, type Measurer } from "@/geometry/text";
-import type { Id, MindMapItem, TextStyle } from "@/model/types";
+import { shapeInsetBottom } from "./shapes";
+import { layoutText, SIZE_PX, type LayoutOptions, type Measurer } from "@/geometry/text";
+import type { Id, Label, MindMapItem, TextStyle, TopicShape } from "@/model/types";
 import { children } from "./model";
 
 /** Widest a topic's text may get before it wraps. */
@@ -33,15 +34,91 @@ export function topicLevel(map: MindMapItem, id: Id): TopicLevel {
   return t.parentId === map.rootId ? "branch" : "leaf";
 }
 
-/** Size of a topic's box: its wrapped text plus the level's padding. */
-export function topicSize(map: MindMapItem, id: Id, m: Measurer): { w: number; h: number } {
+const DEFAULT_SHAPE: Record<TopicLevel, TopicShape> = { root: "pill", branch: "box", leaf: "underline" };
+
+/** The outline a topic is drawn with: its own choice, else the level's default. */
+export function topicShape(map: MindMapItem, id: Id): TopicShape {
+  return map.topics[id]?.shape ?? DEFAULT_SHAPE[topicLevel(map, id)];
+}
+
+/** Minimum padding of the shapes that hold text in a box, cloud, burst, ...; underline and plain hug the text. */
+const SHAPE_PAD: Partial<Record<TopicShape, { padX: number; padY: number }>> = {
+  pill: { padX: 14, padY: 8 },
+  box: { padX: 14, padY: 8 },
+  hexagon: { padX: 26, padY: 10 },
+  cloud: { padX: 28, padY: 16 },
+  bang: { padX: 34, padY: 22 },
+  circle: { padX: 10, padY: 10 },
+  diamond: { padX: 40, padY: 24 },
+  speech: { padX: 14, padY: 8 },
+  thought: { padX: 26, padY: 14 },
+  note: { padX: 14, padY: 8 },
+  banner: { padX: 28, padY: 8 },
+  flag: { padX: 22, padY: 8 },
+  badge: { padX: 26, padY: 16 },
+  heart: { padX: 30, padY: 26 },
+  star: { padX: 46, padY: 36 },
+  shield: { padX: 22, padY: 16 },
+  blob: { padX: 22, padY: 14 },
+  bracket: { padX: 14, padY: 4 },
+  brace: { padX: 16, padY: 4 },
+  wavy: { padX: 4, padY: 6 },
+  double: { padX: 4, padY: 6 },
+};
+
+/** Level metrics adjusted to the shape: boxed shapes need breathing room, underline / plain hug the text. */
+export function topicMetrics(map: MindMapItem, id: Id) {
+  const k = TOPIC_METRICS[topicLevel(map, id)];
+  const shape = topicShape(map, id);
+  if (shape === DEFAULT_SHAPE[topicLevel(map, id)]) return k;
+  const roomy = SHAPE_PAD[shape];
+  if (roomy) return { ...k, padX: Math.max(k.padX, roomy.padX), padY: Math.max(k.padY, roomy.padY) };
+  return { ...k, padX: 4, padY: 4 };
+}
+
+/** How a topic's text is drawn: the level's defaults with the topic's own overrides applied. */
+export function topicText(
+  map: MindMapItem,
+  id: Id,
+): { label: Label; style: TextStyle; options: Required<LayoutOptions>; sizePx: number } {
   const t = map.topics[id]!;
   const k = TOPIC_METRICS[topicLevel(map, id)];
-  const text = layoutText(t.label, TEXT_STYLE, MAX_TEXT_WIDTH, m, { sizePx: k.sizePx, bold: k.bold });
-  const lineH = k.sizePx * 1.3;
+  const o = t.text;
+  const sizePx = o?.size ? SIZE_PX[o.size] : k.sizePx;
+  const style: TextStyle = { ...TEXT_STYLE, font: o?.font ?? "inter" };
+  if (o?.italic) style.italic = true;
+  const label = o?.strike ? t.label.map((r) => ({ ...r, s: true as const })) : t.label;
+  return { label, style, options: { sizePx, bold: o?.bold ?? k.bold }, sizePx };
+}
+
+/** Icon edge length for a topic, and the width it takes before the text (icon plus gap); 0 without an icon. */
+export function topicIconSize(map: MindMapItem, id: Id): number {
+  const t = map.topics[id]!;
+  return t.icon ? Math.round(topicText(map, id).sizePx * 1.25) : 0;
+}
+export const ICON_GAP = 6;
+export function topicIconSpace(map: MindMapItem, id: Id): number {
+  const size = topicIconSize(map, id);
+  return size > 0 ? size + ICON_GAP : 0;
+}
+
+/** Size of a topic's box: its wrapped text plus the level's padding. */
+export function topicSize(map: MindMapItem, id: Id, m: Measurer): { w: number; h: number } {
+  const k = topicMetrics(map, id);
+  const s = topicText(map, id);
+  const space = topicIconSpace(map, id);
+  const text = layoutText(s.label, s.style, MAX_TEXT_WIDTH, m, s.options);
+  const lineH = Math.max(s.sizePx * 1.3, topicIconSize(map, id));
+  const w = Math.max(k.minW, Math.ceil(text.width) + space + 2 * k.padX);
+  const h = Math.ceil(Math.max(text.height, lineH)) + 2 * k.padY + shapeInsetBottom(topicShape(map, id));
+  if (topicShape(map, id) === "circle") {
+    // A circle must hold the text block's corners: its diameter is the block's diagonal plus padding.
+    const d = Math.ceil(Math.hypot(Math.ceil(text.width) + space, Math.max(text.height, lineH))) + 2 * k.padX;
+    return { w: Math.max(k.minW, d), h: Math.max(k.minW, d) };
+  }
   return {
-    w: Math.max(k.minW, Math.ceil(text.width) + 2 * k.padX),
-    h: Math.ceil(Math.max(text.height, lineH)) + 2 * k.padY,
+    w,
+    h,
   };
 }
 
@@ -94,13 +171,14 @@ function layoutTree(root: Node, sizes: Sizes, direction: "right" | "down"): Map<
   return out;
 }
 
-/** Extent along the breadth axis of a laid-out tree. */
-function extent(rects: Map<Id, Rect>): number {
+/** Extent along the breadth axis of a laid-out tree (vertical for trees growing right, horizontal for down). */
+function extent(rects: Map<Id, Rect>, direction: "right" | "down" = "right"): number {
   let lo = Infinity;
   let hi = -Infinity;
   for (const r of rects.values()) {
-    lo = Math.min(lo, r.y);
-    hi = Math.max(hi, r.y + r.h);
+    const [a, size] = direction === "right" ? [r.y, r.h] : [r.x, r.w];
+    lo = Math.min(lo, a);
+    hi = Math.max(hi, a + size);
   }
   return hi - lo;
 }
@@ -120,7 +198,30 @@ export function layoutMindMap(map: MindMapItem, m: Measurer): Map<Id, Rect> {
   const root = sizes.get(map.rootId)!;
   const out = new Map<Id, Rect>();
 
-  if (map.layout === "balanced") {
+  if (map.layout === "balancedVertical") {
+    // Like balanced, turned a quarter: first-level branches go above and below the root, each to the shorter side.
+    const kids = children(map, map.rootId).map((c) => c.id);
+    const side: { top: Id[]; bottom: Id[] } = { top: [], bottom: [] };
+    let wt = 0;
+    let wb = 0;
+    for (const k of kids) {
+      const own = extent(layoutTree(build(map, k), sizes, "down"), "down") + DOWN_SIBLING_GAP;
+      if (wb <= wt) {
+        side.bottom.push(k);
+        wb += own;
+      } else {
+        side.top.push(k);
+        wt += own;
+      }
+    }
+    const bottomRects = layoutTree(build(map, map.rootId, side.bottom), sizes, "down");
+    const topRects = layoutTree(build(map, map.rootId, side.top), sizes, "down");
+    for (const [id, r] of bottomRects) out.set(id, r);
+    for (const [id, r] of topRects) {
+      if (id === map.rootId) continue;
+      out.set(id, { ...r, y: root.h - r.y - r.h }); // mirror around the root's centre
+    }
+  } else if (map.layout === "balanced") {
     const kids = children(map, map.rootId).map((c) => c.id);
     const side: { left: Id[]; right: Id[] } = { left: [], right: [] };
     let hl = 0;

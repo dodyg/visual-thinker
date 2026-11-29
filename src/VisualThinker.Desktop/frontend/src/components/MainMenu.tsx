@@ -18,6 +18,8 @@ import {
 import { THEMES, type ThemeDef } from "@/features/color/themes";
 import { getExportCommands } from "@/features/export/exportActions";
 import { getFileCommands } from "@/features/files/fileCommands";
+import { startPresentation } from "@/features/presentation/presentation";
+import { exportMindMap } from "@/features/interchange/actions";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import { getCanvasCommands } from "@/features/shortcuts/keymap";
 import { updatePreferences } from "@/features/settings/preferences";
@@ -45,6 +47,7 @@ function ThemeSwatch({ def }: { def: ThemeDef }) {
 export function MainMenu() {
   const t = useT();
   const api = useApi();
+  const displayName = useUiStore((s) => s.displayName);
   const grid = useBoardStore((s) => s.doc.canvas.grid);
   const minimap = useBoardStore((s) => s.doc.canvas.minimap);
   const zoomControls = useBoardStore((s) => s.doc.canvas.zoomControls);
@@ -92,6 +95,23 @@ export function MainMenu() {
             {t("file.exportPng")}
             <MenubarShortcut>Ctrl+Shift+E</MenubarShortcut>
           </MenubarItem>
+          <MenubarItem onSelect={() => useUiStore.getState().setImportOpen(true)} data-testid="menu-import">
+            {t("file.import")}
+          </MenubarItem>
+          <MenubarSub>
+            <MenubarSubTrigger data-testid="menu-export-map">{t("file.exportMap")}</MenubarSubTrigger>
+            <MenubarSubContent>
+              <MenubarItem onSelect={() => void exportMindMap(api, "md", displayName)} data-testid="menu-export-md">
+                {t("file.exportMarkdown")}
+              </MenubarItem>
+              <MenubarItem onSelect={() => void exportMindMap(api, "opml", displayName)} data-testid="menu-export-opml">
+                OPML
+              </MenubarItem>
+              <MenubarItem onSelect={() => void exportMindMap(api, "mm", displayName)} data-testid="menu-export-mm">
+                FreeMind
+              </MenubarItem>
+            </MenubarSubContent>
+          </MenubarSub>
           <MenubarItem onSelect={() => void getExportCommands()?.copyNow()} data-testid="menu-copy-png">
             {t("file.copyPng")}
             <MenubarShortcut>Ctrl+Shift+C</MenubarShortcut>
@@ -141,6 +161,22 @@ export function MainMenu() {
           >
             {t("view.agentAccess")}
           </MenubarCheckboxItem>
+          <MenubarSeparator />
+          <MenubarItem onSelect={() => useUiStore.getState().setCommandPaletteOpen(true)} data-testid="menu-palette">
+            {t("menu.palette")}
+            <MenubarShortcut>Ctrl+K</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => void startPresentation()} data-testid="menu-present">
+            {t("present.start")}
+            <MenubarShortcut>F5</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => useUiStore.getState().setSlidesPanelOpen(true)} data-testid="menu-slides">
+            {t("slides.edit")}
+          </MenubarItem>
+          <MenubarItem onSelect={() => void startPresentation(true)} data-testid="menu-present-selection">
+            {t("present.selection")}
+            <MenubarShortcut>Shift+F5</MenubarShortcut>
+          </MenubarItem>
           <MenubarSeparator />
           <MenubarItem onSelect={() => getCanvasCommands()?.zoomToFit()}>
             {t("view.zoomFit")}

@@ -9,7 +9,7 @@ import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
 import { setMeasurerForTests } from "@/canvas/measurer";
 import { ExportDialog } from "./ExportDialog";
-import { exportPng } from "./exportActions";
+import { exportPng, exportSvg } from "./exportActions";
 import { defaultExportOptions, fitsLimit, largestScaleThatFits, MAX_SIDE, pixelSize } from "./exportOptions";
 import { toSvg } from "./toSvg";
 
@@ -209,6 +209,22 @@ test("exportPng sends the SVG, the final pixel size and the suggested name to th
   expect(calls[0]!.widthPx).toBeGreaterThan(0);
 });
 
+test("exportSvg sends the standalone SVG and the suggested name to the host", async () => {
+  const sent: Record<string, unknown>[] = [];
+  const api = {
+    exporter: {
+      exportSvg: (r: Record<string, unknown>) => {
+        sent.push(r);
+        return Promise.resolve({ status: "ok", path: "C:/x.svg", error: null });
+      },
+    },
+    app: { log: () => Promise.resolve() },
+  } as unknown as Api;
+  expect(await exportSvg(api, opts(), "My board")).toBe(true);
+  expect(sent[0]!.suggestedName).toBe("My board");
+  expect(String(sent[0]!.svg)).toContain('xmlns="http://www.w3.org/2000/svg"');
+});
+
 test("when the host cannot render, the webview renders at full scale, the PNG is sent and a warning is logged", async () => {
   const calls: Call[] = [];
   const logs: string[] = [];
@@ -266,4 +282,14 @@ test("Export saves the chosen options in the board and closes the dialog", async
   await waitFor(() => expect(useUiStore.getState().exportOpen).toBe(false));
   expect(useBoardStore.getState().doc.exportOptions).toMatchObject({ scale: 3, padding: 16 });
   expect(calls).toHaveLength(1);
+});
+
+test("a patterned shape exports its <pattern> over the fill; plain and unfilled shapes do not", () => {
+  const plain = shape("a", 0, 0);
+  const patterned = shape("b", 200, 0, { style: { ...plain.style, pattern: "stripes" } });
+  const unfilled = shape("c", 400, 0, { kind: "text", style: { ...plain.style, fill: "none", pattern: "dots" } });
+  const svgOf = (...items: ShapeItem[]) => toSvg({ doc: docWith(...items), options: opts(), selection: new Set(), measurer })!.svg;
+  expect(svgOf(plain)).not.toContain("<pattern");
+  expect(svgOf(patterned)).toContain("<pattern");
+  expect(svgOf(unfilled)).not.toContain("<pattern");
 });

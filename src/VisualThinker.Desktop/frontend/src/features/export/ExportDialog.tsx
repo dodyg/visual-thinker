@@ -19,6 +19,8 @@ import { useUiStore } from "@/store/uiStore";
 import {
   buildSvg,
   copyPng,
+  copySvg,
+  exportSvg,
   currentOptions,
   exportPng,
   rememberOptions,
@@ -131,12 +133,18 @@ function ExportForm({ onDone }: { onDone(): void }) {
   const set = <K extends keyof ExportOptions>(key: K, value: ExportOptions[K]) =>
     setOptions((o) => ({ ...o, [key]: value }));
 
-  const run = async (action: "export" | "copy") => {
+  const run = async (action: "export" | "copy" | "svg" | "copySvg") => {
     setBusy(true);
     try {
       rememberOptions(options);
       const done =
-        action === "export" ? await exportPng(api, options, displayName) : await copyPng(api, options);
+        action === "export"
+          ? await exportPng(api, options, displayName)
+          : action === "copy"
+            ? await copyPng(api, options)
+            : action === "svg"
+              ? await exportSvg(api, options, displayName)
+              : await copySvg(options);
       if (done) onDone();
     } finally {
       setBusy(false);
@@ -144,6 +152,8 @@ function ExportForm({ onDone }: { onDone(): void }) {
   };
 
   const canRun = built !== null && fits && !busy;
+  // SVG is vector: the pixel limit does not apply.
+  const canRunSvg = built !== null && !busy;
 
   return (
     <>
@@ -238,6 +248,22 @@ function ExportForm({ onDone }: { onDone(): void }) {
           data-testid="export-copy"
         >
           {t("file.copyPng")}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!canRunSvg}
+          onClick={() => void run("copySvg")}
+          data-testid="export-copy-svg"
+        >
+          {t("export.copySvg")}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!canRunSvg}
+          onClick={() => void run("svg")}
+          data-testid="export-save-svg"
+        >
+          {t("export.saveSvg")}
         </Button>
         <Button disabled={!canRun} onClick={() => void run("export")} data-testid="export-save">
           {t("export.save")}

@@ -1,11 +1,13 @@
 import { EdgeLabelRenderer, EdgeToolbar, useReactFlow, type EdgeProps } from "@xyflow/react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Choice } from "@/components/Choice";
+import { RowLabel, TOOLBAR_PANEL } from "@/components/ToolbarRow";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import {
   attachRect,
+  endRect,
   endTargetAt,
   layoutBounds,
   layoutConnector,
@@ -31,6 +33,8 @@ import { useUiStore } from "@/store/uiStore";
 import { ConnectorVisual } from "@/visuals/ConnectorVisual";
 
 const HIT_WIDTH = 12;
+/** Screen px the connector toolbar needs above the route (its height plus a gap). */
+const TOOLBAR_ROOM = 180;
 const MARKERS: EndMarker[] = ["none", "arrow", "triangle", "circle", "diamond"];
 
 interface DragState {
@@ -43,7 +47,7 @@ function previewLayout(c: ConnectorItem, drag: DragState): ConnectorLayout | nul
   const { doc } = useBoardStore.getState();
   const hit = endTargetAt(doc, drag.point);
   const fixedEnd = drag.end === "source" ? c.target : c.source;
-  const fixed = attachRect(doc.items[fixedEnd.itemId]);
+  const fixed = endRect(doc.items[fixedEnd.itemId], fixedEnd);
   if (!fixed) return null;
   const moving = hit
     ? { rect: attachRect(doc.items[hit.itemId]), side: hit.side }
@@ -217,17 +221,18 @@ function ConnectorToolbarContent({ c }: { c: ConnectorItem }) {
   );
   return (
     <div
-      className="bg-background flex w-max max-w-[30rem] flex-wrap items-center gap-x-2 gap-y-1 rounded-md border p-1.5 shadow-md"
+      className={TOOLBAR_PANEL}
       data-testid="connector-toolbar"
       role="toolbar"
       aria-label={t("conn.format")}
     >
-      <div className="flex gap-1" role="group" aria-label={t("fmt.color")}>
+      <RowLabel>{t("conn.rowColour")}</RowLabel>
+      <div className="grid w-fit grid-cols-10 gap-1.5" role="group" aria-label={t("fmt.color")}>
         {HUE_ORDER.map((hue: Hue) => (
           <button
             key={hue}
             type="button"
-            className="size-5 rounded-full border"
+            className="size-5 justify-self-center rounded-full border"
             style={{ background: HUE_TABLE[hue].base }}
             aria-label={hue}
             title={hue}
@@ -236,49 +241,67 @@ function ConnectorToolbarContent({ c }: { c: ConnectorItem }) {
           />
         ))}
       </div>
-      <Choice
-        value={c.routing}
-        label={t("conn.routing")}
-        testId="conn-routing"
-        onChange={(v) => updateConnectors([c.id], { routing: v })}
-        options={[
-          { value: "straight", content: "╱", label: t("conn.straight") },
-          { value: "curved", content: "∿", label: t("conn.curved") },
-          { value: "elbow", content: "⌐", label: t("conn.elbow") },
-        ]}
-      />
-      {marker("start", "conn.start")}
-      {marker("end", "conn.end")}
-      <Choice
-        value={String(c.strokeWidth) as "1" | "2" | "3" | "4"}
-        label={t("fmt.strokeWidth")}
-        testId="conn-stroke-width"
-        onChange={(v) => updateConnectors([c.id], { strokeWidth: Number(v) as ConnectorItem["strokeWidth"] })}
-        options={(["1", "2", "3", "4"] as const).map((v) => ({ value: v, content: v, label: `${v} px` }))}
-      />
-      <Choice
-        value={c.strokeStyle}
-        label={t("fmt.strokeStyle")}
-        testId="conn-stroke-style"
-        onChange={(v) => updateConnectors([c.id], { strokeStyle: v })}
-        options={[
-          { value: "solid", content: "—", label: t("fmt.solid") },
-          { value: "dashed", content: "- -", label: t("fmt.dashed") },
-          { value: "dotted", content: "···", label: t("fmt.dotted") },
-        ]}
-      />
+      <RowLabel>{t("conn.rowRoute")}</RowLabel>
+      <div>
+        <Choice
+          value={c.routing}
+          label={t("conn.routing")}
+          testId="conn-routing"
+          onChange={(v) => updateConnectors([c.id], { routing: v })}
+          options={[
+            { value: "straight", content: "╱", label: t("conn.straight") },
+            { value: "curved", content: "∿", label: t("conn.curved") },
+            { value: "elbow", content: "⌐", label: t("conn.elbow") },
+          ]}
+        />
+      </div>
+      <RowLabel>{t("conn.rowEnds")}</RowLabel>
+      <div className="flex items-center gap-2">
+        <span className="text-muted-foreground text-xs">{t("conn.startShort")}</span>
+        {marker("start", "conn.start")}
+        <span className="text-muted-foreground ms-1 text-xs">{t("conn.endShort")}</span>
+        {marker("end", "conn.end")}
+      </div>
+      <RowLabel>{t("conn.rowLine")}</RowLabel>
+      <div className="flex items-center gap-2">
+        <Choice
+          value={String(c.strokeWidth) as "1" | "2" | "3" | "4"}
+          label={t("fmt.strokeWidth")}
+          testId="conn-stroke-width"
+          onChange={(v) =>
+            updateConnectors([c.id], { strokeWidth: Number(v) as ConnectorItem["strokeWidth"] })
+          }
+          options={(["1", "2", "3", "4"] as const).map((v) => ({ value: v, content: v, label: `${v} px` }))}
+        />
+        <Choice
+          value={c.strokeStyle}
+          label={t("fmt.strokeStyle")}
+          testId="conn-stroke-style"
+          onChange={(v) => updateConnectors([c.id], { strokeStyle: v })}
+          options={[
+            { value: "solid", content: "—", label: t("fmt.solid") },
+            { value: "dashed", content: "- -", label: t("fmt.dashed") },
+            { value: "dotted", content: "···", label: t("fmt.dotted") },
+          ]}
+        />
+      </div>
       {(c.source.side || c.target.side) && (
-        <button
-          type="button"
-          className="text-muted-foreground hover:text-foreground text-xs underline"
-          data-testid="conn-unpin"
-          onClick={() => {
-            if (c.source.side) unpinEnd(c.id, "source");
-            if (c.target.side) unpinEnd(c.id, "target");
-          }}
-        >
-          {t("conn.unpin")}
-        </button>
+        <>
+          <RowLabel>{t("conn.rowSides")}</RowLabel>
+          <div>
+            <button
+              type="button"
+              className="text-muted-foreground hover:text-foreground text-xs underline"
+              data-testid="conn-unpin"
+              onClick={() => {
+                if (c.source.side) unpinEnd(c.id, "source");
+                if (c.target.side) unpinEnd(c.id, "target");
+              }}
+            >
+              {t("conn.unpin")}
+            </button>
+          </div>
+        </>
       )}
     </div>
   );
@@ -299,11 +322,11 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
   const [drag, setDrag] = useState<DragState | null>(null);
   const [labelT, setLabelT] = useState<number | null>(null); // while the label is being dragged
   const editing = useUiStore((s) => s.editing === id);
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, getViewport } = useReactFlow();
 
   const rest = useMemo(() => {
-    const src = attachRect(srcItem);
-    const tgt = attachRect(tgtItem);
+    const src = c ? endRect(srcItem, c.source) : null;
+    const tgt = c ? endRect(tgtItem, c.target) : null;
     return c && src && tgt ? layoutConnector(c, src, tgt) : null;
   }, [c, srcItem, tgtItem]);
 
@@ -316,6 +339,14 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
     : null;
   // The toolbar sits above the whole route (not on its middle), so it never covers the line or its end handles.
   const bounds = layoutBounds(layout, c.strokeWidth);
+  // ... and above the two items it joins, so it does not cover them (a short link between side-by-side shapes would
+  // otherwise put the toolbar over their top halves).
+  const joinedRects = [endRect(srcItem, c.source), endRect(tgtItem, c.target)].flatMap((r) => (r ? [r] : []));
+  const toolbarTop = Math.min(bounds.y, ...joinedRects.map((r) => r.y));
+  const toolbarBottom = Math.max(bounds.y + bounds.h, ...joinedRects.map((r) => r.y + r.h));
+  // With no room above (the route is near the top of the view), the toolbar goes below instead of running off screen.
+  const view = selected ? getViewport() : { x: 0, y: 0, zoom: 1 };
+  const below = toolbarTop * view.zoom + view.y < TOOLBAR_ROOM;
 
   return (
     <g data-testid={`connector-${id}`} data-routing={c.routing}>
@@ -383,8 +414,8 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
       <EdgeToolbar
         edgeId={id}
         x={mid.x}
-        y={bounds.y - 10}
-        alignY="bottom"
+        y={below ? toolbarBottom + 10 : toolbarTop - 10}
+        alignY={below ? "top" : "bottom"}
         isVisible={selected === true && drag === null && !editing}
       >
         <ConnectorToolbarContent c={c} />

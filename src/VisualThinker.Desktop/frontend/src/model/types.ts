@@ -16,7 +16,10 @@ export type Hue =
   | "indigo"
   | "lavender"
   | "magenta"
-  | "rose";
+  | "rose"
+  | "cyan"
+  | "lime"
+  | "pink";
 export type Shade = "soft" | "base" | "strong";
 export type StickyColor = "butter" | "peach" | "blush" | "lilac" | "sky" | "mint" | "pistachio" | "paper";
 /** 'sky.soft' | '#A1B2C3' (custom) | 'none' */
@@ -63,6 +66,8 @@ export interface ShapeStyle {
   cornerRadius: 0 | 4 | 8 | 16 | 24 | 32 | 999;
   shadow: "none" | "soft";
   opacity: number; // 0.1..1
+  /** A subtle texture over the fill; unset is plain. */
+  pattern?: TopicPattern;
   text: TextStyle;
 }
 
@@ -127,10 +132,50 @@ export interface Topic {
   label: Label;
   color?: Hue;
   collapsed?: true;
+  /** Text style overrides; anything unset follows the topic level's default. */
+  text?: TopicText;
+  /** A small icon drawn before the text (idea, flag, ...). */
+  icon?: string;
+  /** The topic's outline; unset follows the level (root pill, first level box, deeper underline). */
+  shape?: TopicShape;
+  /** A subtle texture over the topic's fill. */
+  pattern?: TopicPattern;
+}
+export type TopicPattern = "dots" | "stripes" | "crosshatch" | "grid" | "waves" | "zigzag";
+export type TopicShape =
+  | "pill"
+  | "box"
+  | "circle"
+  | "hexagon"
+  | "diamond"
+  | "speech"
+  | "thought"
+  | "note"
+  | "banner"
+  | "flag"
+  | "cloud"
+  | "bang"
+  | "badge"
+  | "heart"
+  | "star"
+  | "shield"
+  | "blob"
+  | "underline"
+  | "wavy"
+  | "double"
+  | "bracket"
+  | "brace"
+  | "plain";
+export interface TopicText {
+  bold?: boolean;
+  italic?: true;
+  strike?: true;
+  size?: TextStyle["size"];
+  font?: TextStyle["font"];
 }
 export interface MindMapItem extends ItemBase {
   type: "mindmap";
-  layout: "balanced" | "right" | "down";
+  layout: "balanced" | "balancedVertical" | "right" | "down";
   rootId: Id;
   topics: Record<Id, Topic>;
 }
@@ -158,6 +203,12 @@ export interface ExportOptions {
   grid: boolean;
 }
 
+/** A chosen order for the presentation's slides, and the ones left out. Slides are named by key (see presentation/slides.ts). */
+export interface SlidePlan {
+  order: string[];
+  hidden: string[];
+}
+
 export interface BoardDoc {
   schemaVersion: 1;
   app: { name: string; version: string };
@@ -165,6 +216,7 @@ export interface BoardDoc {
   exportOptions?: ExportOptions;
   exportedTheme?: "light" | "dark";
   lastStickyColor?: StickyColor;
+  slidePlan?: SlidePlan;
   items: Item[]; // array order = z-order (last = top)
   groups: Group[];
   assets: AssetRef[];
@@ -180,6 +232,7 @@ export interface DocState {
   exportOptions?: ExportOptions;
   exportedTheme?: "light" | "dark";
   lastStickyColor?: StickyColor;
+  slidePlan?: SlidePlan;
 }
 
 export const CURRENT_SCHEMA_VERSION = 1 as const;

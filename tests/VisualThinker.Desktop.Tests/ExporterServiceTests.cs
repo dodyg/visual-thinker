@@ -44,6 +44,78 @@ public class ExporterServiceTests : TempFolderTests
     }
 
     [Test]
+    public async Task ExportSvg_WritesTheSvgVerbatimWithExtension()
+    {
+        var (service, shell, _) = Create();
+        var target = PathIn("diagram");
+        shell.SaveSvgAnswers.Enqueue(target);
+
+        var response = await service.ExportSvgAsync(new ExportSvgRequest(Svg, "My: board?"), BoardHarness.Context, default);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(response.Status).IsEqualTo(Status.Ok);
+            await Assert.That(response.Path).IsEqualTo(target + ".svg");
+            await Assert.That(await File.ReadAllTextAsync(target + ".svg")).IsEqualTo(Svg);
+            await Assert.That(shell.SuggestedNames.Single()).IsEqualTo("My board");
+        }
+    }
+
+    [Test]
+    public async Task ExportSvg_CanceledOrNotSvg_WritesNothing()
+    {
+        var (service, shell, _) = Create();
+
+        var canceled = await service.ExportSvgAsync(new ExportSvgRequest(Svg, "x"), BoardHarness.Context, default);
+        var notSvg = await service.ExportSvgAsync(new ExportSvgRequest("hello", "x"), BoardHarness.Context, default);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(canceled.Status).IsEqualTo(Status.Canceled);
+            await Assert.That(notSvg.Status).IsEqualTo(Status.Error);
+            await Assert.That(shell.SuggestedNames.Count).IsEqualTo(1);
+        }
+    }
+
+    [Test]
+    public async Task ExportText_WritesFileAndRejectsUnknownExtension()
+    {
+        var (service, shell, _) = Create();
+        var target = PathIn("outline");
+        shell.SaveTextAnswers.Enqueue(target);
+
+        var ok = await service.ExportTextAsync(new ExportTextRequest("- a\n  - b\n", "Map", "md"), BoardHarness.Context, default);
+        var bad = await service.ExportTextAsync(new ExportTextRequest("x", "Map", "exe"), BoardHarness.Context, default);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(ok.Path).IsEqualTo(target + ".md");
+            await Assert.That(await File.ReadAllTextAsync(target + ".md")).IsEqualTo("- a\n  - b\n");
+            await Assert.That(bad.Status).IsEqualTo(Status.Error);
+        }
+    }
+
+    [Test]
+    public async Task ImportText_ReturnsFileNameAndText_OrCanceled()
+    {
+        var (service, shell, _) = Create();
+        var file = PathIn("in.mmd");
+        await File.WriteAllTextAsync(file, "graph TD\nA-->B");
+        shell.OpenTextAnswers.Enqueue(file);
+
+        var ok = await service.ImportTextAsync(new ImportTextRequest(), BoardHarness.Context, default);
+        var canceled = await service.ImportTextAsync(new ImportTextRequest(), BoardHarness.Context, default);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(ok.Status).IsEqualTo(Status.Ok);
+            await Assert.That(ok.FileName).IsEqualTo("in.mmd");
+            await Assert.That(ok.Text).IsEqualTo("graph TD\nA-->B");
+            await Assert.That(canceled.Status).IsEqualTo(Status.Canceled);
+        }
+    }
+
+    [Test]
     public async Task ExportPng_CanceledDialog_ReturnsCanceledAndWritesNothing()
     {
         var (service, _, _) = Create();

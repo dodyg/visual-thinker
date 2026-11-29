@@ -16,7 +16,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/style.css";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { NEUTRALS } from "@/features/color/palette";
 import { useBoardStore } from "@/store/boardStore";
 import { toFlowEdges, toFlowNodes } from "@/store/flowAdapter";
@@ -36,6 +36,7 @@ import { importImageBlob, isImageFile } from "@/features/images/importImage";
 import { StickyToolbar } from "./overlays/StickyToolbar";
 import { addSticky } from "@/store/actions/sticky";
 import { addMindMap, editTopic } from "@/store/actions/mindmap";
+import { completeLink } from "@/store/actions/connectors";
 import { SharedDefs } from "@/visuals/defs";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
 import { ConnectorGuide } from "./overlays/ConnectorGuide";
@@ -43,6 +44,7 @@ import { ItemContextMenu } from "./overlays/ItemContextMenu";
 import { FloatingToolbar } from "./overlays/FloatingToolbar";
 import { MapToolbar } from "./overlays/MapToolbar";
 import { ShapeNode } from "./nodes/ShapeNode";
+import { PresentationBar } from "@/features/presentation/PresentationBar";
 import { useFlowChanges } from "./useFlowChanges";
 
 const nodeTypes: NodeTypes = {
@@ -81,11 +83,33 @@ function Canvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [language],
   );
-  const { fitView, screenToFlowPosition } = useReactFlow();
+  const { fitView, fitBounds, getViewport, setViewport, screenToFlowPosition } = useReactFlow();
   const { onNodesChange, onDragStart, onDragStop } = useFlowChanges();
   useClipboardEvents();
 
-  const connecting = useUiStore((s) => s.tool === "connector");
+  // Presenting: the board is read-only, the chrome is hidden, and the view glides from slide to slide.
+  const presentation = useUiStore((s) => s.presentation);
+  const presenting = presentation !== null;
+  const slideRect = presentation?.slides[presentation.index]?.rect;
+  const savedView = useRef<Viewport | null>(null);
+  useEffect(() => {
+    if (!presenting) {
+      if (savedView.current) void setViewport(savedView.current, { duration: 300 });
+      savedView.current = null;
+      return;
+    }
+    savedView.current ??= getViewport();
+  }, [presenting, getViewport, setViewport]);
+  useEffect(() => {
+    if (!slideRect) return;
+    void fitBounds(
+      { x: slideRect.x, y: slideRect.y, width: slideRect.w, height: slideRect.h },
+      { padding: "6%", duration: 600 },
+    );
+  }, [slideRect, fitBounds]);
+
+  const connecting = useUiStore((s) => s.tool === "connector" || s.linkFrom !== null);
+  const linking = useUiStore((s) => s.linkFrom !== null);
   const connectorFrom = useUiStore((s) => s.connectorFrom);
   const nodes = useMemo(() => {
     const flow = toFlowNodes(doc, selection, topic);
@@ -182,6 +206,9 @@ function Canvas() {
   }, []);
 
   const onMoveEnd = useCallback((_e: unknown, viewport: Viewport) => {
+    if (useUiStore.getState().presentation) return; // the show moves the view, the board's saved view stays as it was
+    const saved = useBoardStore.getState().doc.canvas.viewport;
+    if (saved.x === viewport.x && saved.y === viewport.y && saved.zoom === viewport.zoom) return;
     useBoardStore.getState().applySilent((d) => {
       d.canvas.viewport = { x: viewport.x, y: viewport.y, zoom: viewport.zoom };
     });
@@ -191,6 +218,10 @@ function Canvas() {
   const onPaneClick = useCallback(
     (e: React.MouseEvent) => {
       const ui = useUiStore.getState();
+      if (ui.linkFrom) {
+        ui.setLinkFrom(null);
+        return;
+      }
       if (ui.tool === "sticky") {
         const p = screenToFlowPosition({ x: e.clientX, y: e.clientY });
         const id = addSticky(p.x, p.y);
@@ -227,9 +258,10 @@ function Canvas() {
         const ids = [...useUiStore.getState().selection];
         void fitView({ nodes: ids.map((id) => ({ id })), padding: 32 });
       },
+      showRect: (r) => void fitBounds({ x: r.x, y: r.y, width: r.w, height: r.h }, { padding: "6%", duration: 400 }),
     });
     return () => setCanvasCommands(null);
-  }, [fitView]);
+  }, [fitView, fitBounds]);
 
   return (
     <ItemContextMenu>
@@ -249,7 +281,12 @@ function Canvas() {
         onNodesChange={onNodesChange}
         onNodeDragStart={onDragStart}
         onNodeDragStop={onDragStop}
-        onNodeClick={() => useUiStore.setState({ toolbarHidden: false })}
+        onNodeClick={(_e, node) => {
+          // In link mode the clicked topic or item becomes the other end of the cross-link.
+          const data = node.data as { itemId?: string; topicId?: string };
+          if (useUiStore.getState().linkFrom && data.itemId) completeLink({ itemId: data.itemId, topicId: data.topicId });
+          useUiStore.setState({ toolbarHidden: false });
+        }}
         onSelectionDragStart={onDragStart}
         onSelectionDragStop={onDragStop}
         onMoveEnd={onMoveEnd}
@@ -260,12 +297,16 @@ function Canvas() {
         defaultViewport={doc.canvas.viewport}
         minZoom={0.1}
         maxZoom={4}
-        panOnScroll
         zoomOnScroll={false}
         zoomActivationKeyCode="Control"
         panActivationKeyCode="Space"
-        panOnDrag={[1]}
-        selectionOnDrag
+        panOnDrag={presenting ? false : [1]}
+        selectionOnDrag={!presenting}
+        nodesDraggable={!presenting}
+        nodesConnectable={!presenting}
+        elementsSelectable={!presenting}
+        zoomOnPinch={!presenting}
+        panOnScroll={!presenting}
         multiSelectionKeyCode="Shift"
         deleteKeyCode={null}
         snapToGrid={false}
@@ -275,15 +316,30 @@ function Canvas() {
         style={{ background: NEUTRALS[theme].canvas, color: NEUTRALS[theme].text }}
         proOptions={{ hideAttribution: true }}
       >
-        {doc.canvas.grid && (
+        {doc.canvas.grid && !presenting && (
           <Background variant={BackgroundVariant.Dots} gap={16} size={1} color={NEUTRALS[theme].gridDot} />
         )}
-        <AlignmentGuides />
-        <ConnectorGuide />
-        <FloatingToolbar />
-        <MapToolbar />
-        <StickyToolbar />
-        {doc.canvas.zoomControls && (
+        {presenting ? (
+          <PresentationBar />
+        ) : (
+          <>
+            <AlignmentGuides />
+            <ConnectorGuide />
+            <FloatingToolbar />
+            <MapToolbar />
+          </>
+        )}
+        {linking && (
+          <div
+            className="bg-background text-foreground absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-md border px-3 py-1.5 text-sm shadow-md"
+            role="status"
+            data-testid="link-hint"
+          >
+            {t("map.linkHint")}
+          </div>
+        )}
+        {!presenting && <StickyToolbar />}
+        {doc.canvas.zoomControls && !presenting && (
           <Controls
             position="bottom-right"
             orientation="horizontal"
@@ -291,7 +347,7 @@ function Canvas() {
             style={{ marginRight: doc.canvas.minimap ? 225 : 15 }}
           />
         )}
-        {doc.canvas.minimap && <MiniMap position="bottom-right" pannable zoomable />}
+        {doc.canvas.minimap && !presenting && <MiniMap position="bottom-right" pannable zoomable />}
       </ReactFlow>
     </ItemContextMenu>
   );

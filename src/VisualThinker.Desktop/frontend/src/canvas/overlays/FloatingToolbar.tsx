@@ -3,7 +3,11 @@ import { useGestureSettled } from "./useGestureSettled";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic } from "lucide-react";
 import { useMemo } from "react";
 import { Choice } from "@/components/Choice";
+import { RowLabel } from "@/components/ToolbarRow";
 import { ShapeIcon } from "@/components/ShapeIcon";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { PatternSwatch, TOPIC_PATTERNS } from "@/features/mindmap/patterns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Toggle } from "@/components/ui/toggle";
@@ -67,10 +71,6 @@ function LineIcon({ width, dash, round }: { width: number; dash?: string; round?
       />
     </svg>
   );
-}
-
-function RowLabel({ children }: { children: React.ReactNode }) {
-  return <span className="text-muted-foreground text-xs font-medium">{children}</span>;
 }
 
 /** Formatting panel shown above the selected shapes, one labeled row per kind of setting. Every change is undoable. */
@@ -176,6 +176,52 @@ export function FloatingToolbar() {
           >
             {t("fmt.shadow")}
           </Toggle>
+          {shapes.some((x) => x.kind !== "text") && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label={t("map.pattern")}
+                  title={t("map.pattern")}
+                  data-testid="shape-pattern-button"
+                >
+                  <PatternSwatch kind={style.pattern ?? "dots"} />
+                  {t("map.patternShort")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-2" data-testid="shape-pattern-picker">
+                <div className="grid grid-cols-6 gap-1">
+                  {TOPIC_PATTERNS.map((p) => {
+                    const label = t(`map.pattern.${p}` as StringKey);
+                    return (
+                      <Button
+                        key={p}
+                        size="icon-sm"
+                        variant={style.pattern === p ? "secondary" : "ghost"}
+                        aria-label={label}
+                        title={label}
+                        data-testid={`shape-pattern-${p}`}
+                        onClick={() => updateStyle(ids, { pattern: style.pattern === p ? undefined : p })}
+                      >
+                        <PatternSwatch kind={p} />
+                      </Button>
+                    );
+                  })}
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-2 w-full"
+                  disabled={!style.pattern}
+                  data-testid="shape-pattern-none"
+                  onClick={() => updateStyle(ids, { pattern: undefined })}
+                >
+                  {t("map.patternNone")}
+                </Button>
+              </PopoverContent>
+            </Popover>
+          )}
           <span className="text-muted-foreground ms-1 text-xs">{t("fmt.opacity")}</span>
           <Slider
             className="w-24"

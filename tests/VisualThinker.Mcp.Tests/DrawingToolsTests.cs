@@ -48,6 +48,43 @@ public class DrawingToolsTests
     }
 
     [Test]
+    public async Task ListItems_ForwardsOnlyTheFiltersThatWereGiven()
+    {
+        var gateway = new FakeGateway(AgentResponse.Success("""{"total":0}"""));
+
+        await new DrawingTools(gateway).ListItems(type: "sticky", textContains: "todo", limit: 5);
+
+        var sent = gateway.Sent.Single();
+        var args = JsonNode.Parse(sent.ArgsJson)!.AsObject();
+        using (Assert.Multiple())
+        {
+            await Assert.That(sent.Tool).IsEqualTo("list_items");
+            await Assert.That((string?)args["type"]).IsEqualTo("sticky");
+            await Assert.That((string?)args["textContains"]).IsEqualTo("todo");
+            await Assert.That((int?)args["limit"]).IsEqualTo(5);
+            await Assert.That(args.ContainsKey("connectedTo")).IsFalse();
+            await Assert.That(args.ContainsKey("offset")).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task GetItemAndGetSelection_ForwardTheirCommands()
+    {
+        var gateway = new FakeGateway(AgentResponse.Success("{}"));
+        var tools = new DrawingTools(gateway);
+
+        await tools.GetItem("s1");
+        await tools.GetSelection(CancellationToken.None);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(gateway.Sent[0].Tool).IsEqualTo("get_item");
+            await Assert.That((string?)JsonNode.Parse(gateway.Sent[0].ArgsJson)!["id"]).IsEqualTo("s1");
+            await Assert.That(gateway.Sent[1].Tool).IsEqualTo("get_selection");
+        }
+    }
+
+    [Test]
     public async Task DeleteItems_SendsTheIdList()
     {
         var gateway = new FakeGateway(AgentResponse.Success("""{"deleted":2}"""));

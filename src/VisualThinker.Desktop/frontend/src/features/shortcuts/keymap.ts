@@ -16,6 +16,7 @@ import {
   removeTopic,
   toggleTopicCollapse,
 } from "@/store/actions/mindmap";
+import { startPresentation } from "@/features/presentation/presentation";
 import { quickAddAndEdit } from "@/store/actions/quickAdd";
 import { expandSelection, groupItems, ungroupItems } from "@/store/actions/groups";
 import { deleteItems } from "@/store/actions/items";
@@ -53,6 +54,8 @@ export interface Shortcut {
 export interface CanvasCommands {
   zoomToFit(): void;
   zoomToSelection(): void;
+  /** Moves the view to show an area of the board. */
+  showRect(rect: { x: number; y: number; w: number; h: number }): void;
 }
 let canvasCommands: CanvasCommands | null = null;
 export function setCanvasCommands(c: CanvasCommands | null): void {
@@ -354,7 +357,8 @@ export const SHORTCUTS: Shortcut[] = [
     label: "sc.escape",
     run: () => {
       const ui = useUiStore.getState();
-      if (ui.picker) ui.setPicker(null);
+      if (ui.linkFrom) ui.setLinkFrom(null);
+      else if (ui.picker) ui.setPicker(null);
       else if (ui.shortcutsOpen) ui.setShortcutsOpen(false);
       else if (ui.tool !== "select") ui.setTool("select");
       else ui.setSelection([]);
@@ -377,6 +381,35 @@ export const SHORTCUTS: Shortcut[] = [
     run: () => {
       if (!canvasCommands || useUiStore.getState().selection.size === 0) return false;
       canvasCommands.zoomToSelection();
+    },
+  },
+  {
+    id: "view.present",
+    keys: "F5",
+    when: "canvas",
+    category: "view",
+    label: "present.start",
+    run: () => void startPresentation(),
+  },
+  {
+    id: "view.presentSelection",
+    keys: "Shift+F5",
+    when: "canvas",
+    category: "view",
+    label: "present.selection",
+    run: () => void startPresentation(true),
+  },
+  // The palette opens from text fields with Ctrl+Shift+P; plain Ctrl+K is the link command inside a text field.
+  {
+    id: "general.palette",
+    keys: ["Mod+K", "Mod+Shift+P"],
+    when: "global",
+    category: "general",
+    label: "palette.title",
+    run: (e) => {
+      if (isEditableTarget(e.target) && !e.shiftKey) return false;
+      const ui = useUiStore.getState();
+      ui.setCommandPaletteOpen(!ui.commandPaletteOpen);
     },
   },
   // File commands: global, so they work from text fields too; run() also stops the browser's own Ctrl+O / Ctrl+S.

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -14,7 +14,8 @@ import { useBoardStore } from "@/store/boardStore";
 import { alignItems, distributeItems, setLocked, type Align } from "@/store/actions/arrange";
 import { expandSelection, groupItems, ungroupItems } from "@/store/actions/groups";
 import { arrange, type Arrange } from "@/store/actions/items";
-import { useUiStore } from "@/store/uiStore";
+import { addTopicAndEdit, selectTopic } from "@/store/actions/mindmap";
+import { parseTopicKey, useUiStore } from "@/store/uiStore";
 
 /** Right-clicking an item opens its order, align, lock and group commands. Right-clicking empty canvas opens nothing. */
 export function ItemContextMenu({ children }: { children: ReactNode }) {
@@ -27,7 +28,19 @@ export function ItemContextMenu({ children }: { children: ReactNode }) {
 
   // Runs before the menu opens: a right-click on an item outside the selection selects it first; on empty canvas
   // the event is stopped so no empty menu appears.
+  const [topic, setTopicTarget] = useState<{ mapId: string; topicId: string; isRoot: boolean } | null>(null);
+
   const onContextMenuCapture = (e: React.MouseEvent) => {
+    // A right-click on a mind map topic offers add child / add sibling for that topic.
+    const topicEl = (e.target as Element).closest?.("[data-topic-key]");
+    const parsed = topicEl ? parseTopicKey(topicEl.getAttribute("data-topic-key") ?? "") : null;
+    const map = parsed ? useBoardStore.getState().doc.items[parsed.mapId] : undefined;
+    if (parsed && map?.type === "mindmap") {
+      selectTopic(parsed.mapId, parsed.topicId);
+      setTopicTarget({ ...parsed, isRoot: parsed.topicId === map.rootId });
+      return;
+    }
+    setTopicTarget(null);
     const node = (e.target as Element).closest?.(".react-flow__node");
     const id = node?.getAttribute("data-id");
     if (!id || !useBoardStore.getState().doc.items[id]) {
@@ -45,6 +58,30 @@ export function ItemContextMenu({ children }: { children: ReactNode }) {
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent data-testid="item-context-menu">
+        {topic && (
+          <>
+            <ContextMenuItem
+              onSelect={() => addTopicAndEdit(topic.mapId, topic.topicId, "child")}
+              data-testid="topic-add-child"
+            >
+              {t("map.menuAddChild")}
+            </ContextMenuItem>
+            <ContextMenuItem
+              disabled={topic.isRoot}
+              onSelect={() => addTopicAndEdit(topic.mapId, topic.topicId, "below")}
+              data-testid="topic-add-sibling"
+            >
+              {t("map.menuAddSibling")}
+            </ContextMenuItem>
+            <ContextMenuItem
+              onSelect={() => useUiStore.getState().setLinkFrom({ mapId: topic.mapId, topicId: topic.topicId })}
+              data-testid="topic-link"
+            >
+              {t("map.link")}
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+          </>
+        )}
         <ContextMenuSub>
           <ContextMenuSubTrigger data-testid="arrange-menu">{t("fmt.arrange")}</ContextMenuSubTrigger>
           <ContextMenuSubContent>

@@ -100,3 +100,21 @@ describe("export", () => {
     expect(res.width).toBeGreaterThanOrEqual(Math.floor(b.w));
   });
 });
+
+describe("topic fill pattern", () => {
+  test("a patterned topic exports its <pattern>, and unpatterned ones do not", () => {
+    const m = map();
+    const run = (mm: MindMapItem) =>
+      toSvg({
+        doc: docWith(mm),
+        options: { ...defaultExportOptions(false, "light"), scope: "board" },
+        selection: new Set(),
+        measurer: fake,
+      })!.svg;
+    expect(run(m)).not.toContain("<pattern");
+    m.topics.a = { ...m.topics.a!, pattern: "dots" };
+    const svg = run(m);
+    expect(svg).toContain("<pattern");
+    expect(svg).toContain("url(#vt-pat-dots");
+  });
+});

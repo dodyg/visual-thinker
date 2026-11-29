@@ -3,6 +3,9 @@
 // with a warning; connectors whose ends reference missing items are dropped; numbers are clamped
 // (w,h in [8, 20000]; |x|,|y| <= 1e6; opacity in [0.1, 1]).
 import { defaultShapeStyle, emptyBoardDoc } from "./defaults";
+import { TOPIC_PATTERNS } from "@/features/mindmap/patterns";
+import { TOPIC_SHAPES } from "@/features/mindmap/shapes";
+import { ICON_DATA } from "@/features/mindmap/iconData";
 import { newId } from "./ids";
 import type {
   AssetRef,
@@ -22,11 +25,15 @@ import type {
   ShapeKind,
   ShapeStyle,
   Side,
+  SlidePlan,
   StickyColor,
   StickyItem,
   TextRun,
   TextStyle,
   Topic,
+  TopicPattern,
+  TopicShape,
+  TopicText,
 } from "./types";
 
 export interface ValidationResult {
@@ -35,6 +42,8 @@ export interface ValidationResult {
 }
 
 type Rec = Record<string, unknown>;
+
+const SIZES: readonly TextStyle["size"][] = ["S", "M", "L", "XL"];
 
 const HUES: readonly Hue[] = [
   "white",
@@ -54,6 +63,9 @@ const HUES: readonly Hue[] = [
   "indigo",
   "lavender",
   "rose",
+  "cyan",
+  "lime",
+  "pink",
 ];
 const STICKY: readonly StickyColor[] = [
   "butter",
@@ -83,7 +95,7 @@ const SHAPE_KINDS: readonly ShapeKind[] = [
 const SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 const MARKERS: readonly EndMarker[] = ["none", "arrow", "triangle", "circle", "diamond"];
 const COLOR_RE =
-  /^(white|silver|slate|charcoal|coral|tangerine|sunflower|sage|teal|forest|olive|clay|sky|indigo|lavender|magenta|rose)\.(soft|base|strong)$/;
+  /^(white|silver|slate|charcoal|coral|tangerine|sunflower|sage|teal|forest|olive|clay|sky|indigo|lavender|magenta|rose|cyan|lime|pink)\.(soft|base|strong)$/;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -138,6 +150,7 @@ function textStyle(v: unknown): TextStyle {
 function shapeStyle(v: unknown): ShapeStyle {
   const r = isRec(v) ? v : {};
   const d = defaultShapeStyle();
+  const pattern = TOPIC_PATTERNS.includes(r.pattern as TopicPattern) ? (r.pattern as TopicPattern) : undefined;
   return {
     fill: colorRef(r.fill, d.fill),
     stroke: colorRef(r.stroke, d.stroke),
@@ -146,6 +159,7 @@ function shapeStyle(v: unknown): ShapeStyle {
     cornerRadius: pick(r.cornerRadius, [0, 4, 8, 16, 24, 32, 999] as const, d.cornerRadius),
     shadow: pick(r.shadow, ["none", "soft"] as const, d.shadow),
     opacity: clamp(r.opacity, 0.1, 1, 1),
+    ...(pattern ? { pattern } : {}),
     text: textStyle(r.text),
   };
 }
@@ -210,6 +224,18 @@ function topic(r: Rec, id: string): Topic {
   };
   if (HUES.includes(r.color as Hue)) t.color = r.color as Hue;
   if (r.collapsed === true) t.collapsed = true;
+  if (TOPIC_PATTERNS.includes(r.pattern as TopicPattern)) t.pattern = r.pattern as TopicPattern;
+  if (TOPIC_SHAPES.includes(r.shape as TopicShape)) t.shape = r.shape as TopicShape;
+  if (typeof r.icon === "string" && r.icon in ICON_DATA) t.icon = r.icon;
+  if (isRec(r.text)) {
+    const x: TopicText = {};
+    if (typeof r.text.bold === "boolean") x.bold = r.text.bold;
+    if (r.text.italic === true) x.italic = true;
+    if (r.text.strike === true) x.strike = true;
+    if (SIZES.includes(r.text.size as TextStyle["size"])) x.size = r.text.size as TextStyle["size"];
+    if (r.text.font === "inter" || r.text.font === "hand") x.font = r.text.font;
+    if (Object.keys(x).length > 0) t.text = x;
+  }
   return t;
 }
 
@@ -221,7 +247,7 @@ function mindmap(r: Rec, id: string): MindMapItem | null {
   return {
     ...base(r, id),
     type: "mindmap",
-    layout: pick(r.layout, ["balanced", "right", "down"] as const, "balanced"),
+    layout: pick(r.layout, ["balanced", "balancedVertical", "right", "down"] as const, "balanced"),
     rootId: r.rootId,
     topics,
   };
@@ -268,6 +294,24 @@ function exportOptions(v: unknown): ExportOptions | undefined {
   };
 }
 
+const MAX_SLIDE_KEYS = 10_000;
+
+/** A slide plan from untrusted input: lists of short strings, no repeats, bounded in size. */
+function slidePlan(v: unknown): SlidePlan | undefined {
+  if (!isRec(v)) return undefined;
+  const keys = (list: unknown): string[] => {
+    if (!Array.isArray(list)) return [];
+    const out = new Set<string>();
+    for (const k of list) {
+      if (typeof k === "string" && k.length > 0 && k.length <= 200) out.add(k);
+      if (out.size >= MAX_SLIDE_KEYS) break;
+    }
+    return [...out];
+  };
+  const plan = { order: keys(v.order), hidden: keys(v.hidden) };
+  return plan.order.length > 0 || plan.hidden.length > 0 ? plan : undefined;
+}
+
 function asset(v: unknown): AssetRef | null {
   if (!isRec(v) || typeof v.id !== "string" || typeof v.file !== "string") return null;
   return { id: v.id, file: v.file, w: size(v.w, 1), h: size(v.h, 1) };
@@ -299,6 +343,8 @@ export function validateDoc(raw: unknown): ValidationResult {
   const eo = exportOptions(raw.exportOptions);
   if (eo) doc.exportOptions = eo;
   if (raw.exportedTheme === "light" || raw.exportedTheme === "dark") doc.exportedTheme = raw.exportedTheme;
+  const plan = slidePlan(raw.slidePlan);
+  if (plan) doc.slidePlan = plan;
   if (STICKY.includes(raw.lastStickyColor as StickyColor))
     doc.lastStickyColor = raw.lastStickyColor as StickyColor;
 
@@ -341,9 +387,14 @@ export function validateDoc(raw: unknown): ValidationResult {
     items.push(out);
   }
   const ids = new Set(items.filter((i) => i.type !== "connector").map((i) => i.id));
+  const topicOk = (e: { itemId: string; topicId?: string }) => {
+    if (e.topicId === undefined) return true;
+    const owner = items.find((o) => o.id === e.itemId);
+    return owner?.type === "mindmap" && owner.topics[e.topicId] !== undefined;
+  };
   doc.items = items.filter((i) => {
     if (i.type !== "connector") return true;
-    const ok = ids.has(i.source.itemId) && ids.has(i.target.itemId);
+    const ok = ids.has(i.source.itemId) && ids.has(i.target.itemId) && topicOk(i.source) && topicOk(i.target);
     if (!ok) warnings.push("Dropped a connector with a missing endpoint.");
     return ok;
   });

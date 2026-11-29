@@ -5,6 +5,7 @@ import type { ShapeItem } from "@/model/types";
 import { resolveColor, resolveTextColor } from "@/features/color/resolve";
 import type { Theme } from "@/features/color/palette";
 import { HUE_TABLE } from "@/features/color/palette";
+import { PATTERN_OPACITY, PatternDef } from "@/features/mindmap/patterns";
 import { SHADOW_FILTER_ID } from "./defs";
 import { TextBlock } from "./TextBlock";
 
@@ -46,6 +47,9 @@ export function ShapeVisual({
   const layout = layoutText(item.label, style.text, textWidth, measurer);
   const textTop = box.y + Math.max(0, (box.h - layout.height) / 2);
   const clipId = `vt-clip-${item.id}`;
+  // A pattern is drawn over the fill in the colour the label uses, so it always contrasts; shapes without a fill have none.
+  const patternColor = style.pattern && fill ? resolveTextColor(style.fill, undefined, theme) : null;
+  const patternId = `vt-pat-${style.pattern}-${(patternColor ?? "").replace("#", "")}`;
   const linkColor = theme === "dark" ? HUE_TABLE.sky.base : HUE_TABLE.sky.strong;
 
   return (
@@ -61,6 +65,14 @@ export function ShapeVisual({
           strokeLinejoin="round"
           filter={style.shadow === "soft" ? `url(#${shadowId})` : undefined}
         />
+      )}
+      {geom.d !== "" && style.pattern && patternColor && (
+        <>
+          <defs>
+            <PatternDef id={patternId} kind={style.pattern} color={patternColor} />
+          </defs>
+          <path d={geom.d} fill={`url(#${patternId})`} opacity={PATTERN_OPACITY} pointerEvents="none" />
+        </>
       )}
       {!hideText && layout.lines.length > 0 && (
         <>

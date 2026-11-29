@@ -39,7 +39,7 @@ const STICKY_COLORS = Object.keys(STICKY_TABLE) as StickyColor[];
 const MARKERS = ["none", "arrow", "triangle", "circle", "diamond"] as const;
 const ROUTINGS = ["straight", "curved", "elbow"] as const;
 const LINE_STYLES = ["solid", "dashed", "dotted"] as const;
-const LAYOUTS = ["balanced", "right", "down"] as const;
+const LAYOUTS = ["balanced", "balancedVertical", "right", "down"] as const;
 const MAX_TEXT = 2000;
 
 // ---- argument helpers ------------------------------------------------------------------------------------------
@@ -119,7 +119,7 @@ function summarize(it: Item): Record<string, unknown> {
     case "image":
       return { id: it.id, type: "image", x: it.x, y: it.y, w: it.w, h: it.h };
     case "connector":
-      return { id: it.id, type: "connector", sourceId: it.source.itemId, targetId: it.target.itemId, routing: it.routing, ...(it.label ? { text: textOf(it.label.text) } : {}) };
+      return { id: it.id, type: "connector", sourceId: it.source.itemId, targetId: it.target.itemId, ...(it.source.topicId ? { sourceTopicId: it.source.topicId } : {}), ...(it.target.topicId ? { targetTopicId: it.target.topicId } : {}), routing: it.routing, ...(it.label ? { text: textOf(it.label.text) } : {}) };
     case "mindmap":
       return {
         id: it.id,
@@ -137,6 +137,86 @@ function getBoard(): unknown {
   const { items, order } = doc();
   const list = order.flatMap((id) => (items[id] ? [summarize(items[id])] : []));
   return { count: list.length, items: list };
+}
+
+const ITEM_TYPES = ["shape", "sticky", "image", "connector", "mindmap"] as const;
+
+/** Every piece of text an item carries (a mind map: all its topics), for searching. */
+function textsOf(it: Item): string[] {
+  switch (it.type) {
+    case "shape":
+    case "sticky":
+      return [textOf(it.label)];
+    case "connector":
+      return it.label ? [textOf(it.label.text)] : [];
+    case "mindmap":
+      return Object.values(it.topics).map((t) => textOf(t.label));
+    case "image":
+      return [];
+  }
+}
+
+/** The connectors that start or end at an item, with the item at their other end. */
+function connectionsOf(id: Id): Record<string, unknown>[] {
+  const { items, order } = doc();
+  const out: Record<string, unknown>[] = [];
+  for (const cid of order) {
+    const c = items[cid];
+    if (c?.type !== "connector") continue;
+    const outgoing = c.source.itemId === id;
+    if (!outgoing && c.target.itemId !== id) continue;
+    const own = outgoing ? c.source : c.target;
+    const other = outgoing ? c.target : c.source;
+    out.push({
+      connectorId: cid,
+      direction: outgoing ? "out" : "in",
+      otherId: other.itemId,
+      ...(own.topicId ? { topicId: own.topicId } : {}),
+      ...(other.topicId ? { otherTopicId: other.topicId } : {}),
+      ...(c.label ? { text: textOf(c.label.text) } : {}),
+    });
+  }
+  return out;
+}
+
+function listItems(args: Args): unknown {
+  const type = oneOf(args, "type", ITEM_TYPES);
+  const needle = str(args, "textContains")?.toLowerCase();
+  const linked = str(args, "connectedTo");
+  const limit = Math.round(num(args, "limit", false, 1, 500) ?? 100);
+  const offset = Math.round(num(args, "offset", false, 0, 1e6) ?? 0);
+  if (linked !== undefined) item(linked);
+  const neighbours =
+    linked === undefined ? null : new Set(connectionsOf(linked).flatMap((c) => [c.otherId as string, c.connectorId as string]));
+
+  const { items, order } = doc();
+  const hits = order.flatMap((id) => {
+    const it = items[id];
+    if (!it || (type && it.type !== type)) return [];
+    if (neighbours && !neighbours.has(id)) return [];
+    if (needle !== undefined && !textsOf(it).some((t) => t.toLowerCase().includes(needle))) return [];
+    return [it];
+  });
+  const page = hits.slice(offset, offset + limit).map(summarize);
+  return { total: hits.length, offset, count: page.length, items: page };
+}
+
+function getItem(args: Args): unknown {
+  const id = str(args, "id", true);
+  return { ...summarize(item(id)), connections: connectionsOf(id) };
+}
+
+function getSelection(): unknown {
+  const { selection, topic } = useUiStore.getState();
+  const { items, order } = doc();
+  const chosen = order.flatMap((id) => (selection.has(id) && items[id] ? [summarize(items[id])] : []));
+  const owner = topic ? items[topic.mapId] : undefined;
+  const picked = topic && owner?.type === "mindmap" ? owner.topics[topic.topicId] : undefined;
+  return {
+    count: chosen.length,
+    items: chosen,
+    topic: topic && picked ? { mapId: topic.mapId, topicId: topic.topicId, text: textOf(picked.label) } : null,
+  };
 }
 
 function addShape(args: Args): unknown {
@@ -189,8 +269,18 @@ function addStickyNote(args: Args): unknown {
 function addConnectorCommand(args: Args): unknown {
   const sourceId = str(args, "sourceId", true);
   const targetId = str(args, "targetId", true);
-  item(sourceId);
-  item(targetId);
+  const sourceTopicId = str(args, "sourceTopicId");
+  const targetTopicId = str(args, "targetTopicId");
+  // An end on a topic names the mind map and the topic; the map alone cannot be connected.
+  const checkEnd = (id: string, topicId: string | undefined, which: string) => {
+    const it = item(id);
+    if (topicId === undefined) {
+      if (it.type === "mindmap") fail(`${which}Id "${id}" is a mind map: pass ${which}TopicId to connect one of its topics.`);
+    } else if (it.type !== "mindmap") fail(`${which}TopicId needs ${which}Id to be a mind map.`);
+    else if (!it.topics[topicId]) fail(`The map has no topic "${topicId}".`);
+  };
+  checkEnd(sourceId, sourceTopicId, "source");
+  checkEnd(targetId, targetTopicId, "target");
   const style: ConnectorStyle = {};
   const routing = oneOf(args, "routing", ROUTINGS);
   const start = oneOf(args, "startMarker", MARKERS);
@@ -202,8 +292,12 @@ function addConnectorCommand(args: Args): unknown {
   if (line) style.strokeStyle = line;
   const text = str(args, "text");
   return inOneStep(() => {
-    const id = addConnector({ itemId: sourceId }, { itemId: targetId }, style);
-    if (!id) return fail("A connector needs two different shapes, notes or images.");
+    const id = addConnector(
+      sourceTopicId ? { itemId: sourceId, topicId: sourceTopicId } : { itemId: sourceId },
+      targetTopicId ? { itemId: targetId, topicId: targetTopicId } : { itemId: targetId },
+      style,
+    );
+    if (!id) return fail("A connector needs two different shapes, notes, images or topics.");
     if (text) setConnectorLabel(id, toLabel(text));
     return { id };
   });
@@ -394,6 +488,9 @@ function renderBoard(): unknown {
 
 const COMMANDS: Record<string, (args: Args) => unknown> = {
   get_board: getBoard,
+  list_items: listItems,
+  get_item: getItem,
+  get_selection: getSelection,
   add_shape: addShape,
   add_sticky_note: addStickyNote,
   add_connector: addConnectorCommand,

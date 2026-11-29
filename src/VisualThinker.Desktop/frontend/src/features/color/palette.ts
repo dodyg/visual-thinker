@@ -24,9 +24,12 @@ export const HUE_TABLE: Record<Hue, Record<Shade, string>> = {
   lavender: { soft: "#F2E8FC", base: "#8E3BDD", strong: "#6B2FA8" },
   magenta: { soft: "#F8E6FB", base: "#BF30D4", strong: "#8E1A9E" },
   rose: { soft: "#FDE7F1", base: "#D53C56", strong: "#A1182F" },
+  cyan: { soft: "#DDF4F9", base: "#1AA3C4", strong: "#0D5F73" },
+  lime: { soft: "#F0F8D8", base: "#8BC53F", strong: "#4A6B0D" },
+  pink: { soft: "#FFE5F1", base: "#F06EAD", strong: "#A3175F" },
 };
 
-/** Colours the picker offers, in its grid order (Coral and Sage stay valid for older documents but are not offered). */
+/** Colours the picker offers, in its grid order (all of them). */
 export const HUE_ORDER: readonly Hue[] = [
   "white",
   "silver",
@@ -43,6 +46,11 @@ export const HUE_ORDER: readonly Hue[] = [
   "rose",
   "tangerine",
   "sunflower",
+  "coral",
+  "sage",
+  "cyan",
+  "lime",
+  "pink",
 ];
 
 export const STICKY_TABLE: Record<StickyColor, string> = {

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Guide } from "@/geometry/snapping";
 import type { GapMarker } from "@/geometry/spacing";
+import type { Slide } from "@/features/presentation/slides";
 import type { ColorRef, Id, Item, ShapeKind, Side } from "@/model/types";
 import { useBoardStore } from "./boardStore";
 
@@ -52,6 +53,8 @@ export interface UiStore {
   selection: ReadonlySet<Id>;
   /** The selected mind map topic, if any. The map's own id is then also in `selection`. */
   topic: { mapId: Id; topicId: Id } | null;
+  /** Link mode: the topic a cross-link is being drawn from; the next topic or shape clicked is its other end. */
+  linkFrom: { mapId: Id; topicId: Id } | null;
   /** While a topic is dragged to re-parent it: the topic under the pointer (a drop target), if valid. */
   topicDrop: { mapId: Id; dragId: Id; overId: Id | null } | null;
   /** Item being edited; a mind map topic is "mapId:topicId" (see topicKey). */
@@ -99,8 +102,19 @@ export interface UiStore {
   setPicker(p: ShapePickerState | null): void;
   setTopic(t: { mapId: Id; topicId: Id } | null): void;
   setTopicDrop(d: UiStore["topicDrop"]): void;
+  setLinkFrom(l: UiStore["linkFrom"]): void;
   exportOpen: boolean;
   setExportOpen(open: boolean): void;
+  importOpen: boolean;
+  setImportOpen(open: boolean): void;
+  /** The side panel for ordering the presentation's slides. */
+  slidesPanelOpen: boolean;
+  setSlidesPanelOpen(open: boolean): void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen(open: boolean): void;
+  /** Presentation mode: the slides and the one on show. Null when not presenting. */
+  presentation: { slides: Slide[]; index: number } | null;
+  setPresentation(p: UiStore["presentation"]): void;
   setShortcutsOpen(open: boolean): void;
   setTool(tool: Tool, shapeKind?: ShapeKind): void;
   setSelection(ids: Iterable<Id>): void;
@@ -114,6 +128,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   shapeKind: "rectangle",
   selection: new Set<Id>(),
   topic: null,
+  linkFrom: null,
   topicDrop: null,
   editing: null,
   enteredGroup: null,
@@ -145,13 +160,23 @@ export const useUiStore = create<UiStore>()((set) => ({
   setPicker: (picker) => set({ picker }),
   setTopic: (topic) => set(topic ? { topic, selection: new Set([topic.mapId]) } : { topic: null }),
   setTopicDrop: (topicDrop) => set({ topicDrop }),
+  setLinkFrom: (linkFrom) => set({ linkFrom }),
   exportOpen: false,
   setExportOpen: (open) => set({ exportOpen: open }),
+  importOpen: false,
+  setImportOpen: (open) => set({ importOpen: open }),
+  slidesPanelOpen: false,
+  setSlidesPanelOpen: (open) => set({ slidesPanelOpen: open }),
+  commandPaletteOpen: false,
+  setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+  presentation: null,
+  setPresentation: (presentation) => set({ presentation }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
   setTool: (tool, shapeKind) =>
     set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind, connectorFrom: null })),
   setSelection: (ids) => {
-    const selection = new Set(ids);
+    const { items } = useBoardStore.getState().doc;
+    const selection = soleConnector(new Set(ids), useUiStore.getState().selection, items);
     set((s) => {
       const topic = s.topic && selection.has(s.topic.mapId) ? s.topic : null;
       return selection.size === 0
@@ -162,6 +187,25 @@ export const useUiStore = create<UiStore>()((set) => ({
   setEditing: (id) => set({ editing: id, editSeed: null }),
   startEditing: (id, seed) => set({ editing: id, editSeed: seed ?? null }),
 }));
+
+/**
+ * A connector is only ever selected on its own (it has its own toolbar and handles, and moving or grouping it with
+ * shapes means nothing). When a selection mixes them, the connector that was just added wins; otherwise the
+ * connectors that were already selected are dropped in favour of the items that were just added.
+ */
+export function soleConnector(next: Set<Id>, prev: ReadonlySet<Id>, items: Record<Id, Item>): Set<Id> {
+  const isConnector = (id: Id) => items[id]?.type === "connector";
+  const connectors = [...next].filter(isConnector);
+  if (connectors.length === 0 || (connectors.length === 1 && next.size === 1)) return next;
+  const others = [...next].filter((id) => !isConnector(id));
+  const newItems = others.filter((id) => !prev.has(id));
+  const newConnectors = connectors.filter((id) => !prev.has(id));
+  // Only a connector was just picked (a click, Shift+click): it replaces what was selected.
+  if (newItems.length === 0 && newConnectors.length > 0) return new Set([newConnectors[newConnectors.length - 1]!]);
+  // Items were picked (a click, a marquee, a paste): connectors do not come along.
+  if (others.length > 0) return new Set(others);
+  return new Set([newConnectors[newConnectors.length - 1] ?? connectors[0]!]);
+}
 
 /** Prunes selection, editing and hover when their items disappear from the document. */
 export function pruneUiState(): void {
