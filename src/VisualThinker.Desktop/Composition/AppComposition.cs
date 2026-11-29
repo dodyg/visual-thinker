@@ -36,6 +36,8 @@ public sealed class AppServices
 
     public required PngRenderer Renderer { get; init; }
 
+    public required AgentBroker Agent { get; init; }
+
     public ImageImporter Images { get; init; } = new();
 
     /// <summary>A board file passed on the command line (double-click in Explorer); handed to the first window once.</summary>
@@ -58,7 +60,9 @@ public static class AppComposition
         paths.EnsureCreated();
         var log = new FileLog(paths.Logs);
         var recovery = new RecoveryStore(paths, log);
+        var settings = new SettingsStore(paths.SettingsFile, log);
         var shell = new NeoDesktopShell();
+        var renderer = new PngRenderer(new FontRegistry(Path.Combine(AppContext.BaseDirectory, "Fonts")));
         var windowState = new BoardWindowState();
         recovery.CleanStaleSessions(TimeSpan.FromDays(7), DateTimeOffset.UtcNow);
         var startup = args.FirstOrDefault(a => a.EndsWith(VisualThinker.Core.ProductInfo.FileExtension, StringComparison.OrdinalIgnoreCase) && File.Exists(a));
@@ -67,14 +71,15 @@ public static class AppComposition
             Paths = paths,
             Log = log,
             Boards = new BoardFileStore(paths, log),
-            Settings = new SettingsStore(paths.SettingsFile, log),
+            Settings = settings,
             Recent = new RecentFiles(paths.RecentFile, log: log),
             Shell = shell,
             Recovery = recovery,
             WindowState = windowState,
             Close = new CloseCoordinator(windowState, recovery, shell, log),
             Launch = new LaunchRouter(log),
-            Renderer = new PngRenderer(new FontRegistry(Path.Combine(AppContext.BaseDirectory, "Fonts"))),
+            Renderer = renderer,
+            Agent = new AgentBroker(renderer, log) { Enabled = settings.LoadAsync().GetAwaiter().GetResult().AgentAccess },
             Startup = new StartupFile(startup is null ? null : Path.GetFullPath(startup)),
         };
     }

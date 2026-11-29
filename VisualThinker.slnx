@@ -2,9 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/VisualThinker.Core/VisualThinker.Core.csproj" />
     <Project Path="src/VisualThinker.Desktop/VisualThinker.Desktop.csproj" />
+    <Project Path="src/VisualThinker.Mcp/VisualThinker.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VisualThinker.Core.Tests/VisualThinker.Core.Tests.csproj" />
     <Project Path="tests/VisualThinker.Desktop.Tests/VisualThinker.Desktop.Tests.csproj" />
+    <Project Path="tests/VisualThinker.Mcp.Tests/VisualThinker.Mcp.Tests.csproj" />
   </Folder>
 </Solution>

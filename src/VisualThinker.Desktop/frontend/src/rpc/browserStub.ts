@@ -18,6 +18,7 @@ export const stubState = {
     lastExportOptionsJson: null as string | null,
     gridByDefault: true,
     minimapByDefault: false,
+    agentAccess: true,
   },
   boardId: "stub-board-0001",
   currentPath: null as string | null,
@@ -181,6 +182,8 @@ export const stubCommands: Record<string, Handler> = {
     stubState.logs.push(req);
     return {};
   }) as Handler,
+  "agent.ready": (() => ({})) as Handler,
+  "agent.respond": (() => ({})) as Handler,
   "app.exit": (() => ({})) as Handler,
   "app.openLink": ((req: { url: string }) => {
     if (!/^https?:\/\//i.test(req.url)) return { status: "error" };

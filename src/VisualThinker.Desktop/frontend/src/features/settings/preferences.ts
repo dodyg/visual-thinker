@@ -17,7 +17,7 @@ export function resolveTheme(setting: string): Theme {
 }
 
 /** Applies theme and language to the page (class, colours, lang, dir) and the UI store. */
-export function applyPreferences(settings: Pick<SettingsDto, "theme" | "language">): void {
+export function applyPreferences(settings: Pick<SettingsDto, "theme" | "language"> & Partial<Pick<SettingsDto, "agentAccess">>): void {
   const named = findTheme(settings.theme);
   const themeSetting = named ? named.id : "system";
   const def = named ?? findTheme(systemTheme())!;
@@ -28,7 +28,7 @@ export function applyPreferences(settings: Pick<SettingsDto, "theme" | "language
   root.lang = language;
   root.dir = isRtl(language) ? "rtl" : "ltr";
   applyThemeColors(def);
-  useUiStore.setState({ theme, themeSetting, language });
+  useUiStore.setState({ theme, themeSetting, language, ...(settings.agentAccess === undefined ? {} : { agentAccess: settings.agentAccess }) });
   useUiStore.setState((s) => ({ themeRevision: s.themeRevision + 1 }));
 }
 

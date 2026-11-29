@@ -49,6 +49,7 @@ export function MainMenu() {
   const minimap = useBoardStore((s) => s.doc.canvas.minimap);
   const theme = useUiStore((s) => s.themeSetting);
   const language = useUiStore((s) => s.language);
+  const agentAccess = useUiStore((s) => s.agentAccess);
   const [recent, setRecent] = useState<RecentItem[]>([]);
 
   const loadRecent = (open: boolean) => {
@@ -127,6 +128,14 @@ export function MainMenu() {
           </MenubarCheckboxItem>
           <MenubarCheckboxItem checked={minimap} onCheckedChange={(v) => setCanvas("minimap", v)}>
             {t("view.minimap")}
+          </MenubarCheckboxItem>
+          <MenubarSeparator />
+          <MenubarCheckboxItem
+            checked={agentAccess}
+            onCheckedChange={(v) => void updatePreferences(api, { agentAccess: v }).catch(() => undefined)}
+            data-testid="menu-agent-access"
+          >
+            {t("view.agentAccess")}
           </MenubarCheckboxItem>
           <MenubarSeparator />
           <MenubarItem onSelect={() => getCanvasCommands()?.zoomToFit()}>

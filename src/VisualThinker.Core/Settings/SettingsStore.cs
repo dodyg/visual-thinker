@@ -21,6 +21,9 @@ public sealed record AppSettings
     public bool GridByDefault { get; init; } = true;
 
     public bool MinimapByDefault { get; init; }
+
+    /// <summary>Whether agents (MCP) may drive the board. On by default; the View menu turns it off.</summary>
+    public bool AgentAccess { get; init; } = true;
 }
 
 /// <summary>Reads and writes <c>settings.json</c>. A corrupt file never blocks start-up: defaults are used instead.</summary>

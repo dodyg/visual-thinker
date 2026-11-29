@@ -83,7 +83,8 @@ public sealed record AppSettingsDto(
     IReadOnlyList<string> RecentColors,
     string? LastExportOptionsJson,
     bool GridByDefault,
-    bool MinimapByDefault);
+    bool MinimapByDefault,
+    bool AgentAccess = true);
 
 public sealed record SetSettingsRequest(AppSettingsDto Settings);
 

@@ -7,13 +7,16 @@ import { MainMenu } from "@/components/MainMenu";
 import { Toolbar } from "@/components/Toolbar";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useAgentBridge } from "@/features/agent/useAgentBridge";
 import { useAutosave } from "@/features/files/useAutosave";
 import { useShortcuts } from "@/features/shortcuts/useShortcuts";
 import { useApi } from "@/rpc/api";
 
 export function App() {
   useShortcuts();
-  useAutosave(useApi());
+  const api = useApi();
+  useAutosave(api);
+  useAgentBridge(api);
   return (
     <TooltipProvider>
       <div className="flex h-screen flex-col">

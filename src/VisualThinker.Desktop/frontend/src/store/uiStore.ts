@@ -71,6 +71,8 @@ export interface UiStore {
   theme: Theme;
   /** The stored preference: light, dark or system (follows the OS). `theme` is what it resolves to. */
   themeSetting: string;
+  /** Whether agents (MCP) may drive the board (a host setting; the host enforces it). */
+  agentAccess: boolean;
   /** Bumps on every theme change, so components that read the canvas neutrals redraw even when light/dark did not change. */
   themeRevision: number;
   language: string;
@@ -123,6 +125,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   gapMarkers: [],
   theme: "light",
   themeSetting: "system",
+  agentAccess: true,
   themeRevision: 0,
   language: "en",
   boardId: null,
