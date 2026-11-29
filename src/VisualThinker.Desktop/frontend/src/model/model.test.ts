@@ -349,3 +349,19 @@ test("serialize is canonical: key order never changes the bytes, and a round tri
   const again = serialize(deserialize(first).state, app);
   expect(again).toBe(first);
 });
+
+describe("shape fill pattern", () => {
+  test("a known pattern survives validation; an unknown one is dropped", () => {
+    const base = defaultShapeStyle();
+    const doc = (pattern: unknown) => ({
+      items: [{ id: "a", type: "shape", kind: "rectangle", x: 0, y: 0, w: 10, h: 10, label: [], autoGrow: false, style: { ...base, pattern } }],
+    });
+    const styleOf = (pattern: unknown) => {
+      const it = validateDoc(doc(pattern)).doc.items[0];
+      return it?.type === "shape" ? it.style : undefined;
+    };
+    expect(styleOf("waves")?.pattern).toBe("waves");
+    expect(styleOf("polka")).toBeDefined();
+    expect(styleOf("polka")).not.toHaveProperty("pattern");
+  });
+});

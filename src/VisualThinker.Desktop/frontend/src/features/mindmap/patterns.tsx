@@ -6,6 +6,19 @@ export const TOPIC_PATTERNS: readonly TopicPattern[] = ["dots", "stripes", "cros
 /** How strongly the pattern shows over the fill. Kept low: it is a texture, not a decoration. */
 export const PATTERN_OPACITY = 0.3;
 
+/** A small preview of a pattern for pickers. */
+export function PatternSwatch({ kind }: { kind: TopicPattern }) {
+  const id = `swatch-${kind}`;
+  return (
+    <svg width={18} height={14} viewBox="0 0 18 14" aria-hidden>
+      <defs>
+        <PatternDef id={id} kind={kind} color="currentColor" />
+      </defs>
+      <rect x={1} y={1} width={16} height={12} rx={3} fill={`url(#${id})`} stroke="currentColor" strokeWidth={1} />
+    </svg>
+  );
+}
+
 /** The `<pattern>` element for a kind, drawn in `color`. Reference it with fill="url(#id)". */
 export function PatternDef({ id, kind, color }: { id: string; kind: TopicPattern; color: string }) {
   const line = { stroke: color, strokeWidth: 1, fill: "none" } as const;

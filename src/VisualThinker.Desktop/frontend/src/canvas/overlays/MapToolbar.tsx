@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { PatternDef, TOPIC_PATTERNS } from "@/features/mindmap/patterns";
+import { PatternSwatch, TOPIC_PATTERNS } from "@/features/mindmap/patterns";
 import { shapePath, TOPIC_SHAPES } from "@/features/mindmap/shapes";
 import { NodeToolbar, Position } from "@xyflow/react";
 import { useGestureSettled } from "./useGestureSettled";
@@ -11,22 +11,10 @@ import { HUE_TABLE } from "@/features/color/palette";
 import { topicShape, topicText } from "@/features/mindmap/layout";
 import { BRANCH_HUES } from "@/features/mindmap/model";
 import { useT, type StringKey } from "@/features/i18n/i18n";
-import type { MindMapItem, TopicPattern, TopicShape } from "@/model/types";
+import type { MindMapItem, TopicShape } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { setAllCollapsed, setMapLayout, setTopicColor, setTopicIcon, setTopicPattern, setTopicShape, setTopicText } from "@/store/actions/mindmap";
 import { topicKey, useUiStore } from "@/store/uiStore";
-
-function PatternSwatch({ kind }: { kind: TopicPattern }) {
-  const id = `swatch-${kind}`;
-  return (
-    <svg width={18} height={14} viewBox="0 0 18 14" aria-hidden>
-      <defs>
-        <PatternDef id={id} kind={kind} color="currentColor" />
-      </defs>
-      <rect x={1} y={1} width={16} height={12} rx={3} fill={`url(#${id})`} stroke="currentColor" strokeWidth={1} />
-    </svg>
-  );
-}
 
 function ShapeGlyph({ kind }: { kind: TopicShape }) {
   const round = kind === "circle";

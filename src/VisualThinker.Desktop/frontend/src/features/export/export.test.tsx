@@ -283,3 +283,13 @@ test("Export saves the chosen options in the board and closes the dialog", async
   expect(useBoardStore.getState().doc.exportOptions).toMatchObject({ scale: 3, padding: 16 });
   expect(calls).toHaveLength(1);
 });
+
+test("a patterned shape exports its <pattern> over the fill; plain and unfilled shapes do not", () => {
+  const plain = shape("a", 0, 0);
+  const patterned = shape("b", 200, 0, { style: { ...plain.style, pattern: "stripes" } });
+  const unfilled = shape("c", 400, 0, { kind: "text", style: { ...plain.style, fill: "none", pattern: "dots" } });
+  const svgOf = (...items: ShapeItem[]) => toSvg({ doc: docWith(...items), options: opts(), selection: new Set(), measurer })!.svg;
+  expect(svgOf(plain)).not.toContain("<pattern");
+  expect(svgOf(patterned)).toContain("<pattern");
+  expect(svgOf(unfilled)).not.toContain("<pattern");
+});

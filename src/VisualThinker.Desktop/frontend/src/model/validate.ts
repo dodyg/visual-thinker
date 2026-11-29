@@ -149,6 +149,7 @@ function textStyle(v: unknown): TextStyle {
 function shapeStyle(v: unknown): ShapeStyle {
   const r = isRec(v) ? v : {};
   const d = defaultShapeStyle();
+  const pattern = TOPIC_PATTERNS.includes(r.pattern as TopicPattern) ? (r.pattern as TopicPattern) : undefined;
   return {
     fill: colorRef(r.fill, d.fill),
     stroke: colorRef(r.stroke, d.stroke),
@@ -157,6 +158,7 @@ function shapeStyle(v: unknown): ShapeStyle {
     cornerRadius: pick(r.cornerRadius, [0, 4, 8, 16, 24, 32, 999] as const, d.cornerRadius),
     shadow: pick(r.shadow, ["none", "soft"] as const, d.shadow),
     opacity: clamp(r.opacity, 0.1, 1, 1),
+    ...(pattern ? { pattern } : {}),
     text: textStyle(r.text),
   };
 }

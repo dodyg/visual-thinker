@@ -66,6 +66,8 @@ export interface ShapeStyle {
   cornerRadius: 0 | 4 | 8 | 16 | 24 | 32 | 999;
   shadow: "none" | "soft";
   opacity: number; // 0.1..1
+  /** A subtle texture over the fill; unset is plain. */
+  pattern?: TopicPattern;
   text: TextStyle;
 }
 
