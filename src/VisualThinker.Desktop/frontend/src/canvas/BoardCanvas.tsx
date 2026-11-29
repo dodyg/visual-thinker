@@ -3,6 +3,7 @@ import {
   Background,
   BackgroundVariant,
   ConnectionMode,
+  Controls,
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
@@ -282,6 +283,14 @@ function Canvas() {
         <FloatingToolbar />
         <MapToolbar />
         <StickyToolbar />
+        {doc.canvas.zoomControls && (
+          <Controls
+            position="bottom-right"
+            orientation="horizontal"
+            showInteractive={false}
+            style={{ marginRight: doc.canvas.minimap ? 225 : 15 }}
+          />
+        )}
         {doc.canvas.minimap && <MiniMap position="bottom-right" pannable zoomable />}
       </ReactFlow>
     </ItemContextMenu>

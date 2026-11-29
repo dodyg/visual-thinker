@@ -12,7 +12,7 @@ function sampleDoc(): BoardDoc {
   return {
     schemaVersion: 1,
     app: APP,
-    canvas: { grid: false, minimap: true, viewport: { x: 10, y: -20, zoom: 1.5 } },
+    canvas: { grid: false, minimap: true, zoomControls: false, viewport: { x: 10, y: -20, zoom: 1.5 } },
     exportOptions: {
       scope: "selection",
       scale: 3,
@@ -158,7 +158,12 @@ describe("validateDoc", () => {
   });
   test("canvas: clamps zoom and viewport, tolerates a bad viewport", () => {
     const a = validateDoc({ canvas: { viewport: { x: 1e12, y: -1e12, zoom: 99 } } }).doc.canvas;
-    expect(a).toEqual({ grid: true, minimap: false, viewport: { x: 1e7, y: -1e7, zoom: 4 } });
+    expect(a).toEqual({
+      grid: true,
+      minimap: false,
+      zoomControls: true,
+      viewport: { x: 1e7, y: -1e7, zoom: 4 },
+    });
     expect(validateDoc({ canvas: { viewport: { zoom: 0 } } }).doc.canvas.viewport.zoom).toBe(0.1);
     expect(validateDoc({ canvas: { viewport: 5 } }).doc.canvas.viewport).toEqual({ x: 0, y: 0, zoom: 1 });
     expect(validateDoc({ canvas: { viewport: { zoom: NaN } } }).doc.canvas.viewport.zoom).toBe(1);

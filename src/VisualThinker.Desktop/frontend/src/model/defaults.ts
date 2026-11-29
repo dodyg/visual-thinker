@@ -40,7 +40,7 @@ export function emptyDocState(): DocState {
     order: [],
     groups: {},
     assets: {},
-    canvas: { grid: true, minimap: false, viewport: { x: 0, y: 0, zoom: 1 } },
+    canvas: { grid: true, minimap: false, zoomControls: true, viewport: { x: 0, y: 0, zoom: 1 } },
   };
 }
 
@@ -48,7 +48,7 @@ export function emptyBoardDoc(appName: string, appVersion: string): BoardDoc {
   return {
     schemaVersion: 1,
     app: { name: appName, version: appVersion },
-    canvas: { grid: true, minimap: false, viewport: { x: 0, y: 0, zoom: 1 } },
+    canvas: { grid: true, minimap: false, zoomControls: true, viewport: { x: 0, y: 0, zoom: 1 } },
     items: [],
     groups: [],
     assets: [],

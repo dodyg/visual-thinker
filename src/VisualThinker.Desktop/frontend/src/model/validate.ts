@@ -288,6 +288,7 @@ export function validateDoc(raw: unknown): ValidationResult {
     doc.canvas = {
       grid: raw.canvas.grid !== false,
       minimap: raw.canvas.minimap === true,
+      zoomControls: raw.canvas.zoomControls !== false,
       viewport: {
         x: clamp(vp.x, -1e7, 1e7, 0),
         y: clamp(vp.y, -1e7, 1e7, 0),

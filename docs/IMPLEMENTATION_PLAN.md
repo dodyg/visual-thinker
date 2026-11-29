@@ -295,7 +295,7 @@ export interface ExportOptions { scope: 'board'|'selection'|'visible'; scale: 1|
 export interface BoardDoc {
   schemaVersion: 1;
   app: { name: string; version: string };
-  canvas: { grid: boolean; minimap: boolean; viewport: { x: number; y: number; zoom: number } };
+  canvas: { grid: boolean; minimap: boolean; zoomControls: boolean; viewport: { x: number; y: number; zoom: number } };
   exportOptions?: ExportOptions;
   exportedTheme?: 'light'|'dark';
   lastStickyColor?: StickyColor;
@@ -598,7 +598,7 @@ Schedule follows spec §13: ~12 weeks, 5 phases, 2 gates. PNG export lands in Ph
      `proOptions={{ hideAttribution: true }}` only if the license allows (MIT does; attribution is optional —
      keep it hidden but credit React Flow in About).
   3. `<Background variant={BackgroundVariant.Dots} gap={16} size={1} color={gridDotColor} />` toggled by
-     `canvas.grid`. `<MiniMap position="bottom-right" />` toggled by `canvas.minimap` (hidden by default).
+     `canvas.grid`. `<MiniMap position="bottom-right" />` toggled by `canvas.minimap` (hidden by default); zoom buttons (`<Controls>`, bottom-right beside the minimap) toggled by `canvas.zoomControls` (shown by default).
   4. `useFlowChanges` translates `NodeChangeset` (read its d.ts) into store actions: position changes →
      `apply` inside a gesture (begin on `onNodeDragStart`, end on `onNodeDragStop`), dimension changes from
      `NodeResizer` → same, selection changes → `uiStore.selection`. Remove changes are ignored (Delete is ours).

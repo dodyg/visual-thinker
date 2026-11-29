@@ -161,7 +161,7 @@ export interface ExportOptions {
 export interface BoardDoc {
   schemaVersion: 1;
   app: { name: string; version: string };
-  canvas: { grid: boolean; minimap: boolean; viewport: { x: number; y: number; zoom: number } };
+  canvas: { grid: boolean; minimap: boolean; zoomControls: boolean; viewport: { x: number; y: number; zoom: number } };
   exportOptions?: ExportOptions;
   exportedTheme?: "light" | "dark";
   lastStickyColor?: StickyColor;

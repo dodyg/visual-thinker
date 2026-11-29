@@ -94,6 +94,7 @@
   "view.grid": "Grid",
   "view.minimap": "Minimap",
   "view.agentAccess": "Allow agents to draw (MCP)",
+  "view.zoomControls": "Zoom controls",
   "view.zoomFit": "Zoom to fit",
   "view.zoomSelection": "Zoom to selection",
   "view.theme": "Theme",
