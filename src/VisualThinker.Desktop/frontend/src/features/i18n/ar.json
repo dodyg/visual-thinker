@@ -156,6 +156,8 @@
   "cmd.toggleZoomControls": "إظهار أدوات التكبير أو إخفاؤها",
   "cmd.theme": "السمة: {name}",
   "cmd.language": "اللغة: {name}",
+  "present.selection": "عرض التحديد فقط",
+  "present.noSelection": "حدّد شيئًا على اللوحة لعرضه.",
   "present.start": "بدء العرض التقديمي",
   "present.exit": "إنهاء العرض التقديمي",
   "present.next": "الشريحة التالية",

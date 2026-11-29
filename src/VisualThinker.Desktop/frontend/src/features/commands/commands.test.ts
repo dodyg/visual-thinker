@@ -46,6 +46,13 @@ describe("the command list", () => {
     expect(exportMap.enabled?.()).toBe(false); // no mind map on the board
   });
 
+  test("presenting the selection is disabled until something is selected", () => {
+    const present = () => commands().find((c) => c.id === "present.selection")!;
+    expect(present().enabled?.()).toBe(false);
+    useUiStore.getState().setSelection(["x"]);
+    expect(present().enabled?.()).toBe(true);
+  });
+
   test("a shortcut-backed command runs the shortcut; the palette toggles itself", () => {
     expect(runShortcut("nope")).toBe(false);
     runShortcut("general.palette");

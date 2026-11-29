@@ -82,6 +82,14 @@ export function buildCommands(api: Api, t: T, displayName: string): Command[] {
     { id: "file.exportMm", title: t("cmd.exportMm"), group: group.file, keywords: "freemind", enabled: hasMap, run: () => void exportMindMap(api, "mm", displayName) },
 
     // Present
+    {
+      id: "present.selection",
+      title: t("present.selection"),
+      group: group.present,
+      keywords: "slideshow slides only selected",
+      enabled: hasSelection,
+      run: () => void startPresentation(true),
+    },
     { id: "present.start", title: t("present.start"), group: group.present, keywords: "slideshow slides fullscreen", keys: shortcutHint("view.present"), run: () => void startPresentation() },
 
     // Editing

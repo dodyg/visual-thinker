@@ -143,6 +143,21 @@ describe("presenting", () => {
     expect(useUiStore.getState().presentation).toBeNull();
   });
 
+  test("presenting the selection shows only the selected items, and needs a selection", () => {
+    useBoardStore.getState().load(docWith(shape("a", 0, 0, "A"), shape("b", 400, 0, "B"), shape("c", 800, 0, "C")));
+    expect(startPresentation(true)).toBe(false);
+    expect(useUiStore.getState().presentation).toBeNull();
+
+    useUiStore.getState().setSelection(["a", "c"]);
+    expect(startPresentation(true)).toBe(true);
+    expect(useUiStore.getState().presentation!.slides.map((s) => s.title)).toEqual(["Overview", "A", "C"]);
+    stopPresentation();
+
+    useUiStore.getState().setSelection(["b"]);
+    startPresentation(true);
+    expect(useUiStore.getState().presentation!.slides.map((s) => s.title)).toEqual(["B"]);
+  });
+
   test("keys step, jump and exit; everything else is ignored", () => {
     useBoardStore.getState().load(docWith(shape("a", 0, 0, "A"), shape("b", 400, 0, "B")));
     startPresentation();

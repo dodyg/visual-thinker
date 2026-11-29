@@ -156,6 +156,8 @@
   "cmd.toggleZoomControls": "Show or hide the zoom controls",
   "cmd.theme": "Theme: {name}",
   "cmd.language": "Language: {name}",
+  "present.selection": "Present selection",
+  "present.noSelection": "Select something on the board to present it.",
   "present.start": "Start presentation",
   "present.exit": "Exit presentation",
   "present.next": "Next slide",

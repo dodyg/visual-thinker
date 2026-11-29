@@ -2,6 +2,7 @@
 import { toast } from "sonner";
 import { getMeasurer } from "@/canvas/measurer";
 import { translate } from "@/features/i18n/i18n";
+import type { DocState } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
 import { buildSlides } from "./slides";
@@ -20,9 +21,31 @@ function setFullscreen(on: boolean): void {
 
 export const isPresenting = (): boolean => useUiStore.getState().presentation !== null;
 
-/** Starts presenting the board from its first slide. Returns false (with a message) when there is nothing to show. */
-export function startPresentation(): boolean {
-  const slides = buildSlides(useBoardStore.getState().doc, getMeasurer(), {
+/** The board reduced to the selected items (and the connectors between two of them). */
+function selectedPart(): Pick<DocState, "items" | "order"> {
+  const { doc } = useBoardStore.getState();
+  const chosen = useUiStore.getState().selection;
+  const keep = (id: string) => {
+    const item = doc.items[id];
+    if (!item) return false;
+    return item.type === "connector"
+      ? chosen.has(id) || (chosen.has(item.source.itemId) && chosen.has(item.target.itemId))
+      : chosen.has(id);
+  };
+  const order = doc.order.filter(keep);
+  return { order, items: Object.fromEntries(order.map((id) => [id, doc.items[id]!])) };
+}
+
+/**
+ * Starts presenting from the first slide: the whole board, or only what is selected. Returns false (with a message)
+ * when there is nothing to show.
+ */
+export function startPresentation(selectionOnly = false): boolean {
+  if (selectionOnly && useUiStore.getState().selection.size === 0) {
+    toast.info(t("present.noSelection"));
+    return false;
+  }
+  const slides = buildSlides(selectionOnly ? selectedPart() : useBoardStore.getState().doc, getMeasurer(), {
     overview: t("present.overview"),
     map: t("present.map"),
     image: t("present.image"),
