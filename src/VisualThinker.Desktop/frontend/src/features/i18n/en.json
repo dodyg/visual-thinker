@@ -234,5 +234,7 @@
   "view.theme.mocha": "Mocha",
   "view.themeLightGroup": "Light themes",
   "view.themeDarkGroup": "Dark themes",
-  "file.exit": "Exit"
+  "file.exit": "Exit",
+  "connector.hintStart": "Click a shape to start the connector · Esc to cancel",
+  "connector.hintEnd": "Now click the shape to connect to · Esc to cancel"
 }

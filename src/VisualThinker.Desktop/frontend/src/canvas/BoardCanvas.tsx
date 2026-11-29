@@ -37,6 +37,7 @@ import { addSticky } from "@/store/actions/sticky";
 import { addMindMap, editTopic } from "@/store/actions/mindmap";
 import { SharedDefs } from "@/visuals/defs";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
+import { ConnectorGuide } from "./overlays/ConnectorGuide";
 import { FloatingToolbar } from "./overlays/FloatingToolbar";
 import { MapToolbar } from "./overlays/MapToolbar";
 import { ShapeNode } from "./nodes/ShapeNode";
@@ -82,7 +83,12 @@ function Canvas() {
   const { onNodesChange, onDragStart, onDragStop } = useFlowChanges();
   useClipboardEvents();
 
-  const nodes = useMemo(() => toFlowNodes(doc, selection, topic), [doc, selection, topic]);
+  const connecting = useUiStore((s) => s.tool === "connector");
+  const connectorFrom = useUiStore((s) => s.connectorFrom);
+  const nodes = useMemo(() => {
+    const flow = toFlowNodes(doc, selection, topic);
+    return connectorFrom ? flow.map((n) => (n.id === connectorFrom ? { ...n, className: "connector-source" } : n)) : flow;
+  }, [doc, selection, topic, connectorFrom]);
   const edges = useMemo(() => toFlowEdges(doc, selection, topic), [doc, selection, topic]);
 
   // Image files dropped on the canvas are sent to the host to be re-encoded, then placed at the drop point (several
@@ -223,6 +229,7 @@ function Canvas() {
 
   return (
     <ReactFlow
+      className={connecting ? "connector-mode" : undefined}
       nodes={nodes}
       edges={edges}
       edgeTypes={edgeTypes}
@@ -263,6 +270,7 @@ function Canvas() {
     >
       {doc.canvas.grid && <Background variant={BackgroundVariant.Dots} gap={16} size={1} color={NEUTRALS[theme].gridDot} />}
       <AlignmentGuides />
+      <ConnectorGuide />
       <FloatingToolbar />
       <MapToolbar />
       <StickyToolbar />

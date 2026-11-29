@@ -234,5 +234,7 @@
   "view.theme.mocha": "موكا",
   "view.themeLightGroup": "سمات فاتحة",
   "view.themeDarkGroup": "سمات داكنة",
-  "file.exit": "خروج"
+  "file.exit": "خروج",
+  "connector.hintStart": "انقر على شكل لبدء الموصل · Esc للإلغاء",
+  "connector.hintEnd": "انقر الآن على الشكل المراد الربط به · Esc للإلغاء"
 }
