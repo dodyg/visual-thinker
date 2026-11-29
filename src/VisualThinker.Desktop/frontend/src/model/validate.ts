@@ -27,6 +27,7 @@ import type {
   TextRun,
   TextStyle,
   Topic,
+  TopicText,
 } from "./types";
 
 export interface ValidationResult {
@@ -35,6 +36,8 @@ export interface ValidationResult {
 }
 
 type Rec = Record<string, unknown>;
+
+const SIZES: readonly TextStyle["size"][] = ["S", "M", "L", "XL"];
 
 const HUES: readonly Hue[] = [
   "white",
@@ -210,6 +213,15 @@ function topic(r: Rec, id: string): Topic {
   };
   if (HUES.includes(r.color as Hue)) t.color = r.color as Hue;
   if (r.collapsed === true) t.collapsed = true;
+  if (isRec(r.text)) {
+    const x: TopicText = {};
+    if (typeof r.text.bold === "boolean") x.bold = r.text.bold;
+    if (r.text.italic === true) x.italic = true;
+    if (r.text.strike === true) x.strike = true;
+    if (SIZES.includes(r.text.size as TextStyle["size"])) x.size = r.text.size as TextStyle["size"];
+    if (r.text.font === "inter" || r.text.font === "hand") x.font = r.text.font;
+    if (Object.keys(x).length > 0) t.text = x;
+  }
   return t;
 }
 

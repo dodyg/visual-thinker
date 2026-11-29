@@ -127,6 +127,15 @@ export interface Topic {
   label: Label;
   color?: Hue;
   collapsed?: true;
+  /** Text style overrides; anything unset follows the topic level's default. */
+  text?: TopicText;
+}
+export interface TopicText {
+  bold?: boolean;
+  italic?: true;
+  strike?: true;
+  size?: TextStyle["size"];
+  font?: TextStyle["font"];
 }
 export interface MindMapItem extends ItemBase {
   type: "mindmap";

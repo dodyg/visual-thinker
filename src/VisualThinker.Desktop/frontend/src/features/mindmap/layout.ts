@@ -2,8 +2,8 @@
 // Deterministic: the same map and measurer always give the same rectangles.
 import { hierarchy, tree, type HierarchyNode } from "d3-hierarchy";
 import type { Rect } from "@/geometry/bounds";
-import { layoutText, type Measurer } from "@/geometry/text";
-import type { Id, MindMapItem, TextStyle } from "@/model/types";
+import { layoutText, SIZE_PX, type LayoutOptions, type Measurer } from "@/geometry/text";
+import type { Id, Label, MindMapItem, TextStyle } from "@/model/types";
 import { children } from "./model";
 
 /** Widest a topic's text may get before it wraps. */
@@ -33,12 +33,27 @@ export function topicLevel(map: MindMapItem, id: Id): TopicLevel {
   return t.parentId === map.rootId ? "branch" : "leaf";
 }
 
-/** Size of a topic's box: its wrapped text plus the level's padding. */
-export function topicSize(map: MindMapItem, id: Id, m: Measurer): { w: number; h: number } {
+/** How a topic's text is drawn: the level's defaults with the topic's own overrides applied. */
+export function topicText(
+  map: MindMapItem,
+  id: Id,
+): { label: Label; style: TextStyle; options: Required<LayoutOptions>; sizePx: number } {
   const t = map.topics[id]!;
   const k = TOPIC_METRICS[topicLevel(map, id)];
-  const text = layoutText(t.label, TEXT_STYLE, MAX_TEXT_WIDTH, m, { sizePx: k.sizePx, bold: k.bold });
-  const lineH = k.sizePx * 1.3;
+  const o = t.text;
+  const sizePx = o?.size ? SIZE_PX[o.size] : k.sizePx;
+  const style: TextStyle = { ...TEXT_STYLE, font: o?.font ?? "inter" };
+  if (o?.italic) style.italic = true;
+  const label = o?.strike ? t.label.map((r) => ({ ...r, s: true as const })) : t.label;
+  return { label, style, options: { sizePx, bold: o?.bold ?? k.bold }, sizePx };
+}
+
+/** Size of a topic's box: its wrapped text plus the level's padding. */
+export function topicSize(map: MindMapItem, id: Id, m: Measurer): { w: number; h: number } {
+  const k = TOPIC_METRICS[topicLevel(map, id)];
+  const s = topicText(map, id);
+  const text = layoutText(s.label, s.style, MAX_TEXT_WIDTH, m, s.options);
+  const lineH = s.sizePx * 1.3;
   return {
     w: Math.max(k.minW, Math.ceil(text.width) + 2 * k.padX),
     h: Math.ceil(Math.max(text.height, lineH)) + 2 * k.padY,

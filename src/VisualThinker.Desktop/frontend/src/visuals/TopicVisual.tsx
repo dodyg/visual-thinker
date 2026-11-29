@@ -1,14 +1,13 @@
 import { NEUTRALS, type Theme } from "@/features/color/palette";
 import { resolveColor, resolveTextColor } from "@/features/color/resolve";
 import { branchEdges, taperedPath } from "@/features/mindmap/geometry";
-import { TOPIC_METRICS, topicLevel } from "@/features/mindmap/layout";
+import { TOPIC_METRICS, topicLevel, topicText } from "@/features/mindmap/layout";
 import { branchHue } from "@/features/mindmap/model";
 import type { Rect } from "@/geometry/bounds";
 import { layoutText, type Measurer } from "@/geometry/text";
-import type { ColorRef, Id, MindMapItem, TextStyle } from "@/model/types";
+import type { ColorRef, Id, MindMapItem } from "@/model/types";
 import { TextBlock } from "./TextBlock";
 
-const TEXT_STYLE: TextStyle = { size: "M", align: "center", font: "inter" };
 
 export interface TopicVisualProps {
   map: MindMapItem;
@@ -48,10 +47,8 @@ export function TopicVisual({
   const hue = branchHue(map, topicId);
   const soft = `${hue}.soft` as ColorRef;
   const base = resolveColor(`${hue}.base` as ColorRef, theme, "stroke")!;
-  const layout = layoutText(topic.label, TEXT_STYLE, Math.max(1, w - 2 * k.padX), measurer, {
-    sizePx: k.sizePx,
-    bold: k.bold,
-  });
+  const s = topicText(map, topicId);
+  const layout = layoutText(s.label, s.style, Math.max(1, w - 2 * k.padX), measurer, s.options);
   const rootFill = resolveColor((topic.color ? `${topic.color}.base` : "slate.strong") as ColorRef, theme, "stroke")!;
   const textColor = level === "root" ? NEUTRALS[theme].canvas : resolveTextColor(soft, undefined, theme);
   const top = Math.max(0, (h - layout.height) / 2);

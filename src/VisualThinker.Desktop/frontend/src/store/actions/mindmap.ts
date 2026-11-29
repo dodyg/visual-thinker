@@ -1,6 +1,6 @@
 import { translate } from "@/features/i18n/i18n";
 import { newId } from "@/model/ids";
-import type { Hue, Id, Label, MindMapItem } from "@/model/types";
+import type { Hue, Id, Label, MindMapItem, TopicText } from "@/model/types";
 import { getMeasurer } from "@/canvas/measurer";
 import { mapLayout } from "@/features/mindmap/geometry";
 import { navigateTopic, selectionAfterRemoval, type ArrowKey } from "@/features/mindmap/keyboard";
@@ -65,6 +65,20 @@ export function setTopicLabel(mapId: Id, topicId: Id, label: Label): void {
   updateMap(mapId, "Edit text", (m) => {
     const t = m.topics[topicId];
     return t ? { ...m, topics: { ...m.topics, [topicId]: { ...t, label } } } : null;
+  });
+}
+
+/** Merges style overrides into a topic's text style; a key set to undefined goes back to the level's default. */
+export function setTopicText(mapId: Id, topicId: Id, patch: { [K in keyof TopicText]: TopicText[K] | undefined }): void {
+  updateMap(mapId, "Text style", (m) => {
+    const t = m.topics[topicId];
+    if (!t) return null;
+    const text: Record<string, unknown> = { ...t.text, ...patch };
+    for (const k of Object.keys(text)) if (text[k] === undefined) delete text[k];
+    const next = { ...t };
+    if (Object.keys(text).length > 0) next.text = text as TopicText;
+    else delete next.text;
+    return { ...m, topics: { ...m.topics, [topicId]: next } };
   });
 }
 

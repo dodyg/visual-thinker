@@ -3,11 +3,12 @@ import { useGestureSettled } from "./useGestureSettled";
 import { Choice } from "@/components/Choice";
 import { Button } from "@/components/ui/button";
 import { HUE_TABLE } from "@/features/color/palette";
+import { topicText } from "@/features/mindmap/layout";
 import { BRANCH_HUES } from "@/features/mindmap/model";
 import { useT } from "@/features/i18n/i18n";
 import type { MindMapItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
-import { setAllCollapsed, setMapLayout, setTopicColor } from "@/store/actions/mindmap";
+import { setAllCollapsed, setMapLayout, setTopicColor, setTopicText } from "@/store/actions/mindmap";
 import { topicKey, useUiStore } from "@/store/uiStore";
 
 /** Formatting bar above a selected mind map: layout, colour of the selected topic (branch colour, or the root's fill), collapse / expand all. */
@@ -22,6 +23,22 @@ export function MapToolbar() {
   });
   if (!topic || !map || editing || !settled) return null;
   const current = map.topics[topic.topicId]?.color;
+  const own = map.topics[topic.topicId]?.text;
+  const shown = topicText(map, topic.topicId);
+  const level = map.topics[topic.topicId]?.parentId === null ? "root" : "other";
+  const toggle = (on: boolean, label: string, testId: string, content: React.ReactNode, onClick: () => void) => (
+    <Button
+      size="sm"
+      variant={on ? "secondary" : "outline"}
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+      data-testid={testId}
+      onClick={onClick}
+    >
+      {content}
+    </Button>
+  );
 
   return (
     <NodeToolbar nodeId={topicKey(map.id, map.rootId)} isVisible position={Position.Top} offset={20}>
@@ -41,6 +58,27 @@ export function MapToolbar() {
             { value: "right", content: "→", label: t("map.layoutRight") },
             { value: "down", content: "↓", label: t("map.layoutDown") },
           ]}
+        />
+        <div className="flex gap-1" role="group" aria-label={t("map.textStyle")}>
+          {toggle(shown.options.bold, t("map.bold"), "topic-bold", <b>B</b>, () =>
+            setTopicText(map.id, topic.topicId, { bold: shown.options.bold ? false : true }),
+          )}
+          {toggle(own?.italic === true, t("map.italic"), "topic-italic", <i>I</i>, () =>
+            setTopicText(map.id, topic.topicId, { italic: own?.italic ? undefined : true }),
+          )}
+          {toggle(own?.strike === true, t("map.strike"), "topic-strike", <s>S</s>, () =>
+            setTopicText(map.id, topic.topicId, { strike: own?.strike ? undefined : true }),
+          )}
+          {toggle(shown.style.font === "hand", t("map.handwriting"), "topic-hand", "Aa", () =>
+            setTopicText(map.id, topic.topicId, { font: shown.style.font === "hand" ? undefined : "hand" }),
+          )}
+        </div>
+        <Choice
+          value={own?.size ?? (level === "root" ? "L" : "M")}
+          label={t("map.textSize")}
+          testId="topic-size"
+          onChange={(v) => setTopicText(map.id, topic.topicId, { size: v })}
+          options={(["S", "M", "L", "XL"] as const).map((s) => ({ value: s, content: s, label: s }))}
         />
         {(
           <div className="flex gap-1" role="group" aria-label={t("map.branchColor")}>

@@ -2,14 +2,13 @@ import { useT } from "@/features/i18n/i18n";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { NEUTRALS } from "@/features/color/palette";
 import { resolveTextColor } from "@/features/color/resolve";
-import { TOPIC_METRICS, topicLevel } from "@/features/mindmap/layout";
+import { TOPIC_METRICS, topicLevel, topicText } from "@/features/mindmap/layout";
 import { branchHue } from "@/features/mindmap/model";
 import { FONT_STACK, LINE_HEIGHT } from "@/geometry/text";
 import type { ColorRef, Id, MindMapItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { addTopicAndEdit, setTopicLabel } from "@/store/actions/mindmap";
 import { useUiStore } from "@/store/uiStore";
-import { readEditorText } from "./TextEditor";
 
 /**
  * contentEditable overlay for a topic text, like TextEditor for shapes: one editing session is one gesture (one undo
@@ -23,6 +22,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const level = topicLevel(map, topicId);
   const k = TOPIC_METRICS[level];
+  const text = topicText(map, topicId);
   const color =
     level === "root"
       ? NEUTRALS[theme].canvas
@@ -63,13 +63,18 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   const onInput = () => {
     const el = ref.current;
     if (!el) return;
-    const value = readEditorText(el);
+    const value = el.textContent ?? ""; // plaintext-only keeps every line break, even a trailing one
     setTopicLabel(map.id, topicId, value === "" ? [] : [{ t: value }]);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     e.stopPropagation(); // typing must not reach the global shortcuts
-    if (e.key === "Escape") {
+    if (e.key === "Enter" && e.altKey) {
+      // Alt+Enter is a new line inside the topic (the box grows taller).
+      e.preventDefault();
+      if (!document.execCommand("insertLineBreak")) document.execCommand("insertText", false, "\n");
+      onInput();
+    } else if (e.key === "Escape") {
       e.preventDefault();
       finish();
     } else if ((e.key === "Tab" && !e.shiftKey) || (e.key === "Enter" && !e.altKey)) {
@@ -114,9 +119,11 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
           outline: "none",
           background: "transparent",
           textAlign: "center",
-          fontFamily: FONT_STACK.inter,
-          fontSize: k.sizePx,
-          fontWeight: k.bold ? 700 : 400,
+          fontFamily: FONT_STACK[text.style.font],
+          fontSize: text.sizePx,
+          fontStyle: text.style.italic ? "italic" : "normal",
+          textDecoration: map.topics[topicId]?.text?.strike ? "line-through" : undefined,
+          fontWeight: text.options.bold ? 700 : 400,
           lineHeight: LINE_HEIGHT,
           color,
           whiteSpace: "pre-wrap",
