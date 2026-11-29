@@ -129,6 +129,8 @@ export interface Topic {
   collapsed?: true;
   /** Text style overrides; anything unset follows the topic level's default. */
   text?: TopicText;
+  /** A small icon drawn before the text (idea, flag, ...). */
+  icon?: string;
 }
 export interface TopicText {
   bold?: boolean;

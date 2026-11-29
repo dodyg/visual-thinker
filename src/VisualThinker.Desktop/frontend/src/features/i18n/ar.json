@@ -164,6 +164,8 @@
   "map.strike": "يتوسطه خط",
   "map.handwriting": "خط اليد",
   "map.textSize": "حجم النص",
+  "map.icon": "أيقونة",
+  "map.iconNone": "بدون أيقونة",
   "map.branchColor": "لون الفرع",
   "map.collapseAll": "طي الكل",
   "map.expandAll": "توسيع الكل",

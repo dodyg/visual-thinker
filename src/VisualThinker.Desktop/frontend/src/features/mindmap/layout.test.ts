@@ -125,3 +125,20 @@ describe("layoutMindMap", () => {
     expect(r.h).toBeGreaterThan(0);
   });
 });
+
+describe("topic icon", () => {
+  test("an icon widens its topic by the icon and gap, and text style can make it taller", () => {
+    const m = bigMap(3, "right");
+    const plain = layoutMindMap(m, fake).get("t1")!;
+    const withIcon = layoutMindMap(
+      { ...m, topics: { ...m.topics, t1: { ...m.topics.t1!, icon: "lightbulb" } } },
+      fake,
+    ).get("t1")!;
+    expect(withIcon.w).toBeGreaterThan(plain.w);
+    const tall = layoutMindMap(
+      { ...m, topics: { ...m.topics, t1: { ...m.topics.t1!, label: [{ t: "a\nb" }] } } },
+      fake,
+    ).get("t1")!;
+    expect(tall.h).toBeGreaterThan(plain.h);
+  });
+});

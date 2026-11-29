@@ -48,14 +48,26 @@ export function topicText(
   return { label, style, options: { sizePx, bold: o?.bold ?? k.bold }, sizePx };
 }
 
+/** Icon edge length for a topic, and the width it takes before the text (icon plus gap); 0 without an icon. */
+export function topicIconSize(map: MindMapItem, id: Id): number {
+  const t = map.topics[id]!;
+  return t.icon ? Math.round(topicText(map, id).sizePx * 1.25) : 0;
+}
+export const ICON_GAP = 6;
+export function topicIconSpace(map: MindMapItem, id: Id): number {
+  const size = topicIconSize(map, id);
+  return size > 0 ? size + ICON_GAP : 0;
+}
+
 /** Size of a topic's box: its wrapped text plus the level's padding. */
 export function topicSize(map: MindMapItem, id: Id, m: Measurer): { w: number; h: number } {
   const k = TOPIC_METRICS[topicLevel(map, id)];
   const s = topicText(map, id);
+  const space = topicIconSpace(map, id);
   const text = layoutText(s.label, s.style, MAX_TEXT_WIDTH, m, s.options);
-  const lineH = s.sizePx * 1.3;
+  const lineH = Math.max(s.sizePx * 1.3, topicIconSize(map, id));
   return {
-    w: Math.max(k.minW, Math.ceil(text.width) + 2 * k.padX),
+    w: Math.max(k.minW, Math.ceil(text.width) + space + 2 * k.padX),
     h: Math.ceil(Math.max(text.height, lineH)) + 2 * k.padY,
   };
 }

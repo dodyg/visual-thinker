@@ -1,15 +1,27 @@
+import { createElement } from "react";
 import { NodeToolbar, Position } from "@xyflow/react";
 import { useGestureSettled } from "./useGestureSettled";
 import { Choice } from "@/components/Choice";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ICON_DATA, TOPIC_ICONS } from "@/features/mindmap/iconData";
 import { HUE_TABLE } from "@/features/color/palette";
 import { topicText } from "@/features/mindmap/layout";
 import { BRANCH_HUES } from "@/features/mindmap/model";
 import { useT } from "@/features/i18n/i18n";
 import type { MindMapItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
-import { setAllCollapsed, setMapLayout, setTopicColor, setTopicText } from "@/store/actions/mindmap";
+import { setAllCollapsed, setMapLayout, setTopicColor, setTopicIcon, setTopicText } from "@/store/actions/mindmap";
 import { topicKey, useUiStore } from "@/store/uiStore";
+
+function iconGlyph(name: string, size: number) {
+  const shapes = ICON_DATA[name as keyof typeof ICON_DATA] ?? [];
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {shapes.map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
+    </svg>
+  );
+}
 
 /** Formatting bar above a selected mind map: layout, colour of the selected topic (branch colour, or the root's fill), collapse / expand all. */
 export function MapToolbar() {
@@ -73,6 +85,40 @@ export function MapToolbar() {
             setTopicText(map.id, topic.topicId, { font: shown.style.font === "hand" ? undefined : "hand" }),
           )}
         </div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button size="sm" variant="outline" aria-label={t("map.icon")} title={t("map.icon")} data-testid="topic-icon-button">
+              {iconGlyph(map.topics[topic.topicId]?.icon ?? "lightbulb", 16)}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-2" data-testid="topic-icon-picker">
+            <div className="grid grid-cols-6 gap-1">
+              {TOPIC_ICONS.map((name) => (
+                <Button
+                  key={name}
+                  size="icon-sm"
+                  variant={map.topics[topic.topicId]?.icon === name ? "secondary" : "ghost"}
+                  aria-label={name}
+                  title={name}
+                  data-testid={`topic-icon-${name}`}
+                  onClick={() => setTopicIcon(map.id, topic.topicId, map.topics[topic.topicId]?.icon === name ? undefined : name)}
+                >
+                  {iconGlyph(name, 16)}
+                </Button>
+              ))}
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2 w-full"
+              disabled={!map.topics[topic.topicId]?.icon}
+              data-testid="topic-icon-none"
+              onClick={() => setTopicIcon(map.id, topic.topicId, undefined)}
+            >
+              {t("map.iconNone")}
+            </Button>
+          </PopoverContent>
+        </Popover>
         <Choice
           value={own?.size ?? (level === "root" ? "L" : "M")}
           label={t("map.textSize")}

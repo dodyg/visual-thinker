@@ -68,6 +68,18 @@ export function setTopicLabel(mapId: Id, topicId: Id, label: Label): void {
   });
 }
 
+/** Sets or clears (undefined) a topic's icon. */
+export function setTopicIcon(mapId: Id, topicId: Id, icon: string | undefined): void {
+  updateMap(mapId, "Topic icon", (m) => {
+    const t = m.topics[topicId];
+    if (!t) return null;
+    const next = { ...t };
+    if (icon) next.icon = icon;
+    else delete next.icon;
+    return { ...m, topics: { ...m.topics, [topicId]: next } };
+  });
+}
+
 /** Merges style overrides into a topic's text style; a key set to undefined goes back to the level's default. */
 export function setTopicText(mapId: Id, topicId: Id, patch: { [K in keyof TopicText]: TopicText[K] | undefined }): void {
   updateMap(mapId, "Text style", (m) => {

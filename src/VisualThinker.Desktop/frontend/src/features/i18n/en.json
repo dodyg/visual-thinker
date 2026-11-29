@@ -164,6 +164,8 @@
   "map.strike": "Strikethrough",
   "map.handwriting": "Handwriting font",
   "map.textSize": "Text size",
+  "map.icon": "Icon",
+  "map.iconNone": "No icon",
   "map.branchColor": "Branch colour",
   "map.collapseAll": "Collapse all",
   "map.expandAll": "Expand all",

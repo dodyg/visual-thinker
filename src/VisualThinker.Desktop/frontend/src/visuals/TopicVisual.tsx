@@ -1,7 +1,9 @@
+import { createElement } from "react";
 import { NEUTRALS, type Theme } from "@/features/color/palette";
 import { resolveColor, resolveTextColor } from "@/features/color/resolve";
 import { branchEdges, taperedPath } from "@/features/mindmap/geometry";
-import { TOPIC_METRICS, topicLevel, topicText } from "@/features/mindmap/layout";
+import { TOPIC_METRICS, topicIconSize, topicIconSpace, topicLevel, topicText } from "@/features/mindmap/layout";
+import { ICON_DATA, type TopicIcon } from "@/features/mindmap/iconData";
 import { branchHue } from "@/features/mindmap/model";
 import type { Rect } from "@/geometry/bounds";
 import { layoutText, type Measurer } from "@/geometry/text";
@@ -48,7 +50,9 @@ export function TopicVisual({
   const soft = `${hue}.soft` as ColorRef;
   const base = resolveColor(`${hue}.base` as ColorRef, theme, "stroke")!;
   const s = topicText(map, topicId);
-  const layout = layoutText(s.label, s.style, Math.max(1, w - 2 * k.padX), measurer, s.options);
+  const space = topicIconSpace(map, topicId);
+  const iconSize = topicIconSize(map, topicId);
+  const layout = layoutText(s.label, s.style, Math.max(1, w - 2 * k.padX - space), measurer, s.options);
   const rootFill = resolveColor((topic.color ? `${topic.color}.base` : "slate.strong") as ColorRef, theme, "stroke")!;
   const textColor = level === "root" ? NEUTRALS[theme].canvas : resolveTextColor(soft, undefined, theme);
   const top = Math.max(0, (h - layout.height) / 2);
@@ -68,11 +72,36 @@ export function TopicVisual({
       )}
       {level === "leaf" && <rect x={0} y={h - 2} width={w} height={2} rx={1} fill={base} />}
       {!hideText && layout.lines.length > 0 && (
-        <TextBlock layout={layout} x={k.padX} y={top} color={textColor} />
+        <TextBlock layout={layout} x={k.padX + space} y={top} color={textColor} />
+      )}
+      {!hideText && topic.icon && topic.icon in ICON_DATA && (
+        <TopicIconGlyph
+          name={topic.icon as TopicIcon}
+          x={k.padX}
+          y={(h - iconSize) / 2}
+          size={iconSize}
+          color={textColor}
+        />
       )}
       {hidden > 0 && (
         <CollapsedBadge w={w} h={h} count={hidden} side={badgeSide} color={base} theme={theme} />
       )}
+    </g>
+  );
+}
+
+/** A lucide-style stroke icon (24x24 design grid) scaled to `size` at (x, y). */
+function TopicIconGlyph({ name, x, y, size, color }: { name: TopicIcon; x: number; y: number; size: number; color: string }) {
+  return (
+    <g
+      transform={`translate(${x} ${y}) scale(${size / 24})`}
+      fill="none"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {ICON_DATA[name].map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
     </g>
   );
 }

@@ -2,7 +2,7 @@ import { useT } from "@/features/i18n/i18n";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { NEUTRALS } from "@/features/color/palette";
 import { resolveTextColor } from "@/features/color/resolve";
-import { TOPIC_METRICS, topicLevel, topicText } from "@/features/mindmap/layout";
+import { TOPIC_METRICS, topicIconSpace, topicLevel, topicText } from "@/features/mindmap/layout";
 import { branchHue } from "@/features/mindmap/model";
 import { FONT_STACK, LINE_HEIGHT } from "@/geometry/text";
 import type { ColorRef, Id, MindMapItem } from "@/model/types";
@@ -115,7 +115,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
         onBlur={finish}
         style={{
           width: "100%",
-          padding: `0 ${k.padX}px`,
+          padding: `0 ${k.padX}px 0 ${k.padX + topicIconSpace(map, topicId)}px`,
           outline: "none",
           background: "transparent",
           textAlign: "center",

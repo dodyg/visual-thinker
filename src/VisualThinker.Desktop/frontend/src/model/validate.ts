@@ -3,6 +3,7 @@
 // with a warning; connectors whose ends reference missing items are dropped; numbers are clamped
 // (w,h in [8, 20000]; |x|,|y| <= 1e6; opacity in [0.1, 1]).
 import { defaultShapeStyle, emptyBoardDoc } from "./defaults";
+import { ICON_DATA } from "@/features/mindmap/iconData";
 import { newId } from "./ids";
 import type {
   AssetRef,
@@ -213,6 +214,7 @@ function topic(r: Rec, id: string): Topic {
   };
   if (HUES.includes(r.color as Hue)) t.color = r.color as Hue;
   if (r.collapsed === true) t.collapsed = true;
+  if (typeof r.icon === "string" && r.icon in ICON_DATA) t.icon = r.icon;
   if (isRec(r.text)) {
     const x: TopicText = {};
     if (typeof r.text.bold === "boolean") x.bold = r.text.bold;
