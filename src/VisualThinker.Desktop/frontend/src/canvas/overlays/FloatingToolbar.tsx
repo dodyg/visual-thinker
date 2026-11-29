@@ -3,6 +3,7 @@ import { useGestureSettled } from "./useGestureSettled";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic } from "lucide-react";
 import { useMemo } from "react";
 import { Choice } from "@/components/Choice";
+import { RowLabel } from "@/components/ToolbarRow";
 import { ShapeIcon } from "@/components/ShapeIcon";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -70,10 +71,6 @@ function LineIcon({ width, dash, round }: { width: number; dash?: string; round?
       />
     </svg>
   );
-}
-
-function RowLabel({ children }: { children: React.ReactNode }) {
-  return <span className="text-muted-foreground text-xs font-medium">{children}</span>;
 }
 
 /** Formatting panel shown above the selected shapes, one labeled row per kind of setting. Every change is undoable. */
@@ -190,6 +187,7 @@ export function FloatingToolbar() {
                   data-testid="shape-pattern-button"
                 >
                   <PatternSwatch kind={style.pattern ?? "dots"} />
+                  {t("map.patternShort")}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-2" data-testid="shape-pattern-picker">

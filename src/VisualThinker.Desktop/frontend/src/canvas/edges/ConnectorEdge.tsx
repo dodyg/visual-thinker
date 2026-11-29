@@ -1,6 +1,7 @@
 import { EdgeLabelRenderer, EdgeToolbar, useReactFlow, type EdgeProps } from "@xyflow/react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Choice } from "@/components/Choice";
+import { RowLabel, TOOLBAR_PANEL } from "@/components/ToolbarRow";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
 import { useT, type StringKey } from "@/features/i18n/i18n";
@@ -220,12 +221,13 @@ function ConnectorToolbarContent({ c }: { c: ConnectorItem }) {
   );
   return (
     <div
-      className="bg-background flex w-max max-w-[17rem] flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border p-1.5 shadow-md"
+      className={TOOLBAR_PANEL}
       data-testid="connector-toolbar"
       role="toolbar"
       aria-label={t("conn.format")}
     >
-      <div className="grid w-full grid-cols-10 gap-1.5" role="group" aria-label={t("fmt.color")}>
+      <RowLabel>{t("conn.rowColour")}</RowLabel>
+      <div className="grid w-fit grid-cols-10 gap-1.5" role="group" aria-label={t("fmt.color")}>
         {HUE_ORDER.map((hue: Hue) => (
           <button
             key={hue}
@@ -239,49 +241,67 @@ function ConnectorToolbarContent({ c }: { c: ConnectorItem }) {
           />
         ))}
       </div>
-      <Choice
-        value={c.routing}
-        label={t("conn.routing")}
-        testId="conn-routing"
-        onChange={(v) => updateConnectors([c.id], { routing: v })}
-        options={[
-          { value: "straight", content: "╱", label: t("conn.straight") },
-          { value: "curved", content: "∿", label: t("conn.curved") },
-          { value: "elbow", content: "⌐", label: t("conn.elbow") },
-        ]}
-      />
-      {marker("start", "conn.start")}
-      {marker("end", "conn.end")}
-      <Choice
-        value={String(c.strokeWidth) as "1" | "2" | "3" | "4"}
-        label={t("fmt.strokeWidth")}
-        testId="conn-stroke-width"
-        onChange={(v) => updateConnectors([c.id], { strokeWidth: Number(v) as ConnectorItem["strokeWidth"] })}
-        options={(["1", "2", "3", "4"] as const).map((v) => ({ value: v, content: v, label: `${v} px` }))}
-      />
-      <Choice
-        value={c.strokeStyle}
-        label={t("fmt.strokeStyle")}
-        testId="conn-stroke-style"
-        onChange={(v) => updateConnectors([c.id], { strokeStyle: v })}
-        options={[
-          { value: "solid", content: "—", label: t("fmt.solid") },
-          { value: "dashed", content: "- -", label: t("fmt.dashed") },
-          { value: "dotted", content: "···", label: t("fmt.dotted") },
-        ]}
-      />
+      <RowLabel>{t("conn.rowRoute")}</RowLabel>
+      <div>
+        <Choice
+          value={c.routing}
+          label={t("conn.routing")}
+          testId="conn-routing"
+          onChange={(v) => updateConnectors([c.id], { routing: v })}
+          options={[
+            { value: "straight", content: "╱", label: t("conn.straight") },
+            { value: "curved", content: "∿", label: t("conn.curved") },
+            { value: "elbow", content: "⌐", label: t("conn.elbow") },
+          ]}
+        />
+      </div>
+      <RowLabel>{t("conn.rowEnds")}</RowLabel>
+      <div className="flex items-center gap-2">
+        <span className="text-muted-foreground text-xs">{t("conn.startShort")}</span>
+        {marker("start", "conn.start")}
+        <span className="text-muted-foreground ms-1 text-xs">{t("conn.endShort")}</span>
+        {marker("end", "conn.end")}
+      </div>
+      <RowLabel>{t("conn.rowLine")}</RowLabel>
+      <div className="flex items-center gap-2">
+        <Choice
+          value={String(c.strokeWidth) as "1" | "2" | "3" | "4"}
+          label={t("fmt.strokeWidth")}
+          testId="conn-stroke-width"
+          onChange={(v) =>
+            updateConnectors([c.id], { strokeWidth: Number(v) as ConnectorItem["strokeWidth"] })
+          }
+          options={(["1", "2", "3", "4"] as const).map((v) => ({ value: v, content: v, label: `${v} px` }))}
+        />
+        <Choice
+          value={c.strokeStyle}
+          label={t("fmt.strokeStyle")}
+          testId="conn-stroke-style"
+          onChange={(v) => updateConnectors([c.id], { strokeStyle: v })}
+          options={[
+            { value: "solid", content: "—", label: t("fmt.solid") },
+            { value: "dashed", content: "- -", label: t("fmt.dashed") },
+            { value: "dotted", content: "···", label: t("fmt.dotted") },
+          ]}
+        />
+      </div>
       {(c.source.side || c.target.side) && (
-        <button
-          type="button"
-          className="text-muted-foreground hover:text-foreground text-xs underline"
-          data-testid="conn-unpin"
-          onClick={() => {
-            if (c.source.side) unpinEnd(c.id, "source");
-            if (c.target.side) unpinEnd(c.id, "target");
-          }}
-        >
-          {t("conn.unpin")}
-        </button>
+        <>
+          <RowLabel>{t("conn.rowSides")}</RowLabel>
+          <div>
+            <button
+              type="button"
+              className="text-muted-foreground hover:text-foreground text-xs underline"
+              data-testid="conn-unpin"
+              onClick={() => {
+                if (c.source.side) unpinEnd(c.id, "source");
+                if (c.target.side) unpinEnd(c.id, "target");
+              }}
+            >
+              {t("conn.unpin")}
+            </button>
+          </div>
+        </>
       )}
     </div>
   );
