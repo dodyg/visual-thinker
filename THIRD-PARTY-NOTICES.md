@@ -123,6 +123,28 @@ VisualThinker is MIT licensed (see LICENSE). It includes the components below. G
 | NuGet | ExCSS | 4.3.1 | MIT |
 | NuGet | HarfBuzzSharp | 14.4.0 | MIT |
 | NuGet | HarfBuzzSharp.NativeAssets.Win32 | 14.4.0 | MIT |
+| NuGet | Microsoft.Extensions.AI.Abstractions | 10.11.0 | MIT |
+| NuGet | Microsoft.Extensions.Configuration | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Configuration.Binder | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Configuration.CommandLine | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Configuration.FileExtensions | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Configuration.Json | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Configuration.UserSecrets | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Diagnostics | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.FileProviders.Physical | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.FileSystemGlobbing | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Hosting | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Logging | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Logging.Configuration | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Logging.Console | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Logging.Debug | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Logging.EventLog | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Logging.EventSource | 10.0.15 | MIT |
+| NuGet | Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.15 | MIT |
+| NuGet | ModelContextProtocol | 2.4.0 | Apache-2.0 |
+| NuGet | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | NuGet | NeoAstra | 1.14.0 | BSD-2-Clause |
 | NuGet | NeoAstra.Core | 1.14.0 | BSD-2-Clause |
 | NuGet | ShimSkiaSharp | 5.2.4 | MIT |
@@ -133,6 +155,7 @@ VisualThinker is MIT licensed (see LICENSE). It includes the components below. G
 | NuGet | Svg.Model | 5.2.4 | MIT |
 | NuGet | Svg.SceneGraph | 5.2.4 | MIT |
 | NuGet | Svg.Skia | 5.2.4 | MIT |
+| NuGet | System.Diagnostics.EventLog | 10.0.15 | MIT |
 
 ## Font licenses
 

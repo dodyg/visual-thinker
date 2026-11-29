@@ -37,6 +37,9 @@ dotnet build src/VisualThinker.Mcp -c Release
 claude mcp add visual-thinker -- dotnet D:\GitHub\visual-thinker\src\VisualThinker.Mcp\bin\Release\net11.0\VisualThinker.Mcp.dll
 ```
 
+The packaged app (`scripts/bundle.ps1`) ships `VisualThinker.Mcp.exe` in the same folder as `VisualThinker.Desktop.exe`; point
+the client at that exe directly (no `dotnet` needed).
+
 Any other client: a stdio server whose command is `dotnet` and whose argument is the DLL path (or the
 `VisualThinker.Mcp.exe` next to it).
 
