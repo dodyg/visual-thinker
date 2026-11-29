@@ -35,7 +35,15 @@ const CORNER_STEPS = ["0", "4", "8", "16", "24", "32", "999"] as const;
 function CornerIcon({ radius }: { radius: number }) {
   const r = Math.min(radius, 12) * (radius >= 999 ? 1 : 0.75);
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    >
       <path d={`M2 14V${2 + r}${r > 0 ? `A${r} ${r} 0 0 1 ${2 + r} 2` : ""}H14`} strokeLinecap="round" />
     </svg>
   );
@@ -81,6 +89,8 @@ export function FloatingToolbar() {
 
   const style: ShapeStyle = first.style;
   const text: TextStyle = style.text;
+  // Corner radius only shapes rectangles; for every other kind the row would do nothing.
+  const hasCorners = shapes.some((x) => x.kind === "rectangle" || x.kind === "roundedRectangle");
   const opacityPct = Math.round(style.opacity * 100);
 
   return (
@@ -134,18 +144,22 @@ export function FloatingToolbar() {
           />
         </div>
 
-        <RowLabel>{t("fmt.rowCorners")}</RowLabel>
-        <Choice
-          value={String(style.cornerRadius) as (typeof CORNER_STEPS)[number]}
-          label={t("fmt.corners")}
-          testId="corner-radius"
-          onChange={(v) => setCornerRadius(ids, Number(v) as ShapeStyle["cornerRadius"])}
-          options={CORNER_STEPS.map((v) => ({
-            value: v,
-            content: <CornerIcon radius={Number(v)} />,
-            label: v === "0" ? t("fmt.cornerSharp") : v === "999" ? t("fmt.cornerRound") : `${v} px`,
-          }))}
-        />
+        {hasCorners && (
+          <>
+            <RowLabel>{t("fmt.rowCorners")}</RowLabel>
+            <Choice
+              value={String(style.cornerRadius) as (typeof CORNER_STEPS)[number]}
+              label={t("fmt.corners")}
+              testId="corner-radius"
+              onChange={(v) => setCornerRadius(ids, Number(v) as ShapeStyle["cornerRadius"])}
+              options={CORNER_STEPS.map((v) => ({
+                value: v,
+                content: <CornerIcon radius={Number(v)} />,
+                label: v === "0" ? t("fmt.cornerSharp") : v === "999" ? t("fmt.cornerRound") : `${v} px`,
+              }))}
+            />
+          </>
+        )}
 
         <RowLabel>{t("fmt.rowEffects")}</RowLabel>
         <div className="flex items-center gap-2">
