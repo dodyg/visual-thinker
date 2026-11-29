@@ -24,7 +24,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   const shape = topicShape(map, topicId);
   const text = topicText(map, topicId);
   const color =
-    map.topics[topicId]?.parentId === null && (shape === "pill" || shape === "box")
+    map.topics[topicId]?.parentId === null && (shape !== "underline" && shape !== "plain")
       ? NEUTRALS[theme].canvas
       : resolveTextColor(`${branchHue(map, topicId)}.soft` as ColorRef, undefined, theme);
 

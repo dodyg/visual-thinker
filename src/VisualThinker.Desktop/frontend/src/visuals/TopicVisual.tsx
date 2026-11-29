@@ -1,3 +1,4 @@
+import { PATH_SHAPES, shapePath } from "@/features/mindmap/shapes";
 import { createElement } from "react";
 import { NEUTRALS, type Theme } from "@/features/color/palette";
 import { resolveColor, resolveTextColor } from "@/features/color/resolve";
@@ -47,7 +48,7 @@ export function TopicVisual({
   const level = topicLevel(map, topicId);
   const k = topicMetrics(map, topicId);
   const shape = topicShape(map, topicId);
-  const boxed = shape === "pill" || shape === "box";
+  const boxed = shape !== "underline" && shape !== "plain";
   const filled = level === "root" && boxed; // the root's box is a solid fill with light text
   const hue = branchHue(map, topicId);
   const soft = `${hue}.soft` as ColorRef;
@@ -62,7 +63,16 @@ export function TopicVisual({
 
   return (
     <g>
-      {boxed && (
+      {boxed && PATH_SHAPES.includes(shape) && (
+        <path
+          d={shapePath(shape, w, h)}
+          fill={filled ? rootFill : resolveColor(soft, theme, "fill")!}
+          stroke={filled ? undefined : base}
+          strokeWidth={filled ? undefined : 1.5}
+          strokeLinejoin="round"
+        />
+      )}
+      {boxed && !PATH_SHAPES.includes(shape) && (
         <rect
           width={w}
           height={h}

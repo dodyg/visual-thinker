@@ -134,7 +134,7 @@ export interface Topic {
   /** The topic's outline; unset follows the level (root pill, first level box, deeper underline). */
   shape?: TopicShape;
 }
-export type TopicShape = "pill" | "box" | "underline" | "plain";
+export type TopicShape = "pill" | "box" | "circle" | "hexagon" | "cloud" | "bang" | "underline" | "plain";
 export interface TopicText {
   bold?: boolean;
   italic?: true;
