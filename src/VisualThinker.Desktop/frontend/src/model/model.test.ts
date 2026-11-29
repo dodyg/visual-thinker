@@ -365,3 +365,16 @@ describe("shape fill pattern", () => {
     expect(styleOf("polka")).not.toHaveProperty("pattern");
   });
 });
+
+describe("slide plan", () => {
+  test("is kept through save and load, and bad input is cleaned up", () => {
+    const state = { ...emptyDocState(), slidePlan: { order: ["overview", "item:a"], hidden: ["item:a"] } };
+    const back = deserialize(serialize(state, APP));
+    expect(back.state.slidePlan).toEqual(state.slidePlan);
+
+    const messy = validateDoc({ slidePlan: { order: ["a", "a", 5, "", "b"], hidden: "nope" } }).doc.slidePlan;
+    expect(messy).toEqual({ order: ["a", "b"], hidden: [] });
+    expect(validateDoc({ slidePlan: { order: [], hidden: [] } }).doc.slidePlan).toBeUndefined();
+    expect(validateDoc({ slidePlan: 7 }).doc.slidePlan).toBeUndefined();
+  });
+});

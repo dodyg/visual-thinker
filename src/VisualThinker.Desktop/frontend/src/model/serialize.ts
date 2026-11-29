@@ -13,6 +13,7 @@ export function docToState(doc: BoardDoc): DocState {
   if (doc.exportOptions) state.exportOptions = doc.exportOptions;
   if (doc.exportedTheme) state.exportedTheme = doc.exportedTheme;
   if (doc.lastStickyColor) state.lastStickyColor = doc.lastStickyColor;
+  if (doc.slidePlan) state.slidePlan = doc.slidePlan;
   return state;
 }
 
@@ -31,6 +32,7 @@ export function stateToDoc(state: DocState, app: { name: string; version: string
   if (state.exportOptions) doc.exportOptions = state.exportOptions;
   if (state.exportedTheme) doc.exportedTheme = state.exportedTheme;
   if (state.lastStickyColor) doc.lastStickyColor = state.lastStickyColor;
+  if (state.slidePlan) doc.slidePlan = state.slidePlan;
   return doc;
 }
 

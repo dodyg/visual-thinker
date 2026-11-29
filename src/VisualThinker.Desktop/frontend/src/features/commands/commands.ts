@@ -91,6 +91,13 @@ export function buildCommands(api: Api, t: T, displayName: string): Command[] {
       enabled: hasSelection,
       run: () => void startPresentation(true),
     },
+    {
+      id: "present.edit",
+      title: t("slides.edit"),
+      group: group.present,
+      keywords: "slides order reorder arrange hide skip sequence",
+      run: () => useUiStore.getState().setSlidesPanelOpen(true),
+    },
     { id: "present.start", title: t("present.start"), group: group.present, keywords: "slideshow slides fullscreen", keys: shortcutHint("view.present"), run: () => void startPresentation() },
 
     // Editing

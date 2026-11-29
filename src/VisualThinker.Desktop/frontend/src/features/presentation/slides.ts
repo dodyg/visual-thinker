@@ -5,9 +5,14 @@ import { itemBounds, unionRects, type Rect } from "@/geometry/bounds";
 import type { Measurer } from "@/geometry/text";
 import { absoluteRect, mapLayout } from "@/features/mindmap/geometry";
 import { children } from "@/features/mindmap/model";
-import type { DocState, Id, Item, Label, MindMapItem } from "@/model/types";
+import type { DocState, Id, Item, Label, MindMapItem, SlidePlan } from "@/model/types";
 
 export interface Slide {
+  /**
+   * Names the slide across edits, so a saved order still fits after the board changes: "overview", "map:<id>",
+   * "branch:<map id>:<topic id>" or "item:<id>".
+   */
+  key: string;
   title: string;
   /** The area to bring into view, in board coordinates. */
   rect: Rect;
@@ -15,6 +20,8 @@ export interface Slide {
 
 /** A slide is never smaller than this, so a single small shape is shown at a sensible size, not blown up. */
 export const MIN_SLIDE = { w: 480, h: 300 };
+
+export const OVERVIEW = "overview";
 
 /** Items whose tops are within this many pixels are on the same "row" when reading order is worked out. */
 const ROW = 160;
@@ -53,13 +60,13 @@ function mapSlides(map: MindMapItem, measurer: Measurer, fallback: string): Slid
   const whole = rectOf([...shown]);
   if (!whole) return [];
   const rootTitle = textOf(map.topics[map.rootId]?.label ?? []) || fallback;
-  const slides: Slide[] = [{ title: rootTitle, rect: whole }];
+  const slides: Slide[] = [{ key: `map:${map.id}`, title: rootTitle, rect: whole }];
   const mains = children(map, map.rootId).filter((c) => shown.has(c.id));
   // A map with a single branch is already fully shown by its first slide.
   if (mains.length > 1) {
     for (const main of mains) {
       const rect = rectOf(branch(map, main.id, shown));
-      if (rect) slides.push({ title: textOf(main.label) || rootTitle, rect });
+      if (rect) slides.push({ key: `branch:${map.id}:${main.id}`, title: textOf(main.label) || rootTitle, rect });
     }
   }
   return slides;
@@ -102,12 +109,46 @@ export function buildSlides(
   const slides: Slide[] = [
     ...maps.flatMap((e) => mapSlides(e.item as MindMapItem, measurer, labels.map)),
     ...others.map((e) => ({
+      key: `item:${e.item.id}`,
       title: describe(e.item, labels.image) || labels.item,
       rect: withMinimumSize(e.rect),
     })),
   ].map((s) => ({ ...s, rect: withMinimumSize(s.rect) }));
 
-  if (slides.length === 0) return [{ title: labels.overview, rect: withMinimumSize(all) }];
+  if (slides.length === 0) return [{ key: OVERVIEW, title: labels.overview, rect: withMinimumSize(all) }];
   // The overview opens the show, unless it would only repeat the one and only slide.
-  return slides.length > 1 ? [{ title: labels.overview, rect: withMinimumSize(all) }, ...slides] : slides;
+  return slides.length > 1 ? [{ key: OVERVIEW, title: labels.overview, rect: withMinimumSize(all) }, ...slides] : slides;
+}
+
+export interface PlannedSlide {
+  slide: Slide;
+  hidden: boolean;
+}
+
+/**
+ * The slides in the order a plan chooses. Slides the plan does not know (new since it was saved) follow at the end, in
+ * their own order; keys of slides that no longer exist are ignored. With no plan the slides keep their own order.
+ */
+export function planSlides(slides: readonly Slide[], plan: SlidePlan | undefined): PlannedSlide[] {
+  if (!plan) return slides.map((slide) => ({ slide, hidden: false }));
+  const byKey = new Map(slides.map((s) => [s.key, s]));
+  const known = plan.order.flatMap((k) => (byKey.has(k) ? [byKey.get(k)!] : []));
+  const placed = new Set(known.map((s) => s.key));
+  const rest = slides.filter((s) => !placed.has(s.key));
+  const hidden = new Set(plan.hidden);
+  return [...known, ...rest].map((slide) => ({ slide, hidden: hidden.has(slide.key) }));
+}
+
+/** The plan for a list as it now stands (every slide named, in order, with the hidden ones). */
+export function planOf(list: readonly PlannedSlide[]): SlidePlan {
+  return { order: list.map((e) => e.slide.key), hidden: list.filter((e) => e.hidden).map((e) => e.slide.key) };
+}
+
+/** Moves the entry at `from` to position `to` (both within the list). */
+export function moveEntry<T>(list: readonly T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return [...list];
+  const next = [...list];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved!);
+  return next;
 }

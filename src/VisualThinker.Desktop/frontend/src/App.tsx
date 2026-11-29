@@ -13,6 +13,7 @@ import { useAutosave } from "@/features/files/useAutosave";
 import { useShortcuts } from "@/features/shortcuts/useShortcuts";
 import { useApi } from "@/rpc/api";
 import { useUiStore } from "@/store/uiStore";
+import { SlidesPanel } from "@/features/presentation/SlidesPanel";
 import { CommandPalette } from "@/features/commands/CommandPalette";
 
 export function App() {
@@ -37,6 +38,7 @@ export function App() {
           <ShapePicker />
           <ExportDialog />
           <CommandPalette />
+          <SlidesPanel />
           <ImportDialog />
           <Toaster />
         </main>

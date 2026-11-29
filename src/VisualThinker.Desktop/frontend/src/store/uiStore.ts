@@ -107,6 +107,9 @@ export interface UiStore {
   setExportOpen(open: boolean): void;
   importOpen: boolean;
   setImportOpen(open: boolean): void;
+  /** The side panel for ordering the presentation's slides. */
+  slidesPanelOpen: boolean;
+  setSlidesPanelOpen(open: boolean): void;
   commandPaletteOpen: boolean;
   setCommandPaletteOpen(open: boolean): void;
   /** Presentation mode: the slides and the one on show. Null when not presenting. */
@@ -162,6 +165,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   setExportOpen: (open) => set({ exportOpen: open }),
   importOpen: false,
   setImportOpen: (open) => set({ importOpen: open }),
+  slidesPanelOpen: false,
+  setSlidesPanelOpen: (open) => set({ slidesPanelOpen: open }),
   commandPaletteOpen: false,
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
   presentation: null,

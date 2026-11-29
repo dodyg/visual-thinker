@@ -258,9 +258,10 @@ function Canvas() {
         const ids = [...useUiStore.getState().selection];
         void fitView({ nodes: ids.map((id) => ({ id })), padding: 32 });
       },
+      showRect: (r) => void fitBounds({ x: r.x, y: r.y, width: r.w, height: r.h }, { padding: "6%", duration: 400 }),
     });
     return () => setCanvasCommands(null);
-  }, [fitView]);
+  }, [fitView, fitBounds]);
 
   return (
     <ItemContextMenu>

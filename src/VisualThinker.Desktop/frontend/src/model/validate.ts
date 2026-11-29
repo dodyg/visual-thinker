@@ -25,6 +25,7 @@ import type {
   ShapeKind,
   ShapeStyle,
   Side,
+  SlidePlan,
   StickyColor,
   StickyItem,
   TextRun,
@@ -293,6 +294,24 @@ function exportOptions(v: unknown): ExportOptions | undefined {
   };
 }
 
+const MAX_SLIDE_KEYS = 10_000;
+
+/** A slide plan from untrusted input: lists of short strings, no repeats, bounded in size. */
+function slidePlan(v: unknown): SlidePlan | undefined {
+  if (!isRec(v)) return undefined;
+  const keys = (list: unknown): string[] => {
+    if (!Array.isArray(list)) return [];
+    const out = new Set<string>();
+    for (const k of list) {
+      if (typeof k === "string" && k.length > 0 && k.length <= 200) out.add(k);
+      if (out.size >= MAX_SLIDE_KEYS) break;
+    }
+    return [...out];
+  };
+  const plan = { order: keys(v.order), hidden: keys(v.hidden) };
+  return plan.order.length > 0 || plan.hidden.length > 0 ? plan : undefined;
+}
+
 function asset(v: unknown): AssetRef | null {
   if (!isRec(v) || typeof v.id !== "string" || typeof v.file !== "string") return null;
   return { id: v.id, file: v.file, w: size(v.w, 1), h: size(v.h, 1) };
@@ -324,6 +343,8 @@ export function validateDoc(raw: unknown): ValidationResult {
   const eo = exportOptions(raw.exportOptions);
   if (eo) doc.exportOptions = eo;
   if (raw.exportedTheme === "light" || raw.exportedTheme === "dark") doc.exportedTheme = raw.exportedTheme;
+  const plan = slidePlan(raw.slidePlan);
+  if (plan) doc.slidePlan = plan;
   if (STICKY.includes(raw.lastStickyColor as StickyColor))
     doc.lastStickyColor = raw.lastStickyColor as StickyColor;
 

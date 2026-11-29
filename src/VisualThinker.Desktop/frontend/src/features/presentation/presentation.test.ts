@@ -6,16 +6,18 @@ import type { DocState, MindMapItem, ShapeItem, StickyItem } from "@/model/types
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
 import { buildMindMap } from "@/store/actions/importDoc";
+import { moveSlide, resetSlidePlan, setSlideHidden } from "@/store/actions/slidePlan";
 import {
   gotoSlide,
   handlePresentationKey,
   nextSlide,
+  plannedSlides,
   previousSlide,
   startPresentation,
   stopPresentation,
 } from "./presentation";
 import { handleKey } from "@/features/shortcuts/keymap";
-import { buildSlides, MIN_SLIDE } from "./slides";
+import { buildSlides, MIN_SLIDE, moveEntry, planSlides } from "./slides";
 
 vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 
@@ -197,5 +199,86 @@ describe("presenting", () => {
     expect(key("z", { ctrlKey: true })).toBe(false);
     expect(key("Escape")).toBe(true);
     expect(useUiStore.getState().presentation).toBeNull();
+  });
+});
+
+describe("slide plan", () => {
+  const three = () => docWith(shape("a", 0, 0, "A"), shape("b", 400, 0, "B"), shape("c", 800, 0, "C"));
+  const keys = () => plannedSlides().map((e) => e.slide.key);
+  const titles = () => plannedSlides().map((e) => (e.hidden ? `(${e.slide.title})` : e.slide.title));
+
+  test("slides have stable keys and no plan means the generated order", () => {
+    useBoardStore.getState().load(three());
+    expect(keys()).toEqual(["overview", "item:a", "item:b", "item:c"]);
+  });
+
+  test("moving, hiding and resetting are saved in the board and undoable", () => {
+    useBoardStore.getState().load(three());
+    moveSlide(plannedSlides(), 3, 1); // C up to second place
+    expect(titles()).toEqual(["Overview", "C", "A", "B"]);
+    setSlideHidden(plannedSlides(), 2, true); // hide A
+    expect(titles()).toEqual(["Overview", "C", "(A)", "B"]);
+    expect(useBoardStore.getState().doc.slidePlan?.hidden).toEqual(["item:a"]);
+
+    useBoardStore.getState().undo();
+    expect(titles()).toEqual(["Overview", "C", "A", "B"]);
+    useBoardStore.getState().undo();
+    expect(titles()).toEqual(["Overview", "A", "B", "C"]);
+    expect(useBoardStore.getState().doc.slidePlan).toBeUndefined();
+
+    useBoardStore.getState().redo();
+    resetSlidePlan();
+    expect(useBoardStore.getState().doc.slidePlan).toBeUndefined();
+    expect(titles()).toEqual(["Overview", "A", "B", "C"]);
+  });
+
+  test("new slides go to the end, and slides that are gone are ignored", () => {
+    useBoardStore.getState().load(three());
+    moveSlide(plannedSlides(), 3, 1);
+    useBoardStore.getState().apply("Add", (d) => {
+      d.items.d = shape("d", 1200, 0, "D");
+      d.order.push("d");
+      delete d.items.a;
+      d.order = d.order.filter((id) => id !== "a");
+    });
+    expect(titles()).toEqual(["Overview", "C", "B", "D"]);
+  });
+
+  test("presenting follows the plan, skips hidden slides and can start from one", () => {
+    useBoardStore.getState().load(three());
+    moveSlide(plannedSlides(), 3, 1);
+    setSlideHidden(plannedSlides(), 2, true);
+    expect(startPresentation()).toBe(true);
+    expect(useUiStore.getState().presentation!.slides.map((s) => s.title)).toEqual(["Overview", "C", "B"]);
+    stopPresentation();
+
+    startPresentation(false, "item:b");
+    expect(useUiStore.getState().presentation!.index).toBe(2);
+    stopPresentation();
+    startPresentation(false, "item:a"); // hidden: starts at the first slide
+    expect(useUiStore.getState().presentation!.index).toBe(0);
+    stopPresentation();
+
+    // Presenting the selection keeps the chosen order but ignores which are hidden.
+    useUiStore.getState().setSelection(["a", "c"]);
+    startPresentation(true);
+    expect(useUiStore.getState().presentation!.slides.map((s) => s.title)).toEqual(["Overview", "C", "A"]);
+  });
+
+  test("with every slide hidden nothing starts", () => {
+    useBoardStore.getState().load(docWith(shape("a", 0, 0, "A")));
+    setSlideHidden(plannedSlides(), 0, true);
+    expect(startPresentation()).toBe(false);
+  });
+
+  test("planSlides and moveEntry are pure helpers", () => {
+    const slides = ["x", "y", "z"].map((key) => ({ key, title: key, rect: { x: 0, y: 0, w: 1, h: 1 } }));
+    expect(planSlides(slides, { order: ["z", "gone", "x"], hidden: ["x"] }).map((e) => [e.slide.key, e.hidden])).toEqual([
+      ["z", false],
+      ["x", true],
+      ["y", false],
+    ]);
+    expect(moveEntry([1, 2, 3, 4], 0, 2)).toEqual([2, 3, 1, 4]);
+    expect(moveEntry([1, 2, 3], 1, 9)).toEqual([1, 2, 3]);
   });
 });

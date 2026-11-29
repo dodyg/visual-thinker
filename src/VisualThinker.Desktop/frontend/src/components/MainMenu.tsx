@@ -170,6 +170,9 @@ export function MainMenu() {
             {t("present.start")}
             <MenubarShortcut>F5</MenubarShortcut>
           </MenubarItem>
+          <MenubarItem onSelect={() => useUiStore.getState().setSlidesPanelOpen(true)} data-testid="menu-slides">
+            {t("slides.edit")}
+          </MenubarItem>
           <MenubarItem onSelect={() => void startPresentation(true)} data-testid="menu-present-selection">
             {t("present.selection")}
             <MenubarShortcut>Shift+F5</MenubarShortcut>

@@ -203,6 +203,12 @@ export interface ExportOptions {
   grid: boolean;
 }
 
+/** A chosen order for the presentation's slides, and the ones left out. Slides are named by key (see presentation/slides.ts). */
+export interface SlidePlan {
+  order: string[];
+  hidden: string[];
+}
+
 export interface BoardDoc {
   schemaVersion: 1;
   app: { name: string; version: string };
@@ -210,6 +216,7 @@ export interface BoardDoc {
   exportOptions?: ExportOptions;
   exportedTheme?: "light" | "dark";
   lastStickyColor?: StickyColor;
+  slidePlan?: SlidePlan;
   items: Item[]; // array order = z-order (last = top)
   groups: Group[];
   assets: AssetRef[];
@@ -225,6 +232,7 @@ export interface DocState {
   exportOptions?: ExportOptions;
   exportedTheme?: "light" | "dark";
   lastStickyColor?: StickyColor;
+  slidePlan?: SlidePlan;
 }
 
 export const CURRENT_SCHEMA_VERSION = 1 as const;

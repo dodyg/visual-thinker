@@ -54,6 +54,8 @@ export interface Shortcut {
 export interface CanvasCommands {
   zoomToFit(): void;
   zoomToSelection(): void;
+  /** Moves the view to show an area of the board. */
+  showRect(rect: { x: number; y: number; w: number; h: number }): void;
 }
 let canvasCommands: CanvasCommands | null = null;
 export function setCanvasCommands(c: CanvasCommands | null): void {

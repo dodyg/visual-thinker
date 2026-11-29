@@ -5,7 +5,7 @@ import { translate } from "@/features/i18n/i18n";
 import type { DocState } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
-import { buildSlides } from "./slides";
+import { buildSlides, planSlides, type PlannedSlide } from "./slides";
 
 const t = (key: string) => translate(useUiStore.getState().language, key);
 
@@ -36,23 +36,36 @@ function selectedPart(): Pick<DocState, "items" | "order"> {
   return { order, items: Object.fromEntries(order.map((id) => [id, doc.items[id]!])) };
 }
 
+const labels = () => ({
+  overview: t("present.overview"),
+  map: t("present.map"),
+  image: t("present.image"),
+  item: t("present.item"),
+});
+
+/** Every slide the board gives, in the order its saved plan chooses, with the ones the plan leaves out marked. */
+export function plannedSlides(): PlannedSlide[] {
+  const { doc } = useBoardStore.getState();
+  return planSlides(buildSlides(doc, getMeasurer(), labels()), doc.slidePlan);
+}
+
 /**
- * Starts presenting from the first slide: the whole board, or only what is selected. Returns false (with a message)
- * when there is nothing to show.
+ * Starts presenting: the whole board in its planned order (hidden slides skipped), or only what is selected. It opens
+ * on the slide named by `fromKey` when that is among the slides shown. Returns false (with a message) when there is
+ * nothing to show.
  */
-export function startPresentation(selectionOnly = false): boolean {
+export function startPresentation(selectionOnly = false, fromKey?: string): boolean {
   if (selectionOnly && useUiStore.getState().selection.size === 0) {
     toast.info(t("present.noSelection"));
     return false;
   }
-  const slides = buildSlides(selectionOnly ? selectedPart() : useBoardStore.getState().doc, getMeasurer(), {
-    overview: t("present.overview"),
-    map: t("present.map"),
-    image: t("present.image"),
-    item: t("present.item"),
-  });
+  const { doc } = useBoardStore.getState();
+  const planned = selectionOnly
+    ? planSlides(buildSlides(selectedPart(), getMeasurer(), labels()), doc.slidePlan).map((e) => ({ ...e, hidden: false }))
+    : plannedSlides();
+  const slides = planned.filter((e) => !e.hidden).map((e) => e.slide);
   if (slides.length === 0) {
-    toast.info(t("present.empty"));
+    toast.info(t(planned.length === 0 ? "present.empty" : "present.allHidden"));
     return false;
   }
   const ui = useUiStore.getState();
@@ -61,7 +74,8 @@ export function startPresentation(selectionOnly = false): boolean {
   ui.setTopic(null);
   ui.setEditing(null);
   ui.setTool("select");
-  ui.setPresentation({ slides, index: 0 });
+  const index = Math.max(0, slides.findIndex((s) => s.key === fromKey));
+  ui.setPresentation({ slides, index });
   setFullscreen(true);
   return true;
 }

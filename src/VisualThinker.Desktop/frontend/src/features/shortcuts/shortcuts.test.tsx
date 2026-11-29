@@ -187,7 +187,7 @@ describe("registry actions", () => {
 
   test("zoom shortcuts call the canvas commands; without a canvas or selection they fall through", () => {
     expect(press("!", { shiftKey: true, code: "Digit1" } as Partial<KeyLike>)).toBe(false);
-    const commands = { zoomToFit: vi.fn(), zoomToSelection: vi.fn() };
+    const commands = { zoomToFit: vi.fn(), zoomToSelection: vi.fn(), showRect: vi.fn() };
     setCanvasCommands(commands);
     expect(handleKey({ ...ev("!", { shiftKey: true }), code: "Digit1", target: document.body })).toBe(true);
     expect(commands.zoomToFit).toHaveBeenCalled();
