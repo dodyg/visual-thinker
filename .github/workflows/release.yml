@@ -33,11 +33,9 @@ jobs:
           cache: npm
           cache-dependency-path: src/VisualThinker.Desktop/frontend/package-lock.json
 
-      - name: Restore tools and frontend dependencies
+      - name: Restore tools
         shell: pwsh
-        run: |
-          dotnet tool restore
-          npm ci --prefix src/VisualThinker.Desktop/frontend
+        run: dotnet tool restore
 
       # Publishes self-contained + ReadyToRun, checks licenses, then runs `dotnet neoastra bundle`.
       - name: Publish and bundle
