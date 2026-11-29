@@ -156,3 +156,56 @@ describe("ui state pruning", () => {
     expect(useUiStore.getState().editing).toBe("a");
   });
 });
+
+describe("connector selection", () => {
+  const addConnector = (id: string, from: string, to: string) =>
+    useBoardStore.getState().apply("Add connector", (d) => {
+      d.items[id] = {
+        id,
+        type: "connector",
+        source: { itemId: from },
+        target: { itemId: to },
+        routing: "straight",
+        start: "none",
+        end: "arrow",
+        stroke: "slate.strong",
+        strokeWidth: 2,
+        strokeStyle: "solid",
+      };
+      d.order.push(id);
+    });
+  const selected = () => [...useUiStore.getState().selection].sort();
+
+  beforeEach(() => {
+    add("a");
+    add("b");
+    add("c");
+    addConnector("k1", "a", "b");
+    addConnector("k2", "b", "c");
+  });
+
+  test("selecting a connector while items are selected leaves only the connector", () => {
+    useUiStore.getState().setSelection(["a", "b"]);
+    useUiStore.getState().setSelection(["a", "b", "k1"]);
+    expect(selected()).toEqual(["k1"]);
+  });
+
+  test("adding items while a connector is selected drops the connector", () => {
+    useUiStore.getState().setSelection(["k1"]);
+    useUiStore.getState().setSelection(["k1", "a"]);
+    expect(selected()).toEqual(["a"]);
+  });
+
+  test("a marquee over items and connectors selects the items; connectors alone select one", () => {
+    useUiStore.getState().setSelection(["a", "b", "c", "k1", "k2"]);
+    expect(selected()).toEqual(["a", "b", "c"]);
+    useUiStore.getState().setSelection([]);
+    useUiStore.getState().setSelection(["k1", "k2"]);
+    expect(selected()).toEqual(["k2"]);
+  });
+
+  test("several non-connector items still select together", () => {
+    useUiStore.getState().setSelection(["a", "b", "c"]);
+    expect(selected()).toEqual(["a", "b", "c"]);
+  });
+});

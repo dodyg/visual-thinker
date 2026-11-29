@@ -211,8 +211,9 @@ describe("clipboard actions", () => {
     expect(pasteFromClipboard({ text })).toBe("pasted");
     expect(itemCount()).toBe(before + 3);
     expect(board().past).toHaveLength(past + 1);
+    // The pasted connector comes along but is not selected: a connector is only ever selected on its own.
     const sel = [...useUiStore.getState().selection];
-    expect(sel).toHaveLength(3);
+    expect(sel).toHaveLength(2);
     const pasted = sel.map((id) => board().doc.items[id]!).filter((i) => i.type === "shape") as ShapeItem[];
     expect(pasted.map((s) => [s.x, s.y])).toEqual([
       [PASTE_OFFSET, PASTE_OFFSET],

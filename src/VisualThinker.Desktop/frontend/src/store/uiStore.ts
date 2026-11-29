@@ -160,7 +160,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   setTool: (tool, shapeKind) =>
     set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind, connectorFrom: null })),
   setSelection: (ids) => {
-    const selection = new Set(ids);
+    const { items } = useBoardStore.getState().doc;
+    const selection = soleConnector(new Set(ids), useUiStore.getState().selection, items);
     set((s) => {
       const topic = s.topic && selection.has(s.topic.mapId) ? s.topic : null;
       return selection.size === 0
@@ -171,6 +172,25 @@ export const useUiStore = create<UiStore>()((set) => ({
   setEditing: (id) => set({ editing: id, editSeed: null }),
   startEditing: (id, seed) => set({ editing: id, editSeed: seed ?? null }),
 }));
+
+/**
+ * A connector is only ever selected on its own (it has its own toolbar and handles, and moving or grouping it with
+ * shapes means nothing). When a selection mixes them, the connector that was just added wins; otherwise the
+ * connectors that were already selected are dropped in favour of the items that were just added.
+ */
+export function soleConnector(next: Set<Id>, prev: ReadonlySet<Id>, items: Record<Id, Item>): Set<Id> {
+  const isConnector = (id: Id) => items[id]?.type === "connector";
+  const connectors = [...next].filter(isConnector);
+  if (connectors.length === 0 || (connectors.length === 1 && next.size === 1)) return next;
+  const others = [...next].filter((id) => !isConnector(id));
+  const newItems = others.filter((id) => !prev.has(id));
+  const newConnectors = connectors.filter((id) => !prev.has(id));
+  // Only a connector was just picked (a click, Shift+click): it replaces what was selected.
+  if (newItems.length === 0 && newConnectors.length > 0) return new Set([newConnectors[newConnectors.length - 1]!]);
+  // Items were picked (a click, a marquee, a paste): connectors do not come along.
+  if (others.length > 0) return new Set(others);
+  return new Set([newConnectors[newConnectors.length - 1] ?? connectors[0]!]);
+}
 
 /** Prunes selection, editing and hover when their items disappear from the document. */
 export function pruneUiState(): void {
