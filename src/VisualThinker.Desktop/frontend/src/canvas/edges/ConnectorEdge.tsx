@@ -32,6 +32,8 @@ import { useUiStore } from "@/store/uiStore";
 import { ConnectorVisual } from "@/visuals/ConnectorVisual";
 
 const HIT_WIDTH = 12;
+/** Screen px the connector toolbar needs above the route (its height plus a gap). */
+const TOOLBAR_ROOM = 180;
 const MARKERS: EndMarker[] = ["none", "arrow", "triangle", "circle", "diamond"];
 
 interface DragState {
@@ -218,17 +220,17 @@ function ConnectorToolbarContent({ c }: { c: ConnectorItem }) {
   );
   return (
     <div
-      className="bg-background flex w-max max-w-[30rem] flex-wrap items-center gap-x-2 gap-y-1 rounded-md border p-1.5 shadow-md"
+      className="bg-background flex w-max max-w-[17rem] flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border p-1.5 shadow-md"
       data-testid="connector-toolbar"
       role="toolbar"
       aria-label={t("conn.format")}
     >
-      <div className="flex gap-1" role="group" aria-label={t("fmt.color")}>
+      <div className="grid w-full grid-cols-10 gap-1.5" role="group" aria-label={t("fmt.color")}>
         {HUE_ORDER.map((hue: Hue) => (
           <button
             key={hue}
             type="button"
-            className="size-5 rounded-full border"
+            className="size-5 justify-self-center rounded-full border"
             style={{ background: HUE_TABLE[hue].base }}
             aria-label={hue}
             title={hue}
@@ -300,7 +302,7 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
   const [drag, setDrag] = useState<DragState | null>(null);
   const [labelT, setLabelT] = useState<number | null>(null); // while the label is being dragged
   const editing = useUiStore((s) => s.editing === id);
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, getViewport } = useReactFlow();
 
   const rest = useMemo(() => {
     const src = c ? endRect(srcItem, c.source) : null;
@@ -317,6 +319,14 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
     : null;
   // The toolbar sits above the whole route (not on its middle), so it never covers the line or its end handles.
   const bounds = layoutBounds(layout, c.strokeWidth);
+  // ... and above the two items it joins, so it does not cover them (a short link between side-by-side shapes would
+  // otherwise put the toolbar over their top halves).
+  const joinedRects = [endRect(srcItem, c.source), endRect(tgtItem, c.target)].flatMap((r) => (r ? [r] : []));
+  const toolbarTop = Math.min(bounds.y, ...joinedRects.map((r) => r.y));
+  const toolbarBottom = Math.max(bounds.y + bounds.h, ...joinedRects.map((r) => r.y + r.h));
+  // With no room above (the route is near the top of the view), the toolbar goes below instead of running off screen.
+  const view = selected ? getViewport() : { x: 0, y: 0, zoom: 1 };
+  const below = toolbarTop * view.zoom + view.y < TOOLBAR_ROOM;
 
   return (
     <g data-testid={`connector-${id}`} data-routing={c.routing}>
@@ -384,8 +394,8 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
       <EdgeToolbar
         edgeId={id}
         x={mid.x}
-        y={bounds.y - 10}
-        alignY="bottom"
+        y={below ? toolbarBottom + 10 : toolbarTop - 10}
+        alignY={below ? "top" : "bottom"}
         isVisible={selected === true && drag === null && !editing}
       >
         <ConnectorToolbarContent c={c} />
