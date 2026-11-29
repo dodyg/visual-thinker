@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import { Button } from "@/components/ui/button";
+import { ShapeIcon } from "@/components/ShapeIcon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ShapeKind } from "@/model/types";
@@ -126,10 +127,11 @@ export function Toolbar() {
               <Button
                 key={kind}
                 variant={tool === "shape" && shapeKind === kind ? "secondary" : "ghost"}
-                className="justify-start"
+                className="justify-start gap-3"
                 data-testid={`more-${kind}`}
                 onClick={() => setTool("shape", kind)}
               >
+                <ShapeIcon kind={kind} className="text-muted-foreground shrink-0" />
                 {t(`shape.${kind}` as StringKey)}
               </Button>
             ))}

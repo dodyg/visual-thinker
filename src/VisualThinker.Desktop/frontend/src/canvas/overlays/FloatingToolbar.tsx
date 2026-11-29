@@ -3,6 +3,7 @@ import { useGestureSettled } from "./useGestureSettled";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic } from "lucide-react";
 import { useMemo } from "react";
 import { Choice } from "@/components/Choice";
+import { ShapeIcon } from "@/components/ShapeIcon";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Toggle } from "@/components/ui/toggle";
@@ -112,6 +113,7 @@ export function FloatingToolbar() {
             <SelectContent>
               {KINDS.map((k) => (
                 <SelectItem key={k} value={k}>
+                  <ShapeIcon kind={k} className="text-muted-foreground" />
                   {t(`shape.${k}` as StringKey)}
                 </SelectItem>
               ))}
