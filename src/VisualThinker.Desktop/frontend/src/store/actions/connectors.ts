@@ -1,6 +1,6 @@
 import type { ColorRef, ConnectorEnd, ConnectorItem, Id, Label, ShapeKind, Side } from "@/model/types";
 import { attachRect, facingSide, placeWithSideAt } from "@/geometry/connectorLayout";
-import type { Point } from "@/geometry/connectors";
+import { anchorPoint, faces, type Point } from "@/geometry/connectors";
 import { DEFAULT_SIZES } from "@/model/defaults";
 import { newId } from "@/model/ids";
 import { addShape, snap } from "./items";
@@ -91,6 +91,31 @@ export function updateConnectors(ids: Iterable<Id>, patch: ConnectorStyle): void
     for (const id of list) {
       const item = d.items[id];
       if (item?.type === "connector") Object.assign(item, patch);
+    }
+  });
+}
+
+/**
+ * After shapes were moved: drops the pinned side of a connector end that now points away from the other end (the line
+ * would run back through its own shape), so the connector picks its sides automatically again. Joins the move's gesture.
+ */
+export function releaseBackwardPins(moved: ReadonlySet<Id>): void {
+  useBoardStore.getState().apply("Reroute connectors", (d) => {
+    for (const item of Object.values(d.items)) {
+      if (item.type !== "connector") continue;
+      if (!moved.has(item.source.itemId) && !moved.has(item.target.itemId)) continue;
+      const src = attachRect(d.items[item.source.itemId]);
+      const tgt = attachRect(d.items[item.target.itemId]);
+      if (!src || !tgt) continue;
+      const { side: sa } = item.source;
+      const { side: ta } = item.target;
+      const backwards = (side: Side | undefined, own: typeof src, other: typeof src) =>
+        !!side &&
+        !faces(anchorPoint(own, side), side, { x: other.x + other.w / 2, y: other.y + other.h / 2 });
+      const dropSource = backwards(sa, src, tgt);
+      const dropTarget = backwards(ta, tgt, src);
+      if (dropSource) delete item.source.side;
+      if (dropTarget) delete item.target.side;
     }
   });
 }

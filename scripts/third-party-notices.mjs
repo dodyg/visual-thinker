@@ -67,11 +67,16 @@ for (const path of [...seen].sort()) {
 }
 
 // NuGet: packages in the published app's deps.json, license from the package's nuspec
+// (the desktop app and the MCP server are published into the same folder; each has its own deps.json)
 const depsFile = join(publish, "VisualThinker.Desktop.deps.json");
 if (!existsSync(depsFile)) throw new Error(`Missing ${depsFile}; run dotnet publish first.`);
-const deps = JSON.parse(readFileSync(depsFile, "utf8"));
+const depsFiles = readdirSync(publish).filter((f) => f.endsWith(".deps.json"));
+const libraries = new Map();
+for (const f of depsFiles) {
+  for (const [key, lib] of Object.entries(JSON.parse(readFileSync(join(publish, f), "utf8")).libraries)) libraries.set(key, lib);
+}
 const nuget = process.env.NUGET_PACKAGES ?? join(homedir(), ".nuget", "packages");
-for (const [key, lib] of Object.entries(deps.libraries)) {
+for (const [key, lib] of libraries) {
   if (lib.type !== "package") continue;
   const [id, version] = key.split("/");
   const dir = join(nuget, id.toLowerCase(), version);

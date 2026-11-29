@@ -42,7 +42,7 @@ export function ConnectorGuide() {
         <div
           role="status"
           data-testid="connector-hint"
-          className="pointer-events-none rounded-full border bg-popover px-4 py-1.5 text-sm text-popover-foreground shadow-md"
+          className="pointer-events-none rounded-md border bg-popover px-4 py-1.5 text-sm text-popover-foreground shadow-md"
         >
           {t(from ? "connector.hintEnd" : "connector.hintStart")}
         </div>

@@ -20,8 +20,8 @@ describe("contrast", () => {
 });
 
 describe("palette", () => {
-  test("has 10 hues in order, each with three shades", () => {
-    expect(HUE_ORDER).toHaveLength(10);
+  test("has 15 offered hues in order, each with three shades", () => {
+    expect(HUE_ORDER).toHaveLength(15);
     for (const hue of HUE_ORDER) expect(Object.keys(HUE_TABLE[hue])).toEqual(["soft", "base", "strong"]);
   });
 
@@ -46,7 +46,7 @@ describe("palette", () => {
 describe("resolveColor", () => {
   test("light theme returns palette hex, custom hex as is, none as null", () => {
     expect(resolveColor("sky.soft", "light")).toBe("#E3F0FD");
-    expect(resolveColor("rose.strong", "light", "stroke")).toBe("#A12866");
+    expect(resolveColor("rose.strong", "light", "stroke")).toBe("#A1182F");
     expect(resolveColor("#abcdef", "light")).toBe("#ABCDEF");
     expect(resolveColor("none", "light")).toBeNull();
   });

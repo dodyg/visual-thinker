@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { setMeasurerForTests } from "@/canvas/measurer";
+import { shapePath } from "@/geometry/shapes";
 import { MIN_SIZE, fittedHeight, neededHeight } from "@/geometry/autogrow";
 import type { Measurer } from "@/geometry/text";
 import { handleKey } from "@/features/shortcuts/keymap";
@@ -60,7 +61,7 @@ describe("styles", () => {
     const t = addShape("text", 0, 0);
     updateTextStyle([a], { color: "rose.strong" });
     setHue([a, t], "teal");
-    expect(get(a).style).toMatchObject({ fill: "teal.soft", stroke: "teal.strong" });
+    expect(get(a).style).toMatchObject({ fill: "teal.base", stroke: "teal.strong" });
     expect(get(a).style.text.color).toBeUndefined();
     expect(get(t).style).toMatchObject({ fill: "none", stroke: "none" });
   });
@@ -90,6 +91,16 @@ describe("styles", () => {
     expect(get(id).kind).toBe("rectangle");
     setCornerRadius([id], 4);
     expect(get(id).kind).toBe("roundedRectangle");
+  });
+
+  test("soft and fully round corner steps are accepted and clamp to the shape", () => {
+    const id = addShape("rectangle", 0, 0);
+    for (const r of [24, 32, 999] as const) {
+      setCornerRadius([id], r);
+      expect(get(id).style.cornerRadius).toBe(r);
+    }
+    const { d } = shapePath("roundedRectangle", 100, 40, 999);
+    expect(d).toContain("A20 20");
   });
 
   test("unknown ids are ignored", () => {

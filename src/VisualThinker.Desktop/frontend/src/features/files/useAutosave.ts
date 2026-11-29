@@ -22,7 +22,8 @@ export function viewportOnly(a: DocState, b: DocState): boolean {
     a.exportedTheme === b.exportedTheme &&
     a.lastStickyColor === b.lastStickyColor &&
     a.canvas.grid === b.canvas.grid &&
-    a.canvas.minimap === b.canvas.minimap
+    a.canvas.minimap === b.canvas.minimap &&
+    a.canvas.zoomControls === b.canvas.zoomControls
   );
 }
 

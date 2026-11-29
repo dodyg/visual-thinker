@@ -5,15 +5,15 @@ import type { Hue, Id, MindMapItem, Topic } from "@/model/types";
 
 /** Branch colours in palette order, Slate skipped: first-level branch i gets BRANCH_HUES[i % 9]. */
 export const BRANCH_HUES: readonly Hue[] = [
-  "coral",
-  "tangerine",
-  "sunflower",
-  "sage",
-  "teal",
   "sky",
   "indigo",
   "lavender",
+  "magenta",
+  "teal",
+  "forest",
   "rose",
+  "tangerine",
+  "sunflower",
 ];
 
 type Topics = MindMapItem["topics"];

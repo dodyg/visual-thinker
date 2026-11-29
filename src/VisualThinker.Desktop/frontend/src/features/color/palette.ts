@@ -7,30 +7,42 @@ export type Theme = "light" | "dark";
  * fails the 4.5:1 rule).
  */
 export const HUE_TABLE: Record<Hue, Record<Shade, string>> = {
-  slate: { soft: "#F1F5F9", base: "#94A3B8", strong: "#334155" },
+  white: { soft: "#FFFFFF", base: "#FFFFFF", strong: "#4B5563" },
+  silver: { soft: "#F1F3F6", base: "#C9CED6", strong: "#4B5563" },
+  slate: { soft: "#F1F5F9", base: "#8A95A3", strong: "#334155" },
+  charcoal: { soft: "#E7E9ED", base: "#667180", strong: "#1F2937" },
   coral: { soft: "#FDE8E6", base: "#F07167", strong: "#B4232F" },
-  tangerine: { soft: "#FFEEDD", base: "#F79A4D", strong: "#A04E0F" },
-  sunflower: { soft: "#FEF6D8", base: "#F2C94C", strong: "#8A6A0C" },
+  tangerine: { soft: "#FFEEDD", base: "#F28B30", strong: "#A04E0F" },
+  sunflower: { soft: "#FEF6D8", base: "#FACC2E", strong: "#8A6A0C" },
   sage: { soft: "#E6F4EA", base: "#6FCF97", strong: "#237A4B" },
-  teal: { soft: "#DFF5F3", base: "#3CBFB4", strong: "#146C66" },
-  sky: { soft: "#E3F0FD", base: "#5AA6F0", strong: "#1D5FA8" },
-  indigo: { soft: "#E9E8FD", base: "#7B78F0", strong: "#3C37A8" },
-  lavender: { soft: "#F2E8FC", base: "#B07CE8", strong: "#6B2FA8" },
-  rose: { soft: "#FDE7F1", base: "#EC79AE", strong: "#A12866" },
+  teal: { soft: "#DFF5F3", base: "#1FAD9F", strong: "#146C66" },
+  forest: { soft: "#E1F1EA", base: "#1D8467", strong: "#14563F" },
+  olive: { soft: "#F3EEE2", base: "#87734F", strong: "#6B5836" },
+  clay: { soft: "#F8E6E4", base: "#B35B5A", strong: "#8A3433" },
+  sky: { soft: "#E3F0FD", base: "#2077CD", strong: "#1D5FA8" },
+  indigo: { soft: "#E9E8FD", base: "#6363F1", strong: "#3C37A8" },
+  lavender: { soft: "#F2E8FC", base: "#8E3BDD", strong: "#6B2FA8" },
+  magenta: { soft: "#F8E6FB", base: "#BF30D4", strong: "#8E1A9E" },
+  rose: { soft: "#FDE7F1", base: "#D53C56", strong: "#A1182F" },
 };
 
-/** Hue order used by the colour picker and by mind map branches (branches skip slate). */
+/** Colours the picker offers, in its grid order (Coral and Sage stay valid for older documents but are not offered). */
 export const HUE_ORDER: readonly Hue[] = [
+  "white",
+  "silver",
   "slate",
-  "coral",
-  "tangerine",
-  "sunflower",
-  "sage",
-  "teal",
+  "charcoal",
   "sky",
   "indigo",
   "lavender",
+  "magenta",
+  "teal",
+  "forest",
+  "olive",
+  "clay",
   "rose",
+  "tangerine",
+  "sunflower",
 ];
 
 export const STICKY_TABLE: Record<StickyColor, string> = {

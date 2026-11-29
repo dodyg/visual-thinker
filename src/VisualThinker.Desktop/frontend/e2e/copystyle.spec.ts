@@ -43,7 +43,7 @@ test("copy a shape's style, paste on another shape (one undo) and skip a sticky 
   const [note] = await byType(page, "sticky");
   await select(page, [s1!.id]);
   await page.getByTestId("color-picker").click();
-  await page.getByTestId("hue-coral").click();
+  await page.getByTestId("hue-rose").click();
   await page.keyboard.press("Escape");
   await select(page, [s1!.id]);
   await page.getByTestId("text-font").waitFor();
@@ -53,7 +53,7 @@ test("copy a shape's style, paste on another shape (one undo) and skip a sticky 
   const depth = await page.evaluate(() => (window as unknown as Hook).__vt.board.getState().past.length);
   await page.keyboard.press("Control+Alt+v");
   const [, after] = await byType(page, "shape");
-  expect(after!.style).toMatchObject({ fill: "coral.soft", stroke: "coral.strong" });
+  expect(after!.style).toMatchObject({ fill: "rose.base", stroke: "rose.strong" });
   expect((await byType(page, "sticky"))[0]!.color).toBe(note!.color);
   expect(await page.evaluate(() => (window as unknown as Hook).__vt.board.getState().past.length)).toBe(depth + 1);
 

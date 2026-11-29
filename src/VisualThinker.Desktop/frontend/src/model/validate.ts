@@ -37,6 +37,13 @@ export interface ValidationResult {
 type Rec = Record<string, unknown>;
 
 const HUES: readonly Hue[] = [
+  "white",
+  "silver",
+  "charcoal",
+  "forest",
+  "olive",
+  "clay",
+  "magenta",
   "slate",
   "coral",
   "tangerine",
@@ -75,7 +82,8 @@ const SHAPE_KINDS: readonly ShapeKind[] = [
 ];
 const SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 const MARKERS: readonly EndMarker[] = ["none", "arrow", "triangle", "circle", "diamond"];
-const COLOR_RE = /^(slate|coral|tangerine|sunflower|sage|teal|sky|indigo|lavender|rose)\.(soft|base|strong)$/;
+const COLOR_RE =
+  /^(white|silver|slate|charcoal|coral|tangerine|sunflower|sage|teal|forest|olive|clay|sky|indigo|lavender|magenta|rose)\.(soft|base|strong)$/;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -135,7 +143,7 @@ function shapeStyle(v: unknown): ShapeStyle {
     stroke: colorRef(r.stroke, d.stroke),
     strokeWidth: pick(r.strokeWidth, [1, 2, 3, 4] as const, d.strokeWidth),
     strokeStyle: pick(r.strokeStyle, ["solid", "dashed", "dotted"] as const, d.strokeStyle),
-    cornerRadius: pick(r.cornerRadius, [0, 4, 8, 16] as const, d.cornerRadius),
+    cornerRadius: pick(r.cornerRadius, [0, 4, 8, 16, 24, 32, 999] as const, d.cornerRadius),
     shadow: pick(r.shadow, ["none", "soft"] as const, d.shadow),
     opacity: clamp(r.opacity, 0.1, 1, 1),
     text: textStyle(r.text),
@@ -280,6 +288,7 @@ export function validateDoc(raw: unknown): ValidationResult {
     doc.canvas = {
       grid: raw.canvas.grid !== false,
       minimap: raw.canvas.minimap === true,
+      zoomControls: raw.canvas.zoomControls !== false,
       viewport: {
         x: clamp(vp.x, -1e7, 1e7, 0),
         y: clamp(vp.y, -1e7, 1e7, 0),

@@ -1,6 +1,22 @@
 export type Id = string; // nanoid(12), URL-safe
 export type Hue =
-  "slate" | "coral" | "tangerine" | "sunflower" | "sage" | "teal" | "sky" | "indigo" | "lavender" | "rose";
+  | "white"
+  | "silver"
+  | "slate"
+  | "charcoal"
+  | "coral"
+  | "tangerine"
+  | "sunflower"
+  | "sage"
+  | "teal"
+  | "forest"
+  | "olive"
+  | "clay"
+  | "sky"
+  | "indigo"
+  | "lavender"
+  | "magenta"
+  | "rose";
 export type Shade = "soft" | "base" | "strong";
 export type StickyColor = "butter" | "peach" | "blush" | "lilac" | "sky" | "mint" | "pistachio" | "paper";
 /** 'sky.soft' | '#A1B2C3' (custom) | 'none' */
@@ -43,7 +59,8 @@ export interface ShapeStyle {
   stroke: ColorRef;
   strokeWidth: 1 | 2 | 3 | 4;
   strokeStyle: "solid" | "dashed" | "dotted";
-  cornerRadius: 0 | 4 | 8 | 16;
+  /** 0 = sharp ... 32 = very soft; 999 = fully round ends (the radius is clamped to half the shorter side). */
+  cornerRadius: 0 | 4 | 8 | 16 | 24 | 32 | 999;
   shadow: "none" | "soft";
   opacity: number; // 0.1..1
   text: TextStyle;
@@ -144,7 +161,7 @@ export interface ExportOptions {
 export interface BoardDoc {
   schemaVersion: 1;
   app: { name: string; version: string };
-  canvas: { grid: boolean; minimap: boolean; viewport: { x: number; y: number; zoom: number } };
+  canvas: { grid: boolean; minimap: boolean; zoomControls: boolean; viewport: { x: number; y: number; zoom: number } };
   exportOptions?: ExportOptions;
   exportedTheme?: "light" | "dark";
   lastStickyColor?: StickyColor;

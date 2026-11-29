@@ -4,6 +4,7 @@ using NeoAstra.Desktop;
 using NeoAstra.Desktop.Opener;
 using NeoAstra.Rpc;
 using VisualThinker.Core;
+using VisualThinker.Core.Agent;
 using VisualThinker.Desktop.Composition;
 using VisualThinker.Desktop.Rpc;
 using VisualThinker.Desktop.Rpc.Dtos;
@@ -82,6 +83,10 @@ internal static class Program
                 services.Shell.Attach(desktop, application.Dispatcher);
             });
 
+            // Agents (MCP) reach the open board through a per-user named pipe; see docs/MCP.md.
+            var agentPipe = new AgentPipeServer(services.Agent, services.Log);
+            agentPipe.Start();
+
             app.UseRpc(rpc =>
             {
                 rpc.AddBoardService(
@@ -91,9 +96,12 @@ internal static class Program
                 services.Close.UsePublisher((boardId, action) => flushRequested.PublishAsync(new FlushRequestedEvent(boardId, action)).AsTask());
                 var openRequested = rpc.AddBoardEventsOpenRequestedEvent();
                 services.Launch.UsePublisher(path => openRequested.PublishAsync(new OpenRequestedEvent(path)).AsTask());
-                rpc.AddSettingsService(new SettingsService(services.Settings));
+                rpc.AddSettingsService(new SettingsService(services.Settings, services.Agent));
                 rpc.AddExporterService(new ExporterService(services.Renderer, services.Shell, services.Log));
                 rpc.AddAppService(new AppService(services.Log, services.Shell));
+                rpc.AddAgentService(new AgentService(services.Agent));
+                var commandRequested = rpc.AddAgentEventsCommandRequestedEvent();
+                services.Agent.UsePublisher(command => commandRequested.PublishAsync(command).AsTask());
 #if DEBUG
                 rpc.AddDebugService(new DebugService());
 #endif
@@ -138,6 +146,11 @@ internal static class Program
 [JsonSerializable(typeof(OpenLinkResponse))]
 [JsonSerializable(typeof(ExitRequest))]
 [JsonSerializable(typeof(ExitResponse))]
+[JsonSerializable(typeof(AgentReadyRequest))]
+[JsonSerializable(typeof(AgentReadyResponse))]
+[JsonSerializable(typeof(AgentRespondRequest))]
+[JsonSerializable(typeof(AgentRespondResponse))]
+[JsonSerializable(typeof(AgentCommandEvent))]
 [JsonSerializable(typeof(ExportPngRequest))]
 [JsonSerializable(typeof(ExportResponse))]
 [JsonSerializable(typeof(CopyPngRequest))]

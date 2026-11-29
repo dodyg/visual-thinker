@@ -206,7 +206,7 @@ function ExportForm({ onDone }: { onDone(): void }) {
       </div>
 
       <div
-        className="bg-muted flex min-h-40 items-center justify-center rounded-lg border p-2"
+        className="bg-muted flex min-h-40 items-center justify-center rounded-md border p-2"
         role="group"
         aria-label={t("export.preview")}
         data-testid="export-preview"

@@ -47,8 +47,10 @@ export function MainMenu() {
   const api = useApi();
   const grid = useBoardStore((s) => s.doc.canvas.grid);
   const minimap = useBoardStore((s) => s.doc.canvas.minimap);
+  const zoomControls = useBoardStore((s) => s.doc.canvas.zoomControls);
   const theme = useUiStore((s) => s.themeSetting);
   const language = useUiStore((s) => s.language);
+  const agentAccess = useUiStore((s) => s.agentAccess);
   const [recent, setRecent] = useState<RecentItem[]>([]);
 
   const loadRecent = (open: boolean) => {
@@ -59,7 +61,7 @@ export function MainMenu() {
       .catch(() => setRecent([]));
   };
 
-  const setCanvas = (key: "grid" | "minimap", value: boolean) =>
+  const setCanvas = (key: "grid" | "minimap" | "zoomControls", value: boolean) =>
     useBoardStore.getState().applySilent((d) => {
       d.canvas[key] = value;
     });
@@ -127,6 +129,17 @@ export function MainMenu() {
           </MenubarCheckboxItem>
           <MenubarCheckboxItem checked={minimap} onCheckedChange={(v) => setCanvas("minimap", v)}>
             {t("view.minimap")}
+          </MenubarCheckboxItem>
+          <MenubarCheckboxItem checked={zoomControls} onCheckedChange={(v) => setCanvas("zoomControls", v)}>
+            {t("view.zoomControls")}
+          </MenubarCheckboxItem>
+          <MenubarSeparator />
+          <MenubarCheckboxItem
+            checked={agentAccess}
+            onCheckedChange={(v) => void updatePreferences(api, { agentAccess: v }).catch(() => undefined)}
+            data-testid="menu-agent-access"
+          >
+            {t("view.agentAccess")}
           </MenubarCheckboxItem>
           <MenubarSeparator />
           <MenubarItem onSelect={() => getCanvasCommands()?.zoomToFit()}>

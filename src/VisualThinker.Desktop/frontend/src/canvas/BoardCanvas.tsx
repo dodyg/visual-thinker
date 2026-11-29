@@ -3,6 +3,7 @@ import {
   Background,
   BackgroundVariant,
   ConnectionMode,
+  Controls,
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
@@ -38,6 +39,7 @@ import { addMindMap, editTopic } from "@/store/actions/mindmap";
 import { SharedDefs } from "@/visuals/defs";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
 import { ConnectorGuide } from "./overlays/ConnectorGuide";
+import { ItemContextMenu } from "./overlays/ItemContextMenu";
 import { FloatingToolbar } from "./overlays/FloatingToolbar";
 import { MapToolbar } from "./overlays/MapToolbar";
 import { ShapeNode } from "./nodes/ShapeNode";
@@ -87,7 +89,9 @@ function Canvas() {
   const connectorFrom = useUiStore((s) => s.connectorFrom);
   const nodes = useMemo(() => {
     const flow = toFlowNodes(doc, selection, topic);
-    return connectorFrom ? flow.map((n) => (n.id === connectorFrom ? { ...n, className: "connector-source" } : n)) : flow;
+    return connectorFrom
+      ? flow.map((n) => (n.id === connectorFrom ? { ...n, className: "connector-source" } : n))
+      : flow;
   }, [doc, selection, topic, connectorFrom]);
   const edges = useMemo(() => toFlowEdges(doc, selection, topic), [doc, selection, topic]);
 
@@ -228,54 +232,68 @@ function Canvas() {
   }, [fitView]);
 
   return (
-    <ReactFlow
-      className={connecting ? "connector-mode" : undefined}
-      nodes={nodes}
-      edges={edges}
-      edgeTypes={edgeTypes}
-      onConnect={onConnect}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
-      onConnectEnd={onConnectEnd}
-      onEdgeClick={onEdgeClick}
-      onEdgeDoubleClick={onEdgeDoubleClick}
-      isValidConnection={(c) => c.source !== c.target}
-      nodeTypes={nodeTypes}
-      onNodesChange={onNodesChange}
-      onNodeDragStart={onDragStart}
-      onNodeDragStop={onDragStop}
-      onSelectionDragStart={onDragStart}
-      onSelectionDragStop={onDragStop}
-      onMoveEnd={onMoveEnd}
-      onPaneClick={onPaneClick}
-      zoomOnDoubleClick={false}
-      disableKeyboardA11y
-      defaultViewport={doc.canvas.viewport}
-      minZoom={0.1}
-      maxZoom={4}
-      panOnScroll
-      zoomOnScroll={false}
-      zoomActivationKeyCode="Control"
-      panActivationKeyCode="Space"
-      panOnDrag={[1]}
-      selectionOnDrag
-      multiSelectionKeyCode="Shift"
-      deleteKeyCode={null}
-      snapToGrid={false}
-      connectionMode={ConnectionMode.Loose}
-      forceColorMode={theme}
-      ariaLabelConfig={ariaLabels}
-      style={{ background: NEUTRALS[theme].canvas, color: NEUTRALS[theme].text }}
-      proOptions={{ hideAttribution: true }}
-    >
-      {doc.canvas.grid && <Background variant={BackgroundVariant.Dots} gap={16} size={1} color={NEUTRALS[theme].gridDot} />}
-      <AlignmentGuides />
-      <ConnectorGuide />
-      <FloatingToolbar />
-      <MapToolbar />
-      <StickyToolbar />
-      {doc.canvas.minimap && <MiniMap position="bottom-right" pannable zoomable />}
-    </ReactFlow>
+    <ItemContextMenu>
+      <ReactFlow
+        className={connecting ? "connector-mode" : undefined}
+        nodes={nodes}
+        edges={edges}
+        edgeTypes={edgeTypes}
+        onConnect={onConnect}
+        onDragOver={onDragOver}
+        onDrop={onDrop}
+        onConnectEnd={onConnectEnd}
+        onEdgeClick={onEdgeClick}
+        onEdgeDoubleClick={onEdgeDoubleClick}
+        isValidConnection={(c) => c.source !== c.target}
+        nodeTypes={nodeTypes}
+        onNodesChange={onNodesChange}
+        onNodeDragStart={onDragStart}
+        onNodeDragStop={onDragStop}
+        onNodeClick={() => useUiStore.setState({ toolbarHidden: false })}
+        onSelectionDragStart={onDragStart}
+        onSelectionDragStop={onDragStop}
+        onMoveEnd={onMoveEnd}
+        onPaneClick={onPaneClick}
+        elevateEdgesOnSelect={false}
+        zoomOnDoubleClick={false}
+        disableKeyboardA11y
+        defaultViewport={doc.canvas.viewport}
+        minZoom={0.1}
+        maxZoom={4}
+        panOnScroll
+        zoomOnScroll={false}
+        zoomActivationKeyCode="Control"
+        panActivationKeyCode="Space"
+        panOnDrag={[1]}
+        selectionOnDrag
+        multiSelectionKeyCode="Shift"
+        deleteKeyCode={null}
+        snapToGrid={false}
+        connectionMode={ConnectionMode.Loose}
+        forceColorMode={theme}
+        ariaLabelConfig={ariaLabels}
+        style={{ background: NEUTRALS[theme].canvas, color: NEUTRALS[theme].text }}
+        proOptions={{ hideAttribution: true }}
+      >
+        {doc.canvas.grid && (
+          <Background variant={BackgroundVariant.Dots} gap={16} size={1} color={NEUTRALS[theme].gridDot} />
+        )}
+        <AlignmentGuides />
+        <ConnectorGuide />
+        <FloatingToolbar />
+        <MapToolbar />
+        <StickyToolbar />
+        {doc.canvas.zoomControls && (
+          <Controls
+            position="bottom-right"
+            orientation="horizontal"
+            showInteractive={false}
+            style={{ marginRight: doc.canvas.minimap ? 225 : 15 }}
+          />
+        )}
+        {doc.canvas.minimap && <MiniMap position="bottom-right" pannable zoomable />}
+      </ReactFlow>
+    </ItemContextMenu>
   );
 }
 
