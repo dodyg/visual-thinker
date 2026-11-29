@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { PATH_SHAPES, shapePath, TOPIC_SHAPES } from "@/features/mindmap/shapes";
+import { shapePath, TOPIC_SHAPES } from "@/features/mindmap/shapes";
 import { NodeToolbar, Position } from "@xyflow/react";
 import { useGestureSettled } from "./useGestureSettled";
 import { Choice } from "@/components/Choice";
@@ -17,14 +17,20 @@ import { topicKey, useUiStore } from "@/store/uiStore";
 
 function ShapeGlyph({ kind }: { kind: TopicShape }) {
   const round = kind === "circle";
+  const path = shapePath(kind, round ? 12 : 16, round ? 12 : 10);
   return (
-    <svg width={18} height={14} viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth={1.3} aria-hidden>
+    <svg width={18} height={14} viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth={1.2} aria-hidden>
       {kind === "pill" && <rect x={1} y={3} width={16} height={8} rx={4} />}
       {kind === "box" && <rect x={1} y={3} width={16} height={8} rx={2} />}
       {kind === "underline" && <path d="M2 12h14" strokeLinecap="round" />}
       {(kind === "underline" || kind === "plain") && <path d="M5 7h8" strokeLinecap="round" opacity={0.5} />}
-      {PATH_SHAPES.includes(kind) && (
-        <path d={shapePath(kind, round ? 12 : 16, round ? 12 : 10)} transform={`translate(${round ? 3 : 1} ${round ? 1 : 2})`} />
+      {path !== "" && (
+        <path
+          d={path}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          transform={`translate(${round ? 3 : 1} ${round ? 1 : 2})`}
+        />
       )}
     </svg>
   );
@@ -101,17 +107,43 @@ export function MapToolbar() {
             setTopicText(map.id, topic.topicId, { font: shown.style.font === "hand" ? undefined : "hand" }),
           )}
         </div>
-        <Choice
-          value={topicShape(map, topic.topicId)}
-          label={t("map.shape")}
-          testId="topic-shape"
-          onChange={(v) => setTopicShape(map.id, topic.topicId, v)}
-          options={TOPIC_SHAPES.map((s) => ({
-            value: s,
-            content: <ShapeGlyph kind={s} />,
-            label: t(`map.shape.${s}` as StringKey),
-          }))}
-        />
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button size="sm" variant="outline" aria-label={t("map.shape")} title={t("map.shape")} data-testid="topic-shape">
+              <ShapeGlyph kind={topicShape(map, topic.topicId)} />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-2" data-testid="topic-shape-picker">
+            <div className="grid grid-cols-6 gap-1">
+              {TOPIC_SHAPES.map((s) => {
+                const label = t(`map.shape.${s}` as StringKey);
+                return (
+                  <Button
+                    key={s}
+                    size="icon-sm"
+                    variant={topicShape(map, topic.topicId) === s ? "secondary" : "ghost"}
+                    aria-label={label}
+                    title={label}
+                    data-testid={`topic-shape-${s}`}
+                    onClick={() => setTopicShape(map.id, topic.topicId, s)}
+                  >
+                    <ShapeGlyph kind={s} />
+                  </Button>
+                );
+              })}
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2 w-full"
+              disabled={map.topics[topic.topicId]?.shape === undefined}
+              data-testid="topic-shape-default"
+              onClick={() => setTopicShape(map.id, topic.topicId, undefined)}
+            >
+              {t("map.shapeDefault")}
+            </Button>
+          </PopoverContent>
+        </Popover>
         <Popover>
           <PopoverTrigger asChild>
             <Button size="sm" variant="outline" aria-label={t("map.icon")} title={t("map.icon")} data-testid="topic-icon-button">

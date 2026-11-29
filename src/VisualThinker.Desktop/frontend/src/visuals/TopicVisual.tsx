@@ -1,4 +1,4 @@
-import { PATH_SHAPES, shapePath } from "@/features/mindmap/shapes";
+import { OPEN_SHAPES, PATH_SHAPES, shapeInsetBottom, shapePath } from "@/features/mindmap/shapes";
 import { createElement } from "react";
 import { NEUTRALS, type Theme } from "@/features/color/palette";
 import { resolveColor, resolveTextColor } from "@/features/color/resolve";
@@ -48,7 +48,9 @@ export function TopicVisual({
   const level = topicLevel(map, topicId);
   const k = topicMetrics(map, topicId);
   const shape = topicShape(map, topicId);
-  const boxed = shape !== "underline" && shape !== "plain";
+  const open = OPEN_SHAPES.includes(shape);
+  const boxed = shape !== "underline" && shape !== "plain" && !open;
+  const inset = shapeInsetBottom(shape);
   const filled = level === "root" && boxed; // the root's box is a solid fill with light text
   const hue = branchHue(map, topicId);
   const soft = `${hue}.soft` as ColorRef;
@@ -59,7 +61,7 @@ export function TopicVisual({
   const layout = layoutText(s.label, s.style, Math.max(1, w - 2 * k.padX - space), measurer, s.options);
   const rootFill = resolveColor((topic.color ? `${topic.color}.base` : "slate.strong") as ColorRef, theme, "stroke")!;
   const textColor = filled ? NEUTRALS[theme].canvas : resolveTextColor(soft, undefined, theme);
-  const top = Math.max(0, (h - layout.height) / 2);
+  const top = Math.max(0, (h - inset - layout.height) / 2);
 
   return (
     <g>
@@ -82,6 +84,16 @@ export function TopicVisual({
           strokeWidth={filled ? undefined : 1.5}
         />
       )}
+      {open && (
+        <path
+          d={shapePath(shape, w, h)}
+          fill="none"
+          stroke={base}
+          strokeWidth={shape === "wavy" || shape === "double" ? 1.6 : 1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
       {shape === "underline" && <rect x={0} y={h - 2} width={w} height={2} rx={1} fill={base} />}
       {!hideText && layout.lines.length > 0 && (
         <TextBlock layout={layout} x={k.padX + space} y={top} color={textColor} />
@@ -90,7 +102,7 @@ export function TopicVisual({
         <TopicIconGlyph
           name={topic.icon as TopicIcon}
           x={k.padX}
-          y={(h - iconSize) / 2}
+          y={(h - inset - iconSize) / 2}
           size={iconSize}
           color={textColor}
         />

@@ -2,6 +2,7 @@
 // Deterministic: the same map and measurer always give the same rectangles.
 import { hierarchy, tree, type HierarchyNode } from "d3-hierarchy";
 import type { Rect } from "@/geometry/bounds";
+import { shapeInsetBottom } from "./shapes";
 import { layoutText, SIZE_PX, type LayoutOptions, type Measurer } from "@/geometry/text";
 import type { Id, Label, MindMapItem, TextStyle, TopicShape } from "@/model/types";
 import { children } from "./model";
@@ -48,6 +49,20 @@ const SHAPE_PAD: Partial<Record<TopicShape, { padX: number; padY: number }>> = {
   cloud: { padX: 28, padY: 16 },
   bang: { padX: 34, padY: 22 },
   circle: { padX: 10, padY: 10 },
+  speech: { padX: 14, padY: 8 },
+  thought: { padX: 26, padY: 14 },
+  note: { padX: 14, padY: 8 },
+  banner: { padX: 28, padY: 8 },
+  flag: { padX: 22, padY: 8 },
+  badge: { padX: 26, padY: 16 },
+  heart: { padX: 30, padY: 26 },
+  star: { padX: 46, padY: 36 },
+  shield: { padX: 22, padY: 16 },
+  blob: { padX: 22, padY: 14 },
+  bracket: { padX: 14, padY: 4 },
+  brace: { padX: 16, padY: 4 },
+  wavy: { padX: 4, padY: 6 },
+  double: { padX: 4, padY: 6 },
 };
 
 /** Level metrics adjusted to the shape: boxed shapes need breathing room, underline / plain hug the text. */
@@ -94,7 +109,7 @@ export function topicSize(map: MindMapItem, id: Id, m: Measurer): { w: number; h
   const text = layoutText(s.label, s.style, MAX_TEXT_WIDTH, m, s.options);
   const lineH = Math.max(s.sizePx * 1.3, topicIconSize(map, id));
   const w = Math.max(k.minW, Math.ceil(text.width) + space + 2 * k.padX);
-  const h = Math.ceil(Math.max(text.height, lineH)) + 2 * k.padY;
+  const h = Math.ceil(Math.max(text.height, lineH)) + 2 * k.padY + shapeInsetBottom(topicShape(map, id));
   if (topicShape(map, id) === "circle") {
     // A circle must hold the text block's corners: its diameter is the block's diagonal plus padding.
     const d = Math.ceil(Math.hypot(Math.ceil(text.width) + space, Math.max(text.height, lineH))) + 2 * k.padX;
