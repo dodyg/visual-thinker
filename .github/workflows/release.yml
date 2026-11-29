@@ -37,6 +37,14 @@ jobs:
         shell: pwsh
         run: dotnet tool restore
 
+      - name: Stage frontend client
+        shell: pwsh
+        run: dotnet build src/VisualThinker.Desktop -t:NeoAstraStageFrontendClient
+
+      - name: Restore frontend dependencies
+        shell: pwsh
+        run: npm ci --prefix src/VisualThinker.Desktop/frontend
+
       # Publishes self-contained + ReadyToRun, checks licenses, then runs `dotnet neoastra bundle`.
       - name: Publish and bundle
         shell: pwsh
