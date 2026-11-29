@@ -180,11 +180,11 @@
   "hue.indigo": "Indigo",
   "hue.lavender": "Lavender",
   "hue.rose": "Rose",
-  "color.recent": "Recent colours",
+  "color.recent": "Recent custom colours",
   "color.noRecent": "Custom colours you use appear here",
   "color.noFill": "No fill",
-  "color.noStroke": "No stroke",
-  "color.custom": "Custom…",
+  "color.noStroke": "No border",
+  "color.custom": "Custom colour…",
   "color.hex": "Hex colour",
   "color.apply": "Apply",
   "color.hue": "Hue",
@@ -246,5 +246,8 @@
   "fmt.rowText": "Text",
   "fmt.align": "Text alignment",
   "flow.tidy": "Tidy up",
-  "flow.tidyNeedsSelection": "Select a connected shape (or two or more shapes) to tidy up."
+  "flow.tidyNeedsSelection": "Select a connected shape (or two or more shapes) to tidy up.",
+  "color.title": "Colour theme",
+  "color.titleHint": "Sets the fill and the border together",
+  "color.remove": "Or remove"
 }

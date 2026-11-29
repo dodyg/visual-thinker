@@ -180,11 +180,11 @@
   "hue.indigo": "نيلي",
   "hue.lavender": "خزامي",
   "hue.rose": "وردي",
-  "color.recent": "الألوان الأخيرة",
+  "color.recent": "ألوان مخصصة حديثة",
   "color.noRecent": "تظهر هنا الألوان المخصصة التي تستخدمها",
   "color.noFill": "بدون تعبئة",
-  "color.noStroke": "بدون حد",
-  "color.custom": "مخصص…",
+  "color.noStroke": "بلا حد",
+  "color.custom": "لون مخصص…",
   "color.hex": "اللون بصيغة Hex",
   "color.apply": "تطبيق",
   "color.hue": "التدرج",
@@ -246,5 +246,8 @@
   "fmt.rowText": "النص",
   "fmt.align": "محاذاة النص",
   "flow.tidy": "ترتيب المخطط",
-  "flow.tidyNeedsSelection": "حدد شكلًا متصلًا (أو شكلين أو أكثر) للترتيب."
+  "flow.tidyNeedsSelection": "حدد شكلًا متصلًا (أو شكلين أو أكثر) للترتيب.",
+  "color.title": "سمة اللون",
+  "color.titleHint": "تضبط التعبئة والحد معًا",
+  "color.remove": "أو إزالة"
 }
