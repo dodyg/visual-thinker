@@ -170,6 +170,7 @@
   "map.shape.pill": "Pill",
   "map.shape.box": "Box",
   "map.shape.circle": "Circle",
+  "map.shape.diamond": "Diamond",
   "map.shape.hexagon": "Hexagon",
   "map.shape.speech": "Speech bubble",
   "map.shape.thought": "Thought bubble",

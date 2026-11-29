@@ -139,6 +139,7 @@ export type TopicShape =
   | "box"
   | "circle"
   | "hexagon"
+  | "diamond"
   | "speech"
   | "thought"
   | "note"

@@ -49,6 +49,7 @@ const SHAPE_PAD: Partial<Record<TopicShape, { padX: number; padY: number }>> = {
   cloud: { padX: 28, padY: 16 },
   bang: { padX: 34, padY: 22 },
   circle: { padX: 10, padY: 10 },
+  diamond: { padX: 40, padY: 24 },
   speech: { padX: 14, padY: 8 },
   thought: { padX: 26, padY: 14 },
   note: { padX: 14, padY: 8 },

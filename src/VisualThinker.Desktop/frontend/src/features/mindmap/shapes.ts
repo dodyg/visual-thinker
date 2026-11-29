@@ -7,6 +7,7 @@ export const TOPIC_SHAPES: readonly TopicShape[] = [
   "box",
   "circle",
   "hexagon",
+  "diamond",
   "speech",
   "thought",
   "note",
@@ -30,6 +31,7 @@ export const TOPIC_SHAPES: readonly TopicShape[] = [
 /** Closed outlines: filled with the soft colour (or the solid root fill) and stroked. */
 export const PATH_SHAPES: readonly TopicShape[] = [
   "hexagon",
+  "diamond",
   "circle",
   "speech",
   "thought",
@@ -120,6 +122,8 @@ export function shapePath(shape: TopicShape, w: number, h: number): string {
       const i = Math.min(h / 2, w * 0.22);
       return `M${r2(i)} 0H${r2(w - i)}L${r2(w)} ${r2(cy)}L${r2(w - i)} ${r2(h)}H${r2(i)}L0 ${r2(cy)}Z`;
     }
+    case "diamond":
+      return `M${r2(cx)} 0L${r2(w)} ${r2(cy)}L${r2(cx)} ${r2(h)}L0 ${r2(cy)}Z`;
     case "circle":
       return `M0 ${r2(cy)}A${r2(cx)} ${r2(cy)} 0 1 1 ${r2(w)} ${r2(cy)}A${r2(cx)} ${r2(cy)} 0 1 1 0 ${r2(cy)}Z`;
     case "bang":
