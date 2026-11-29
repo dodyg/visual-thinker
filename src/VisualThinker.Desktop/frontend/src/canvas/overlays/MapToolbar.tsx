@@ -2,9 +2,10 @@ import { NodeToolbar, Position } from "@xyflow/react";
 import { useGestureSettled } from "./useGestureSettled";
 import { Choice } from "@/components/Choice";
 import { Button } from "@/components/ui/button";
-import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
+import { HUE_TABLE } from "@/features/color/palette";
+import { BRANCH_HUES } from "@/features/mindmap/model";
 import { useT } from "@/features/i18n/i18n";
-import type { Hue, MindMapItem } from "@/model/types";
+import type { MindMapItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { setAllCollapsed, setMapLayout, setTopicColor } from "@/store/actions/mindmap";
 import { topicKey, useUiStore } from "@/store/uiStore";
@@ -44,7 +45,7 @@ export function MapToolbar() {
         />
         {!isRoot && (
           <div className="flex gap-1" role="group" aria-label={t("map.branchColor")}>
-            {HUE_ORDER.filter((h: Hue) => h !== "slate").map((hue) => (
+            {BRANCH_HUES.map((hue) => (
               <button
                 key={hue}
                 type="button"

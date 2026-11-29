@@ -40,14 +40,14 @@ test("hovering a hue previews it on the shape without applying; clicking applies
   const before = await shape(page);
   const depth = await undoDepth(page);
 
-  await page.getByTestId("hue-coral").hover();
+  await page.getByTestId("hue-rose").hover();
   const path = page.locator(`[data-testid=shape-${before.id}] path`).first();
-  await expect(path).toHaveAttribute("fill", "#FDE8E6");
+  await expect(path).toHaveAttribute("fill", "#D53C56");
   expect((await shape(page)).style.fill).toBe(before.style.fill);
   expect(await undoDepth(page)).toBe(depth);
 
-  await page.getByTestId("hue-coral").click();
-  expect((await shape(page)).style).toMatchObject({ fill: "coral.soft", stroke: "coral.strong" });
+  await page.getByTestId("hue-rose").click();
+  expect((await shape(page)).style).toMatchObject({ fill: "rose.base", stroke: "rose.strong" });
   expect(await undoDepth(page)).toBe(depth + 1);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+z");

@@ -37,6 +37,13 @@ export interface ValidationResult {
 type Rec = Record<string, unknown>;
 
 const HUES: readonly Hue[] = [
+  "white",
+  "silver",
+  "charcoal",
+  "forest",
+  "olive",
+  "clay",
+  "magenta",
   "slate",
   "coral",
   "tangerine",
@@ -75,7 +82,8 @@ const SHAPE_KINDS: readonly ShapeKind[] = [
 ];
 const SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 const MARKERS: readonly EndMarker[] = ["none", "arrow", "triangle", "circle", "diamond"];
-const COLOR_RE = /^(slate|coral|tangerine|sunflower|sage|teal|sky|indigo|lavender|rose)\.(soft|base|strong)$/;
+const COLOR_RE =
+  /^(white|silver|slate|charcoal|coral|tangerine|sunflower|sage|teal|forest|olive|clay|sky|indigo|lavender|magenta|rose)\.(soft|base|strong)$/;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);

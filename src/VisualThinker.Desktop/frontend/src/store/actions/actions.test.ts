@@ -61,7 +61,7 @@ describe("styles", () => {
     const t = addShape("text", 0, 0);
     updateTextStyle([a], { color: "rose.strong" });
     setHue([a, t], "teal");
-    expect(get(a).style).toMatchObject({ fill: "teal.soft", stroke: "teal.strong" });
+    expect(get(a).style).toMatchObject({ fill: "teal.base", stroke: "teal.strong" });
     expect(get(a).style.text.color).toBeUndefined();
     expect(get(t).style).toMatchObject({ fill: "none", stroke: "none" });
   });

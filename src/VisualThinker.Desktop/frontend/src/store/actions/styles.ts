@@ -32,12 +32,12 @@ export function updateTextStyle(ids: Iterable<Id>, patch: Partial<TextStyle>, m 
   eachShape(ids, (s) => void Object.assign(s.style.text, patch), "Change text style", m);
 }
 
-/** Sets fill, stroke and the text default from one hue: Soft fill, Strong stroke (spec section 8). */
+/** Sets fill, stroke and the text default from one hue: Base (solid) fill, Strong stroke. */
 export function setHue(ids: Iterable<Id>, hue: Hue, m = getMeasurer()): void {
   eachShape(
     ids,
     (s) => {
-      if (s.kind !== "text") s.style.fill = `${hue}.soft`;
+      if (s.kind !== "text") s.style.fill = `${hue}.base`;
       if (s.kind !== "text") s.style.stroke = `${hue}.strong`;
       delete s.style.text.color;
     },

@@ -16,7 +16,7 @@ import { HUE_ORDER } from "./palette";
 import { resolveColor } from "./resolve";
 
 /**
- * Colour popover for shapes (P4-01). Row 1: the ten hues (Soft fill + Strong stroke). Row 2: recent custom colours.
+ * Colour popover for shapes (P4-01). Row 1: the ten hues (solid fill + Strong stroke). Row 2: recent custom colours.
  * "Custom…": hex field and HSL sliders. "No fill" and "No stroke" are always visible. Hovering a swatch previews it
  * on the selection (`uiStore.colorPreview`, not an `apply`); clicking applies it as one undoable change.
  */
@@ -46,7 +46,7 @@ export function ColorPicker({ ids }: { ids: readonly Id[] }) {
   }, [open, setPreview]);
 
   const preview = (fill?: ColorRef, stroke?: ColorRef) => setPreview({ ids, fill, stroke });
-  const previewHue = (hue: Hue) => preview(`${hue}.soft`, `${hue}.strong`);
+  const previewHue = (hue: Hue) => preview(`${hue}.base`, `${hue}.strong`);
   const previewHex = (hex: string) => {
     const s = generateShades(hex);
     preview(s.soft as ColorRef, s.strong as ColorRef);
@@ -98,7 +98,7 @@ export function ColorPicker({ ids }: { ids: readonly Id[] }) {
         </p>
         <div className="grid grid-cols-5 gap-2" role="group" aria-label={t("color.title")}>
           {HUE_ORDER.map((hue) => {
-            const selected = first?.fill === `${hue}.soft` && first?.stroke === `${hue}.strong`;
+            const selected = first?.fill === `${hue}.base` && first?.stroke === `${hue}.strong`;
             const name = t(`hue.${hue}` as StringKey);
             return (
               <button
@@ -106,7 +106,7 @@ export function ColorPicker({ ids }: { ids: readonly Id[] }) {
                 type="button"
                 className="relative flex size-8 items-center justify-center rounded-md border-2"
                 style={{
-                  background: resolveColor(`${hue}.soft` as ColorRef, theme, "fill") ?? undefined,
+                  background: resolveColor(`${hue}.base` as ColorRef, theme, "fill") ?? undefined,
                   borderColor: resolveColor(`${hue}.strong` as ColorRef, theme, "stroke") ?? undefined,
                   boxShadow: selected ? "0 0 0 2px var(--background), 0 0 0 4px var(--ring)" : undefined,
                 }}

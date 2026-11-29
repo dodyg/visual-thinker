@@ -1,6 +1,22 @@
 export type Id = string; // nanoid(12), URL-safe
 export type Hue =
-  "slate" | "coral" | "tangerine" | "sunflower" | "sage" | "teal" | "sky" | "indigo" | "lavender" | "rose";
+  | "white"
+  | "silver"
+  | "slate"
+  | "charcoal"
+  | "coral"
+  | "tangerine"
+  | "sunflower"
+  | "sage"
+  | "teal"
+  | "forest"
+  | "olive"
+  | "clay"
+  | "sky"
+  | "indigo"
+  | "lavender"
+  | "magenta"
+  | "rose";
 export type Shade = "soft" | "base" | "strong";
 export type StickyColor = "butter" | "peach" | "blush" | "lilac" | "sky" | "mint" | "pistachio" | "paper";
 /** 'sky.soft' | '#A1B2C3' (custom) | 'none' */

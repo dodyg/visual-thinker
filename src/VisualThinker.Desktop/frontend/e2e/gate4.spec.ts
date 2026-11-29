@@ -3,7 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 // Phase 4 verification (P4-08), colours acceptance criterion: every hue and every note colour is one click, and the
 // text drawn on the result is at least 4.5:1 against its fill in both themes (the colours as rendered, not the tables).
 
-const HUES = ["slate", "coral", "tangerine", "sunflower", "sage", "teal", "sky", "indigo", "lavender", "rose"] as const;
+const HUES = [
+  "white", "silver", "slate", "charcoal", "sky", "indigo", "lavender", "magenta",
+  "teal", "forest", "olive", "clay", "rose", "tangerine", "sunflower",
+] as const;
 const NOTES = ["butter", "peach", "blush", "lilac", "sky", "mint", "pistachio", "paper"] as const;
 const IMG = "../../../docs/gates/img";
 
@@ -77,7 +80,7 @@ test("Gate 4: every hue and note colour is one click, with 4.5:1 text in light a
       const before = await page.evaluate(() => (window as unknown as Hook).__vt.board.getState().past.length);
       await page.getByTestId(`hue-${hue}`).click(); // the one click
       expect(await page.evaluate(() => (window as unknown as Hook).__vt.board.getState().past.length)).toBe(before + 1);
-      expect((await first(page, "shape")).style).toMatchObject({ fill: `${hue}.soft`, stroke: `${hue}.strong` });
+      expect((await first(page, "shape")).style).toMatchObject({ fill: `${hue}.base`, stroke: `${hue}.strong` });
       await page.keyboard.press("Escape");
       const { fill, text } = await drawn(page, shape.id, "shape");
       expect(await ratio(page, text, fill), `${theme} ${hue}: ${text} on ${fill}`).toBeGreaterThanOrEqual(4.5);
