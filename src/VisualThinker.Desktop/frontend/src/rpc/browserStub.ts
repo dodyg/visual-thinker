@@ -181,6 +181,7 @@ export const stubCommands: Record<string, Handler> = {
     stubState.logs.push(req);
     return {};
   }) as Handler,
+  "app.exit": (() => ({})) as Handler,
   "app.openLink": ((req: { url: string }) => {
     if (!/^https?:\/\//i.test(req.url)) return { status: "error" };
     stubState.links.push(req.url);

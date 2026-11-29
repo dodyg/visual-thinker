@@ -4,6 +4,7 @@ import {
   MenubarCheckboxItem,
   MenubarContent,
   MenubarItem,
+  MenubarLabel,
   MenubarMenu,
   MenubarRadioGroup,
   MenubarRadioItem,
@@ -14,9 +15,10 @@ import {
   MenubarSubTrigger,
   MenubarTrigger,
 } from "@/components/ui/menubar";
+import { THEMES, type ThemeDef } from "@/features/color/themes";
 import { getExportCommands } from "@/features/export/exportActions";
 import { getFileCommands } from "@/features/files/fileCommands";
-import { useT } from "@/features/i18n/i18n";
+import { useT, type StringKey } from "@/features/i18n/i18n";
 import { getCanvasCommands } from "@/features/shortcuts/keymap";
 import { updatePreferences } from "@/features/settings/preferences";
 import { useApi } from "@/rpc/api";
@@ -27,6 +29,16 @@ interface RecentItem {
   path: string;
   name: string;
   exists: boolean;
+}
+
+function ThemeSwatch({ def }: { def: ThemeDef }) {
+  return (
+    <span
+      aria-hidden
+      className="inline-block size-3.5 rounded-full border border-black/20"
+      style={{ background: `linear-gradient(135deg, ${def.canvas} 50%, ${def.accent || def.text} 50%)` }}
+    />
+  );
 }
 
 /** The File and View menus. Items for features that arrive later are shown disabled. */
@@ -100,6 +112,11 @@ export function MainMenu() {
               ))}
             </MenubarSubContent>
           </MenubarSub>
+          <MenubarSeparator />
+          <MenubarItem onSelect={() => void api.app.exit({}).catch(() => undefined)} data-testid="menu-exit">
+            {t("file.exit")}
+            <MenubarShortcut>Alt+F4</MenubarShortcut>
+          </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>
@@ -128,12 +145,22 @@ export function MainMenu() {
                 <MenubarRadioItem value="system" onSelect={preference({ theme: "system" })}>
                   {t("view.themeSystem")}
                 </MenubarRadioItem>
-                <MenubarRadioItem value="light" onSelect={preference({ theme: "light" })}>
-                  {t("view.themeLight")}
-                </MenubarRadioItem>
-                <MenubarRadioItem value="dark" onSelect={preference({ theme: "dark" })}>
-                  {t("view.themeDark")}
-                </MenubarRadioItem>
+                <MenubarSeparator />
+                <MenubarLabel>{t("view.themeLightGroup")}</MenubarLabel>
+                {THEMES.filter((x) => x.mode === "light").map((x) => (
+                  <MenubarRadioItem key={x.id} value={x.id} onSelect={preference({ theme: x.id })}>
+                    <ThemeSwatch def={x} />
+                    {t(`view.theme.${x.id}` as StringKey)}
+                  </MenubarRadioItem>
+                ))}
+                <MenubarSeparator />
+                <MenubarLabel>{t("view.themeDarkGroup")}</MenubarLabel>
+                {THEMES.filter((x) => x.mode === "dark").map((x) => (
+                  <MenubarRadioItem key={x.id} value={x.id} onSelect={preference({ theme: x.id })}>
+                    <ThemeSwatch def={x} />
+                    {t(`view.theme.${x.id}` as StringKey)}
+                  </MenubarRadioItem>
+                ))}
               </MenubarRadioGroup>
             </MenubarSubContent>
           </MenubarSub>

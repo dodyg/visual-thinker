@@ -49,7 +49,7 @@ export const STICKY_TEXT = "#2B2B2B";
 export const NEUTRALS = {
   light: { canvas: "#FAFAF7", gridDot: "#D9D9D4", text: "#1F2328" },
   dark: { canvas: "#1C1D22", gridDot: "#34363D", text: "#E8E8EA" },
-} as const;
+};
 
 /** Dark theme fills are the Base colour at this opacity over the canvas. */
 export const DARK_FILL_ALPHA = 0.22;

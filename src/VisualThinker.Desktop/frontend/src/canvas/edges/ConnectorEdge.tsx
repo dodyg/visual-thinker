@@ -112,6 +112,7 @@ function LabelEditor({ c, layout }: { c: ConnectorItem; layout: ConnectorLayout 
   const ref = useRef<HTMLDivElement>(null);
   const done = useRef(false);
   const theme = useUiStore((s) => s.theme);
+  useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const labelEditT = useUiStore((s) => s.labelEditT);
   const t = c.label?.t ?? labelEditT ?? 0.5;
   const at = layout.full.labelPoint(t);
@@ -294,6 +295,7 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
   const srcItem = useBoardStore((s) => (c ? s.doc.items[c.source.itemId] : undefined));
   const tgtItem = useBoardStore((s) => (c ? s.doc.items[c.target.itemId] : undefined));
   const theme = useUiStore((s) => s.theme);
+  useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const [drag, setDrag] = useState<DragState | null>(null);
   const [labelT, setLabelT] = useState<number | null>(null); // while the label is being dragged
   const editing = useUiStore((s) => s.editing === id);

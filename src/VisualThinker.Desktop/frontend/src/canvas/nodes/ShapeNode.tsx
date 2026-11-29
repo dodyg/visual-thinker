@@ -79,6 +79,7 @@ function useShiftHeld(): boolean {
 export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<FlowItemNode>) {
   const item = useBoardStore((s) => s.doc.items[id]) as ShapeItem | undefined;
   const theme = useUiStore((s) => s.theme);
+  useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const editing = useUiStore((s) => s.editing === id);
   const connectorTool = useUiStore((s) => s.tool === "connector");
   const onlyThisSelected = useUiStore((s) => s.selection.size === 1 && s.selection.has(id));

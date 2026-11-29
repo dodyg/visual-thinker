@@ -43,6 +43,7 @@ export function TextEditor({ item }: TextEditorProps) {
   const box = shapePath(item.kind, item.w, item.h, item.style.cornerRadius).textBox;
   const text = item.style.text;
   const theme = useUiStore((s) => s.theme);
+  useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const sizePx = SIZE_PX[text.size];
 
   // Open: begin the gesture, load the text (or the seed character) and put the caret at the end.

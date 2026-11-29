@@ -219,5 +219,20 @@
   "recovery.discard": "تجاهل",
   "recovery.discardAll": "تجاهل الكل",
   "recovery.later": "القرار لاحقاً",
-  "recovery.saved": "آخر حفظ {when}"
+  "recovery.saved": "آخر حفظ {when}",
+  "view.theme.light": "فاتحة",
+  "view.theme.paper": "ورقي",
+  "view.theme.sky": "سماوي",
+  "view.theme.mint": "نعناعي",
+  "view.theme.rose": "وردي",
+  "view.theme.lavender": "لافندر",
+  "view.theme.dark": "داكنة",
+  "view.theme.midnight": "منتصف الليل",
+  "view.theme.nord": "نورد",
+  "view.theme.dracula": "دراكولا",
+  "view.theme.forest": "غابة",
+  "view.theme.mocha": "موكا",
+  "view.themeLightGroup": "سمات فاتحة",
+  "view.themeDarkGroup": "سمات داكنة",
+  "file.exit": "خروج"
 }

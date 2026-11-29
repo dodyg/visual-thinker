@@ -20,6 +20,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   const ref = useRef<HTMLDivElement>(null);
   const done = useRef(false);
   const theme = useUiStore((s) => s.theme);
+  useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const level = topicLevel(map, topicId);
   const k = TOPIC_METRICS[level];
   const color =

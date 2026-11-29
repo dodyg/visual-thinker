@@ -59,6 +59,7 @@ function Canvas() {
   const selection = useUiStore((s) => s.selection);
   const topic = useUiStore((s) => s.topic);
   const theme = useUiStore((s) => s.theme);
+  useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const t = useT();
   const language = useUiStore((s) => s.language);
   const ariaLabels = useMemo(

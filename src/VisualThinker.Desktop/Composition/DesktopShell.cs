@@ -29,6 +29,9 @@ public interface IDesktopShell
 
     void SetWindowTitle(NeoRpcContext? context, string title);
 
+    /// <summary>Asks the main window to close; the close flow may still keep it open (Cancel on the save prompt).</summary>
+    void CloseWindow();
+
     /// <summary>Asks "Save changes to Untitled?" with Save, Don't save and Cancel.</summary>
     Task<SaveChoice> AskSaveChangesAsync(string displayName, CancellationToken cancellationToken);
 }
@@ -111,6 +114,31 @@ public sealed class NeoDesktopShell : IDesktopShell
         var opener = desktop?.Opener ?? throw new InvalidOperationException("Desktop services are not ready.");
         var status = await opener.OpenUrlAsync(url, cancellationToken).ConfigureAwait(false);
         return status == NeoDesktopStatus.Success;
+    }
+
+    public void CloseWindow()
+    {
+        var window = mainWindow;
+        if (window is null)
+        {
+            return;
+        }
+
+        // NeoWindow is UI-affine; RPC methods run on the thread pool.
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            window.Close();
+        }
+        else
+        {
+            dispatcher.Post(() =>
+            {
+                if (!window.IsClosed)
+                {
+                    window.Close();
+                }
+            });
+        }
     }
 
     public void SetWindowTitle(NeoRpcContext? context, string title)

@@ -73,7 +73,7 @@ function fakeApi(calls: Calls, files: Record<string, string> = {}): Api {
       getSettings: () => ok({ settings: { ...stubState.settings } }),
       setSettings: (r: { settings: typeof stubState.settings }) => ok({ settings: r.settings }),
     },
-    app: { log: () => ok({}), openLink: () => ok({ status: "ok" }) },
+    app: { log: () => ok({}), openLink: () => ok({ status: "ok" }), exit: () => ok({}) },
   } as unknown as Api;
 }
 

@@ -99,6 +99,10 @@ public sealed record OpenLinkRequest(string Url);
 
 public sealed record OpenLinkResponse(string Status);
 
+public sealed record ExitRequest;
+
+public sealed record ExitResponse;
+
 // ---- export service --------------------------------------------------------------------------------------------
 
 /// <summary>

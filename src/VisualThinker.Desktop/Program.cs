@@ -136,6 +136,8 @@ internal static class Program
 [JsonSerializable(typeof(LogResponse))]
 [JsonSerializable(typeof(OpenLinkRequest))]
 [JsonSerializable(typeof(OpenLinkResponse))]
+[JsonSerializable(typeof(ExitRequest))]
+[JsonSerializable(typeof(ExitResponse))]
 [JsonSerializable(typeof(ExportPngRequest))]
 [JsonSerializable(typeof(ExportResponse))]
 [JsonSerializable(typeof(CopyPngRequest))]

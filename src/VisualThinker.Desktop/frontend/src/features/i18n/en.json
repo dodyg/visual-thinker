@@ -219,5 +219,20 @@
   "recovery.discard": "Discard",
   "recovery.discardAll": "Discard all",
   "recovery.later": "Decide later",
-  "recovery.saved": "Last saved {when}"
+  "recovery.saved": "Last saved {when}",
+  "view.theme.light": "Light",
+  "view.theme.paper": "Paper",
+  "view.theme.sky": "Sky",
+  "view.theme.mint": "Mint",
+  "view.theme.rose": "Rose",
+  "view.theme.lavender": "Lavender",
+  "view.theme.dark": "Dark",
+  "view.theme.midnight": "Midnight",
+  "view.theme.nord": "Nord",
+  "view.theme.dracula": "Dracula",
+  "view.theme.forest": "Forest",
+  "view.theme.mocha": "Mocha",
+  "view.themeLightGroup": "Light themes",
+  "view.themeDarkGroup": "Dark themes",
+  "file.exit": "Exit"
 }

@@ -68,7 +68,9 @@ export interface UiStore {
   gapMarkers: GapMarker[];
   theme: Theme;
   /** The stored preference: light, dark or system (follows the OS). `theme` is what it resolves to. */
-  themeSetting: "light" | "dark" | "system";
+  themeSetting: string;
+  /** Bumps on every theme change, so components that read the canvas neutrals redraw even when light/dark did not change. */
+  themeRevision: number;
   language: string;
   boardId: string | null;
   filePath: string | null;
@@ -118,6 +120,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   gapMarkers: [],
   theme: "light",
   themeSetting: "system",
+  themeRevision: 0,
   language: "en",
   boardId: null,
   filePath: null,

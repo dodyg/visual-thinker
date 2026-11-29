@@ -57,3 +57,18 @@ test("while the setting is system the theme follows the OS; an explicit setting 
   stop();
   expect(media.count()).toBe(0);
 });
+
+test("a named theme sets its mode, chrome variables and canvas neutrals; plain light restores them", async () => {
+  fakeMedia(false);
+  const { NEUTRALS } = await import("@/features/color/palette");
+  applyPreferences({ theme: "nord", language: "en" });
+  expect(useUiStore.getState()).toMatchObject({ theme: "dark", themeSetting: "nord" });
+  expect(document.documentElement.classList.contains("dark")).toBe(true);
+  expect(document.documentElement.style.getPropertyValue("--background")).not.toBe("");
+  expect(NEUTRALS.dark.canvas).toBe("#2E3440");
+  applyPreferences({ theme: "light", language: "en" });
+  expect(document.documentElement.style.getPropertyValue("--background")).toBe("");
+  expect(NEUTRALS.dark.canvas).toBe("#1C1D22");
+  applyPreferences({ theme: "bogus", language: "en" });
+  expect(useUiStore.getState().themeSetting).toBe("system");
+});

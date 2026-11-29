@@ -1,26 +1,35 @@
 import type { Api } from "@/rpc/api";
 import { isRtl } from "@/features/i18n/i18n";
+import { applyThemeColors, findTheme } from "@/features/color/themes";
 import { useUiStore, type Theme } from "@/store/uiStore";
 
 export type SettingsDto = Awaited<ReturnType<Api["settings"]["getSettings"]>>["settings"];
 
-export function resolveTheme(setting: string): Theme {
-  if (setting === "light" || setting === "dark") return setting;
+function systemTheme(): Theme {
   return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
 }
 
-/** Applies theme and language to the page (class, lang, dir) and the UI store. */
+/** The light/dark mode a setting resolves to: a named theme has a fixed mode, "system" follows the OS. */
+export function resolveTheme(setting: string): Theme {
+  return findTheme(setting)?.mode ?? systemTheme();
+}
+
+/** Applies theme and language to the page (class, colours, lang, dir) and the UI store. */
 export function applyPreferences(settings: Pick<SettingsDto, "theme" | "language">): void {
-  const theme = resolveTheme(settings.theme);
+  const named = findTheme(settings.theme);
+  const themeSetting = named ? named.id : "system";
+  const def = named ?? findTheme(systemTheme())!;
+  const theme = def.mode;
   const language = settings.language === "ar" ? "ar" : "en";
   const root = document.documentElement;
   root.classList.toggle("dark", theme === "dark");
   root.lang = language;
   root.dir = isRtl(language) ? "rtl" : "ltr";
-  const themeSetting = settings.theme === "light" || settings.theme === "dark" ? settings.theme : "system";
+  applyThemeColors(def);
   useUiStore.setState({ theme, themeSetting, language });
+  useUiStore.setState((s) => ({ themeRevision: s.themeRevision + 1 }));
 }
 
 /** While the preference is "system", follows the OS light/dark switch. Returns the unsubscribe function. */

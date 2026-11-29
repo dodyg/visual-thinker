@@ -17,6 +17,7 @@ export const MindMapEdge = memo(function MindMapEdge({ source, target }: EdgePro
     return item?.type === "mindmap" ? item : undefined;
   });
   const theme = useUiStore((s) => s.theme);
+  useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   if (!from || !to || !map || !map.topics[from.topicId] || !map.topics[to.topicId]) return null;
   const rel = mapLayout(map, getMeasurer());
   const a = rel.get(from.topicId);

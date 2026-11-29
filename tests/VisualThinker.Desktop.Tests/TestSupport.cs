@@ -104,6 +104,10 @@ public sealed class FakeShell : IDesktopShell
 
     public void SetWindowTitle(NeoRpcContext? context, string title) => Titles.Add(title);
 
+    public int CloseRequests { get; private set; }
+
+    public void CloseWindow() => CloseRequests++;
+
     public VisualThinker.Desktop.Composition.SaveChoice NextChoice { get; set; } = VisualThinker.Desktop.Composition.SaveChoice.Cancel;
 
     public Task<VisualThinker.Desktop.Composition.SaveChoice> AskSaveChangesAsync(string displayName, CancellationToken cancellationToken) => Task.FromResult(NextChoice);

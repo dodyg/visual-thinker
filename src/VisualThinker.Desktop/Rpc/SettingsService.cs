@@ -8,7 +8,7 @@ namespace VisualThinker.Desktop.Rpc;
 [NeoRpcService("settings", Version = 1)]
 public sealed class SettingsService(SettingsStore store)
 {
-    private static readonly string[] Themes = ["light", "dark", "system"];
+    private static readonly string[] Themes = ["system", "light", "paper", "sky", "mint", "rose", "lavender", "dark", "midnight", "nord", "dracula", "forest", "mocha"];
 
     [NeoRpcMethod("getSettings")]
     public async ValueTask<SettingsResponse> GetSettingsAsync(GetSettingsRequest request, CancellationToken cancellationToken) =>

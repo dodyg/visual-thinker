@@ -28,6 +28,7 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
   const key = topicKey(mapId, topicId);
   const map = useBoardStore((s) => s.doc.items[mapId]) as MindMapItem | undefined;
   const theme = useUiStore((s) => s.theme);
+  useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const editing = useUiStore((s) => s.editing === key);
   const dropTarget = useUiStore((s) => s.topicDrop?.overId === topicId && s.topicDrop.mapId === mapId);
   const mapSelected = useUiStore((s) => s.selection.has(mapId));

@@ -26,6 +26,14 @@ public sealed class AppService(ILog log, IDesktopShell shell)
         return ValueTask.FromResult(new LogResponse());
     }
 
+    /// <summary>Asks the window to close, which runs the normal close flow (save prompt, recovery copy); Cancel keeps it open.</summary>
+    [NeoRpcMethod("exit")]
+    public ValueTask<ExitResponse> ExitAsync(ExitRequest request)
+    {
+        shell.CloseWindow();
+        return ValueTask.FromResult(new ExitResponse());
+    }
+
     /// <summary>Opens an http or https address in the system browser; anything else is refused.</summary>
     [NeoRpcMethod("openLink")]
     public async ValueTask<OpenLinkResponse> OpenLinkAsync(OpenLinkRequest request, CancellationToken cancellationToken)
