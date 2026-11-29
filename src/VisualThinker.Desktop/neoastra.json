@@ -41,7 +41,8 @@
       "Icons/app.ico"
     ],
     "rids": [
-      "win-x64"
+      "win-x64",
+      "win-arm64"
     ],
     "targets": [
       "portable",

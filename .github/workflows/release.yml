@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: win-arm64
+            os: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/VisualThinker.Desktop/frontend/package-lock.json
+
+      - name: Restore tools and frontend dependencies
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          npm ci --prefix src/VisualThinker.Desktop/frontend
+
+      # Publishes self-contained + ReadyToRun, checks licenses, then runs `dotnet neoastra bundle`.
+      - name: Publish and bundle
+        shell: pwsh
+        run: ./scripts/bundle.ps1 -Real -Rid ${{ matrix.rid }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VisualThinker-${{ matrix.rid }}
+          path: artifacts/bundle/
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: false
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Keep per-RID SHA256SUMS files from overwriting each other.
+          for d in dist/*/; do
+            rid="${d#dist/VisualThinker-}"; rid="${rid%/}"
+            [ -f "$d/SHA256SUMS" ] && mv "$d/SHA256SUMS" "$d/SHA256SUMS-$rid"
+          done
+          files=$(find dist -maxdepth 2 -type f \( -name '*.zip' -o -name '*.exe' -o -name '*.msix*' -o -name 'SHA256SUMS-*' \))
+          gh release create "$GITHUB_REF_NAME" $files \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
