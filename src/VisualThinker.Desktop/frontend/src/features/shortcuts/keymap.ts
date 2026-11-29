@@ -5,12 +5,23 @@ import { getFileCommands } from "@/features/files/fileCommands";
 import { useBoardStore } from "@/store/boardStore";
 import { nudge } from "@/store/actions/arrange";
 import { duplicateSelection } from "@/store/actions/clipboard";
+import { cycleFocus } from "./focusRegions";
+import { copyStyle, pasteStyle } from "@/store/actions/styleClip";
 import { navigate } from "@/features/flowchart/navigation";
+import { tidyUp } from "@/store/actions/tidy";
+import {
+  addTopicAndEdit,
+  editTopic,
+  navigateSelected,
+  removeTopic,
+  toggleTopicCollapse,
+} from "@/store/actions/mindmap";
 import { quickAddAndEdit } from "@/store/actions/quickAdd";
 import { expandSelection, groupItems, ungroupItems } from "@/store/actions/groups";
 import { deleteItems } from "@/store/actions/items";
-import { useUiStore, type Tool } from "@/store/uiStore";
-import { matchKeys, parseKeys, type KeyLike, type ParsedKeys } from "./match";
+import { topicKey, useUiStore, type Tool } from "@/store/uiStore";
+import type { ArrowKey } from "@/features/mindmap/keyboard";
+import { displayKeys, matchKeys, parseKeys, type KeyLike, type ParsedKeys } from "./match";
 
 /**
  * Where a shortcut works: "canvas" (not while typing in a field), "editing" (only inside a text field) or "global"
@@ -66,6 +77,15 @@ export function onlySelectedShape(): string | null {
   return item?.type === "shape" && !item.locked ? id : null;
 }
 
+/** The single unlocked shape or sticky note that is selected: the item a typed character starts editing. */
+export function onlySelectedEditable(): string | null {
+  const { selection } = useUiStore.getState();
+  if (selection.size !== 1) return null;
+  const id = [...selection][0]!;
+  const item = useBoardStore.getState().doc.items[id];
+  return (item?.type === "shape" || item?.type === "sticky") && !item.locked ? id : null;
+}
+
 /**
  * Tool keys. With exactly one shape selected a printable key starts editing instead (typing a first character), so
  * the tool shortcut steps aside by returning false.
@@ -77,7 +97,7 @@ const tool = (id: string, key: string, t: Tool, kind: ShapeKind | undefined, lab
   category: "tools",
   label,
   run: () => {
-    if (onlySelectedShape()) return false;
+    if (onlySelectedEditable() || useUiStore.getState().topic) return false;
     useUiStore.getState().setTool(t, kind);
   },
 });
@@ -88,9 +108,13 @@ const arrow = (id: string, key: string, dx: number, dy: number, step: number): S
   when: "canvas",
   category: "edit",
   label: step === 1 ? "sc.nudge" : "sc.nudgeFast",
-  run: () => {
+  run: (e) => {
     const ui = useUiStore.getState();
     if (ui.selection.size === 0 || ui.editing) return false;
+    if (ui.topic && step === 1) {
+      navigateSelected(e.key as ArrowKey); // arrows move between topics instead of nudging the map
+      return;
+    }
     nudge(ui.selection, dx * step, dy * step);
   },
 });
@@ -104,13 +128,46 @@ function stepConnected(direction: "next" | "previous"): boolean | void {
   useUiStore.getState().setSelection([target]);
 }
 
+/** Runs `fn` with the selected topic (not while editing); false when there is none, so the key falls through. */
+const withTopic = (fn: (mapId: string, topicId: string, e: KeyEvent) => void) => (e: KeyEvent) => {
+  const { topic, editing } = useUiStore.getState();
+  if (!topic || editing) return false;
+  fn(topic.mapId, topic.topicId, e);
+};
+
+const MIND_MAP_SHORTCUTS: Shortcut[] = [
+  {
+    id: "map.addSiblingAbove",
+    keys: "Shift+Enter",
+    when: "canvas",
+    category: "edit",
+    label: "sc.mapAddSiblingAbove",
+    run: withTopic((m, t) => void addTopicAndEdit(m, t, "above")),
+  },
+  // Listed for the cheat sheet only: the keys themselves are handled inside Tab, Enter, Delete and the arrows.
+  { id: "map.addChild", keys: "Tab", when: "canvas", category: "edit", label: "sc.mapAddChild" },
+  { id: "map.addSibling", keys: "Enter", when: "canvas", category: "edit", label: "sc.mapAddSibling" },
+  { id: "map.navigate", keys: "ArrowRight", when: "canvas", category: "edit", label: "sc.mapNavigate" },
+  {
+    id: "map.collapse",
+    keys: "Mod+.",
+    when: "canvas",
+    category: "edit",
+    label: "sc.mapCollapse",
+    run: withTopic((m, t) => toggleTopicCollapse(m, t)),
+  },
+];
+
 /** The shortcut table: one entry per action. Unimplemented shortcuts are absent, not stubbed. */
 export const SHORTCUTS: Shortcut[] = [
+  ...MIND_MAP_SHORTCUTS,
   tool("tool.select", "V", "select", undefined, "tool.select"),
   tool("tool.rectangle", "R", "shape", "rectangle", "tool.rectangle"),
   tool("tool.ellipse", "O", "shape", "ellipse", "tool.ellipse"),
   tool("tool.diamond", "D", "shape", "diamond", "tool.diamond"),
   tool("tool.connector", "L", "connector", undefined, "tool.connector"),
+  tool("tool.mindmap", "M", "mindmap", undefined, "tool.mindmap"),
+  tool("tool.sticky", "N", "sticky", undefined, "tool.sticky"),
   tool("tool.text", "T", "text", "text", "tool.text"),
   {
     id: "edit.text",
@@ -118,13 +175,19 @@ export const SHORTCUTS: Shortcut[] = [
     when: "canvas",
     category: "edit",
     label: "sc.editText",
-    run: () => {
-      const only = onlySelectedShape();
+    run: (e) => {
+      const only = onlySelectedEditable();
       if (only) {
         useUiStore.getState().startEditing(only);
         return;
       }
-      const { selection } = useUiStore.getState();
+      const { selection, topic, editing } = useUiStore.getState();
+      if (topic && !editing) {
+        // Enter adds a sibling below (Shift+Enter above, see MIND_MAP_SHORTCUTS); F2 edits the topic text.
+        if (e.key === "Enter") void addTopicAndEdit(topic.mapId, topic.topicId, "below");
+        else editTopic(topic.mapId, topic.topicId);
+        return;
+      }
       const id = selection.size === 1 ? [...selection][0]! : null;
       if (!id || useBoardStore.getState().doc.items[id]?.type !== "connector") return false;
       useUiStore.getState().startEditing(id); // a connector label
@@ -145,12 +208,27 @@ export const SHORTCUTS: Shortcut[] = [
     },
   },
   {
+    id: "flow.tidy",
+    keys: "Mod+Shift+L",
+    when: "canvas",
+    category: "edit",
+    label: "sc.tidy",
+    run: () => void tidyUp(),
+  },
+  {
     id: "flow.next",
     keys: "Tab",
     when: "canvas",
     category: "edit",
     label: "sc.nextShape",
-    run: () => stepConnected("next"),
+    run: () => {
+      const { topic, editing } = useUiStore.getState();
+      if (topic && !editing) {
+        void addTopicAndEdit(topic.mapId, topic.topicId, "child"); // mind map: add a child
+        return;
+      }
+      return stepConnected("next");
+    },
   },
   {
     id: "flow.previous",
@@ -180,6 +258,38 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "edit.cut", keys: "Mod+X", when: "canvas", category: "edit", label: "sc.cut" },
   { id: "edit.paste", keys: "Mod+V", when: "canvas", category: "edit", label: "sc.paste" },
   {
+    id: "nav.focusNext",
+    keys: "F6",
+    when: "global",
+    category: "general",
+    label: "sc.focusNext",
+    run: () => cycleFocus(1),
+  },
+  {
+    id: "nav.focusPrev",
+    keys: "Shift+F6",
+    when: "global",
+    category: "general",
+    label: "sc.focusPrev",
+    run: () => cycleFocus(-1),
+  },
+  {
+    id: "edit.copyStyle",
+    keys: "Mod+Alt+C",
+    when: "canvas",
+    category: "edit",
+    label: "sc.copyStyle",
+    run: () => copyStyle(),
+  },
+  {
+    id: "edit.pasteStyle",
+    keys: "Mod+Alt+V",
+    when: "canvas",
+    category: "edit",
+    label: "sc.pasteStyle",
+    run: () => pasteStyle() > 0,
+  },
+  {
     id: "edit.duplicate",
     keys: "Mod+D",
     when: "canvas",
@@ -196,6 +306,10 @@ export const SHORTCUTS: Shortcut[] = [
     run: () => {
       const ui = useUiStore.getState();
       if (ui.editing || ui.selection.size === 0) return false;
+      if (ui.topic) {
+        removeTopic(ui.topic.mapId, ui.topic.topicId); // a topic goes with its branch; the root takes the map
+        return;
+      }
       deleteItems(ui.selection);
     },
   },
@@ -313,7 +427,7 @@ export const SHORTCUTS: Shortcut[] = [
     category: "general",
     label: "sc.cheatSheet",
     run: () => {
-      if (onlySelectedShape()) return false; // typing "?" into a selected shape
+      if (onlySelectedEditable() || useUiStore.getState().topic) return false; // typing "?" into an item
       useUiStore.getState().setShortcutsOpen(true);
     },
   },
@@ -354,11 +468,24 @@ export function createKeyHandler(table: Shortcut[], fallback?: (e: KeyEvent) => 
 /** Typing a printable character on a single selected shape starts editing with that character. */
 function typeToEdit(e: KeyEvent): boolean {
   const mod = e.ctrlKey || e.metaKey || e.altKey;
-  const only = onlySelectedShape();
-  if (!only || mod || e.key.length !== 1 || e.key === " ") return false;
+  if (mod || e.key.length !== 1 || e.key === " ") return false;
+  const { topic } = useUiStore.getState();
+  if (topic) {
+    useUiStore.getState().startEditing(topicKey(topic.mapId, topic.topicId), e.key);
+    return true;
+  }
+  const only = onlySelectedEditable();
+  if (!only) return false;
   useUiStore.getState().startEditing(only, e.key);
   return true;
 }
 
 /** Handles one key press. Returns true when it was handled (caller should preventDefault). */
 export const handleKey = createKeyHandler(SHORTCUTS, typeToEdit);
+
+/** The first key combination of a shortcut as text ("Ctrl+Shift+E"), for tooltips; null when there is none. */
+export function shortcutHint(id: string): string | null {
+  const s = SHORTCUTS.find((x) => x.id === id);
+  if (!s) return null;
+  return displayKeys(Array.isArray(s.keys) ? s.keys[0]! : s.keys).join("+");
+}

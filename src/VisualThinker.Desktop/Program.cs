@@ -12,11 +12,33 @@ using VisualThinker.Desktop.Rpc.Dtos;
 
 namespace VisualThinker.Desktop;
 
+internal static class OfflineBrowser
+{
+    /// <summary>Chromium switches that turn off the browser engine's own background network use.</summary>
+    internal const string Switches =
+        "--disable-background-networking --disable-component-update --disable-domain-reliability --disable-sync " +
+        "--no-pings --disable-breakpad --metrics-recording-only --no-first-run --disable-client-side-phishing-detection " +
+        "--disable-features=msSmartScreenProtection,OptimizationHints,MediaRouter,msEdgeShoppingUI,msWebOOUI,msEdgeTelemetry";
+
+    private const string Variable = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
+
+    /// <summary>Adds the switches to whatever the environment already holds (for example a debugging port).</summary>
+    internal static void Apply()
+    {
+        var existing = Environment.GetEnvironmentVariable(Variable);
+        Environment.SetEnvironmentVariable(Variable, string.IsNullOrWhiteSpace(existing) ? Switches : existing + " " + Switches);
+    }
+}
+
 internal static class Program
 {
     [STAThread]
     private static int Main(string[] args)
     {
+        // The app must not touch the network (spec: offline). WebView2 itself makes background requests (component
+        // updates, telemetry, URL reputation, sync) unless told not to; this is read when the first view is created.
+        OfflineBrowser.Apply();
+
         // The object graph is built once, here, before the application starts.
         var services = AppComposition.Create(args);
         return NeoApp.Run(args, app =>
@@ -34,7 +56,13 @@ internal static class Program
                 HistoryNavigation = false,
             };
 
-            app.ConfigureMainWindow((_, window) => services.Shell.AttachMainWindow(window));
+            app.ConfigureMainWindow((application, window) =>
+            {
+                services.Shell.AttachMainWindow(window);
+                window.CloseRequested += services.Close.OnCloseRequestedAsync;
+                services.Launch.AttachMainWindow(window);
+                services.Launch.Start(application, args);
+            });
 
             // Desktop services: dialogs and the opener only. They are NOT exposed to the page generically (no
             // AddNeoAstraDesktopHandlers); the page reaches them only through the narrow RPC methods below.
@@ -57,11 +85,18 @@ internal static class Program
             app.UseRpc(rpc =>
             {
                 rpc.AddBoardService(
-                    _ => new BoardService(services.Boards, services.Recent, services.Shell, services.Paths, services.Startup, services.Log),
+                    _ => new BoardService(services.Boards, services.Recent, services.Shell, services.Recovery, services.WindowState, services.Close, services.Startup, services.Log, services.Images),
                     NeoRpcServiceLifetime.PerView);
+                var flushRequested = rpc.AddBoardEventsFlushRequestedEvent();
+                services.Close.UsePublisher((boardId, action) => flushRequested.PublishAsync(new FlushRequestedEvent(boardId, action)).AsTask());
+                var openRequested = rpc.AddBoardEventsOpenRequestedEvent();
+                services.Launch.UsePublisher(path => openRequested.PublishAsync(new OpenRequestedEvent(path)).AsTask());
                 rpc.AddSettingsService(new SettingsService(services.Settings));
                 rpc.AddExporterService(new ExporterService(services.Renderer, services.Shell, services.Log));
                 rpc.AddAppService(new AppService(services.Log, services.Shell));
+#if DEBUG
+                rpc.AddDebugService(new DebugService());
+#endif
             });
         });
     }
@@ -77,8 +112,23 @@ internal static class Program
 [JsonSerializable(typeof(AutosaveResponse))]
 [JsonSerializable(typeof(ListRecentRequest))]
 [JsonSerializable(typeof(ListRecentResponse))]
+[JsonSerializable(typeof(ListRecoveredRequest))]
+[JsonSerializable(typeof(ListRecoveredResponse))]
+[JsonSerializable(typeof(RestoreRecoveredRequest))]
+[JsonSerializable(typeof(DiscardRecoveredRequest))]
+[JsonSerializable(typeof(DiscardRecoveredResponse))]
+[JsonSerializable(typeof(FlushRequestedEvent))]
+[JsonSerializable(typeof(OpenRequestedEvent))]
+[JsonSerializable(typeof(FlushedRequest))]
+[JsonSerializable(typeof(FlushedResponse))]
+#if DEBUG
+[JsonSerializable(typeof(GetDebugEditsRequest))]
+[JsonSerializable(typeof(GetDebugEditsResponse))]
+#endif
 [JsonSerializable(typeof(ReportStateRequest))]
 [JsonSerializable(typeof(ReportStateResponse))]
+[JsonSerializable(typeof(ImportImageRequest))]
+[JsonSerializable(typeof(ImportImageResponse))]
 [JsonSerializable(typeof(GetSettingsRequest))]
 [JsonSerializable(typeof(SetSettingsRequest))]
 [JsonSerializable(typeof(SettingsResponse))]

@@ -1,6 +1,8 @@
+using VisualThinker.Core.Images;
 using VisualThinker.Core.Files;
 using VisualThinker.Core.Logging;
 using VisualThinker.Core.Paths;
+using VisualThinker.Core.Recovery;
 using VisualThinker.Core.Rendering;
 using VisualThinker.Core.Settings;
 
@@ -24,7 +26,17 @@ public sealed class AppServices
 
     public required NeoDesktopShell Shell { get; init; }
 
+    public required RecoveryStore Recovery { get; init; }
+
+    public required BoardWindowState WindowState { get; init; }
+
+    public required CloseCoordinator Close { get; init; }
+
+    public required LaunchRouter Launch { get; init; }
+
     public required PngRenderer Renderer { get; init; }
+
+    public ImageImporter Images { get; init; } = new();
 
     /// <summary>A board file passed on the command line (double-click in Explorer); handed to the first window once.</summary>
     public StartupFile Startup { get; init; } = new(null);
@@ -45,6 +57,10 @@ public static class AppComposition
         paths ??= AppPaths.Default();
         paths.EnsureCreated();
         var log = new FileLog(paths.Logs);
+        var recovery = new RecoveryStore(paths, log);
+        var shell = new NeoDesktopShell();
+        var windowState = new BoardWindowState();
+        recovery.CleanStaleSessions(TimeSpan.FromDays(7), DateTimeOffset.UtcNow);
         var startup = args.FirstOrDefault(a => a.EndsWith(VisualThinker.Core.ProductInfo.FileExtension, StringComparison.OrdinalIgnoreCase) && File.Exists(a));
         return new AppServices
         {
@@ -53,7 +69,11 @@ public static class AppComposition
             Boards = new BoardFileStore(paths, log),
             Settings = new SettingsStore(paths.SettingsFile, log),
             Recent = new RecentFiles(paths.RecentFile, log: log),
-            Shell = new NeoDesktopShell(),
+            Shell = shell,
+            Recovery = recovery,
+            WindowState = windowState,
+            Close = new CloseCoordinator(windowState, recovery, shell, log),
+            Launch = new LaunchRouter(log),
             Renderer = new PngRenderer(new FontRegistry(Path.Combine(AppContext.BaseDirectory, "Fonts"))),
             Startup = new StartupFile(startup is null ? null : Path.GetFullPath(startup)),
         };

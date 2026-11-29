@@ -49,6 +49,30 @@ public sealed record ReportStateRequest(string BoardId, bool Dirty, string Title
 
 public sealed record ReportStateResponse;
 
+/// <summary>An image to add to the board: the original bytes (any common format) as base64.</summary>
+public sealed record ImportImageRequest(string BoardId, string DataBase64, string MimeType);
+
+/// <summary>The re-encoded image: a clean PNG and its size. <c>Asset</c> is set when <c>Status</c> is ok.</summary>
+public sealed record ImportImageResponse(string Status, AssetDto? Asset, ErrorDto? Error);
+
+public sealed record ListRecoveredRequest;
+
+public sealed record RecoveredItemDto(string BoardId, string DisplayName, string SavedUtc, string? OriginalPath);
+
+public sealed record ListRecoveredResponse(IReadOnlyList<RecoveredItemDto> Items);
+
+public sealed record RestoreRecoveredRequest(string BoardId);
+
+public sealed record DiscardRecoveredRequest(string BoardId);
+
+public sealed record DiscardRecoveredResponse;
+
+public sealed record FlushRequestedEvent(string BoardId, string Action);
+
+public sealed record FlushedRequest(string BoardId, bool Ok);
+
+public sealed record FlushedResponse;
+
 // ---- settings service ------------------------------------------------------------------------------------------
 
 public sealed record GetSettingsRequest;
@@ -88,3 +112,5 @@ public sealed record ExportResponse(string Status, string? Path, ErrorDto? Error
 public sealed record CopyPngRequest(string? Svg, string? PngBase64, int WidthPx, int HeightPx, double Scale, string Background);
 
 public sealed record CopyPngResponse(string Status, ErrorDto? Error);
+
+public sealed record OpenRequestedEvent(string Path);

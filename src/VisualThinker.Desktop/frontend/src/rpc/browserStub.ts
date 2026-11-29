@@ -31,6 +31,14 @@ export const stubState = {
   exports: [] as { kind: "export" | "copy"; request: Record<string, unknown> }[],
   /** When set, the next export / copy answers with this error code (e.g. "export:render_failed"). */
   exportError: null as string | null,
+  /** Recovery copies the fake host holds (tests can seed them with `window.__vtRecovered` before load). */
+  recovered: (
+    ((globalThis as { __vtRecovered?: unknown }).__vtRecovered as
+      | { boardId: string; displayName: string; savedUtc: string; originalPath: string | null; json: string }[]
+      | undefined) ?? []
+  ).slice(),
+  /** Images the fake host holds for the open board: asset id to PNG base64. */
+  assets: new Map<string, string>(),
 };
 
 const nameOf = (p: string) => p.replace(/^.*[\\/]/, "").replace(/\.board$/i, "");
@@ -49,7 +57,7 @@ function payload(path: string | null, json: string) {
     path,
     displayName: path ? nameOf(path) : "Untitled",
     boardJson: json,
-    assets: [],
+    assets: [...stubState.assets].map(([id, pngBase64]) => ({ id, w: 0, h: 0, pngBase64 })),
     readOnlyUntilEdit: path !== null,
   };
 }
@@ -92,6 +100,55 @@ export const stubCommands: Record<string, Handler> = {
     stubState.autosaves.push({ revision: req.revision, target });
     return { status: "ok", target, error: null };
   }) as Handler,
+  // The real host re-encodes to a clean PNG with Skia; the preview does the same with a canvas.
+  "board.importImage": (async (req: { dataBase64: string }) => {
+    try {
+      const bin = atob(req.dataBase64);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes]));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+      const png = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
+      let out = "";
+      for (let i = 0; i < png.length; i += 0x8000) out += String.fromCharCode(...png.subarray(i, i + 0x8000));
+      const id = `img${Math.random().toString(36).slice(2, 10)}`;
+      const pngBase64 = btoa(out);
+      stubState.assets.set(id, pngBase64);
+      return { status: "ok", asset: { id, w: bitmap.width, h: bitmap.height, pngBase64 }, error: null };
+    } catch {
+      return { status: "error", asset: null, error: { code: "image:invalid", message: "Not an image." } };
+    }
+  }) as Handler,
+  "board.listRecovered": () => ({
+    items: stubState.recovered.map(({ boardId, displayName, savedUtc, originalPath }) => ({
+      boardId,
+      displayName,
+      savedUtc,
+      originalPath,
+    })),
+  }),
+  "board.restoreRecovered": ((req: { boardId: string }) => {
+    const item = stubState.recovered.find((r) => r.boardId === req.boardId);
+    if (!item)
+      return {
+        status: "error",
+        board: null,
+        error: { code: "board:not_found", message: "That recovery copy no longer exists." },
+      };
+    stubState.recovered = stubState.recovered.filter((r) => r !== item);
+    stubState.currentPath = item.originalPath;
+    return {
+      status: "ok",
+      board: { ...payload(item.originalPath, item.json), displayName: item.displayName, readOnlyUntilEdit: false },
+      error: null,
+    };
+  }) as Handler,
+  "board.discardRecovered": ((req: { boardId: string }) => {
+    stubState.recovered = stubState.recovered.filter((r) => r.boardId !== req.boardId);
+    return {};
+  }) as Handler,
+  "debug.getEdits": (() => ({ shapes: 0, label: "" })) as Handler,
+  "board.flushed": (() => ({})) as Handler,
   "board.listRecent": () => ({ items: stubState.recent }),
   "board.reportState": ((req: { dirty: boolean; title: string }) => {
     stubState.lastTitle = `${req.dirty ? "• " : ""}${req.title} — VisualThinker`;

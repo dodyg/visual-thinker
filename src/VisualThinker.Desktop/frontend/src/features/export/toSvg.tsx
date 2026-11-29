@@ -8,6 +8,11 @@ import { layoutInDoc } from "@/geometry/connectorLayout";
 import { ConnectorVisual } from "@/visuals/ConnectorVisual";
 import { ShadowFilter } from "@/visuals/defs";
 import { ShapeVisual } from "@/visuals/ShapeVisual";
+import { StickyVisual } from "@/visuals/StickyVisual";
+import { ImageVisual } from "@/visuals/ImageVisual";
+import { absoluteRect, mapLayout } from "@/features/mindmap/geometry";
+import { hiddenCount } from "@/features/mindmap/model";
+import { badgeSideFor, MapEdgesVisual, TopicVisual } from "@/visuals/TopicVisual";
 
 export interface SvgRequest {
   doc: DocState;
@@ -16,6 +21,8 @@ export interface SvgRequest {
   /** The visible area in flow coordinates; used by the "visible" scope. */
   viewportRect?: Rect;
   measurer: Measurer;
+  /** Where an image's pixels come from in the SVG (a data URI). Images without one are drawn as a plain box. */
+  imageHref?: (assetId: string) => string | undefined;
   /** Reserved: fonts are not embedded yet (the host has them; the webview fallback uses the page's). */
   embedFonts?: boolean;
 }
@@ -68,7 +75,8 @@ function svgMarkup(node: ReactNode): string {
  * the same size that reference the same filter id, which drew the wrong shape (found in Gate 1).
  */
 const shadowIdOf = (item: Item) => `vt-shadow-${item.id}`;
-const hasShadow = (item: Item) => item.type === "shape" && item.style.shadow === "soft";
+const hasShadow = (item: Item) =>
+  item.type === "sticky" || (item.type === "shape" && item.style.shadow === "soft");
 
 function itemMarkup(item: Item, req: SvgRequest): string {
   const theme = req.options.theme;
@@ -77,6 +85,10 @@ function itemMarkup(item: Item, req: SvgRequest): string {
       return svgMarkup(
         <ShapeVisual item={item} theme={theme} measurer={req.measurer} shadowId={shadowIdOf(item)} />,
       );
+    case "image":
+      return svgMarkup(<ImageVisual item={item} href={req.imageHref?.(item.assetId)} />);
+    case "sticky":
+      return svgMarkup(<StickyVisual item={item} measurer={req.measurer} shadowId={shadowIdOf(item)} />);
     case "connector": {
       const layout = layoutInDoc(req.doc, item);
       return layout
@@ -90,6 +102,30 @@ function itemMarkup(item: Item, req: SvgRequest): string {
             />,
           )
         : "";
+    }
+    case "mindmap": {
+      // Drawn in board coordinates (not translated by the caller): branches first, then the topics.
+      const rel = mapLayout(item, req.measurer);
+      const abs = new Map([...rel].map(([id, r]) => [id, absoluteRect(item, r)]));
+      return svgMarkup(
+        <>
+          <MapEdgesVisual map={item} rects={abs} theme={theme} />
+          {[...rel].map(([id, r]) => (
+            <g key={id} transform={`translate(${item.x + r.x},${item.y + r.y})`}>
+              <TopicVisual
+                map={item}
+                topicId={id}
+                w={r.w}
+                h={r.h}
+                theme={theme}
+                measurer={req.measurer}
+                hidden={hiddenCount(item, id)}
+                badgeSide={badgeSideFor(item, r)}
+              />
+            </g>
+          ))}
+        </>,
+      );
     }
     default:
       return ""; // stickies, images, connectors and mind maps get their visuals in P2/P3
@@ -144,7 +180,8 @@ export function toSvg(req: SvgRequest): SvgResult | null {
   for (const item of scoped) {
     if (item.type === "connector") continue;
     const markup = itemMarkup(item, req);
-    if (markup && "x" in item) parts.push(`<g transform="translate(${item.x},${item.y})">${markup}</g>`);
+    if (item.type === "mindmap") parts.push(markup);
+    else if (markup && "x" in item) parts.push(`<g transform="translate(${item.x},${item.y})">${markup}</g>`);
   }
   parts.push("</svg>");
   return { svg: parts.join(""), width, height, background };

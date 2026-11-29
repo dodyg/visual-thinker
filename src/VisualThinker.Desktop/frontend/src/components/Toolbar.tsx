@@ -1,4 +1,7 @@
+import { shortcutHint } from "@/features/shortcuts/keymap";
 import {
+  ArrowDownToLine,
+  ArrowRightToLine,
   CircleHelp,
   Diamond,
   Circle,
@@ -51,16 +54,25 @@ const TOOLS: ToolButton[] = [
 
 const LATER: ToolButton[] = [
   { id: "connector", label: "tool.connector", icon: Spline, tool: "connector", enabled: true },
-  { id: "sticky", label: "tool.sticky", icon: StickyNote, tool: "sticky", enabled: false },
+  { id: "sticky", label: "tool.sticky", icon: StickyNote, tool: "sticky", enabled: true },
   { id: "text", label: "tool.text", icon: Type, tool: "text", kind: "text", enabled: true },
-  { id: "mindmap", label: "tool.mindmap", icon: Network, tool: "mindmap", enabled: false },
+  { id: "mindmap", label: "tool.mindmap", icon: Network, tool: "mindmap", enabled: true },
 ];
+
+/** A tooltip text with the tool's key: "Rectangle (R)". */
+function hinted(label: string, shortcutId: string): string {
+  const hint = shortcutHint(shortcutId);
+  return hint ? `${label} (${hint})` : label;
+}
 
 export function Toolbar() {
   const t = useT();
   const tool = useUiStore((s) => s.tool);
   const shapeKind = useUiStore((s) => s.shapeKind);
   const setTool = useUiStore((s) => s.setTool);
+  const tidyDirection = useUiStore((s) => s.tidyDirection);
+  const setTidyDirection = useUiStore((s) => s.setTidyDirection);
+  const down = tidyDirection === "DOWN";
 
   const active = (b: ToolButton) => tool === b.tool && (b.tool !== "shape" || shapeKind === b.kind);
 
@@ -82,7 +94,7 @@ export function Toolbar() {
           </Button>
         </TooltipTrigger>
         <TooltipContent side="right">
-          {b.enabled ? t(b.label) : `${t(b.label)} - ${t("tool.comingSoon")}`}
+          {b.enabled ? hinted(t(b.label), `tool.${b.id}`) : `${t(b.label)} - ${t("tool.comingSoon")}`}
         </TooltipContent>
       </Tooltip>
     );
@@ -91,7 +103,7 @@ export function Toolbar() {
   return (
     <nav
       className="bg-background/95 absolute start-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1 rounded-xl border p-1 shadow-md"
-      aria-label="Tools"
+      aria-label={t("a11y.tools")}
       data-testid="tool-palette"
     >
       {TOOLS.map(renderButton)}
@@ -123,6 +135,20 @@ export function Toolbar() {
         </PopoverContent>
       </Popover>
       {LATER.map(renderButton)}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={t(down ? "flow.tidyDown" : "flow.tidyRight")}
+            data-testid="tidy-direction"
+            onClick={() => setTidyDirection(down ? "RIGHT" : "DOWN")}
+          >
+            {down ? <ArrowDownToLine /> : <ArrowRightToLine />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right">{t(down ? "flow.tidyDown" : "flow.tidyRight")}</TooltipContent>
+      </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

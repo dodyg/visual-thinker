@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { applyPreferences } from "@/features/settings/preferences";
+import { applyPreferences, followSystemTheme } from "@/features/settings/preferences";
 import type { DocState } from "@/model/types";
 import { serialize } from "@/model/serialize";
 import { APP_VERSION, PRODUCT_NAME } from "@/product";
@@ -7,6 +7,8 @@ import type { Api } from "@/rpc/api";
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
 import { Autosaver } from "./autosave";
+import { applyDebugEdits } from "@/features/debug/automation";
+import { handleFlushRequested } from "./closeFlow";
 import { createFileCommands, setFileCommands } from "./fileCommands";
 
 /** True when only the viewport differs: panning and zooming never make the board dirty. */
@@ -73,9 +75,51 @@ export function useAutosave(api: Api): void {
         // Defaults stay in effect.
       }
       await commands.startup().catch((e: unknown) => log(`Startup failed: ${String(e)}`));
+      // Startup timing for the performance gate: the host log timestamps this line, and the script subtracts the process start.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => void api.app.log({ level: "info", message: `perf first-paint ${Math.round(performance.now())} ms after navigation` }).catch(() => undefined)),
+      );
+      await applyDebugEdits(api).catch((e: unknown) => log(`Debug edits failed: ${String(e)}`));
+      try {
+        const { items } = await api.board.listRecovered({});
+        void api.app.log({ level: "info", message: `recovery offered ${items.length}` }).catch(() => undefined);
+        // Only a window that still shows its untouched startup board may offer a recovery (and never over a file).
+        if (items.length > 0 && !useUiStore.getState().filePath) useUiStore.getState().setRecovered([...items]);
+      } catch {
+        // No recovery offer; the copies stay on disk for the next start.
+      }
     })();
 
+    // The host asks the page to flush or save before it closes the window.
+    let stopFlushListener: (() => void) | null = null;
+    let disposed = false;
+    void api.board
+      .onFlushRequested?.((e) => void handleFlushRequested(api.board, commands, autosaver, e))
+      .then((unsubscribe) => {
+        if (disposed) unsubscribe();
+        else stopFlushListener = unsubscribe;
+      })
+      .catch(() => undefined);
+
+    // Another launch of the app asked this window to open a file (double-click on a board file).
+    let stopOpenListener: (() => void) | null = null;
+    void api.board
+      .onOpenRequested?.((e) => {
+        if (e.path !== useUiStore.getState().filePath) void commands.open(e.path);
+      })
+      .then((unsubscribe) => {
+        if (disposed) unsubscribe();
+        else stopOpenListener = unsubscribe;
+      })
+      .catch(() => undefined);
+
+    const stopSystemTheme = followSystemTheme();
+
     return () => {
+      stopSystemTheme();
+      disposed = true;
+      stopFlushListener?.();
+      stopOpenListener?.();
       unsubscribeBoard();
       unsubscribeUi();
       autosaver.dispose();

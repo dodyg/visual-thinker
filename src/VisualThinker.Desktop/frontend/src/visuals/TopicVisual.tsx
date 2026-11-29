@@ -1,0 +1,146 @@
+import { NEUTRALS, type Theme } from "@/features/color/palette";
+import { resolveColor, resolveTextColor } from "@/features/color/resolve";
+import { branchEdges, taperedPath } from "@/features/mindmap/geometry";
+import { TOPIC_METRICS, topicLevel } from "@/features/mindmap/layout";
+import { branchHue } from "@/features/mindmap/model";
+import type { Rect } from "@/geometry/bounds";
+import { layoutText, type Measurer } from "@/geometry/text";
+import type { ColorRef, Id, MindMapItem, TextStyle } from "@/model/types";
+import { TextBlock } from "./TextBlock";
+
+const TEXT_STYLE: TextStyle = { size: "M", align: "center", font: "inter" };
+
+export interface TopicVisualProps {
+  map: MindMapItem;
+  topicId: Id;
+  /** Size of the topic's box (from the layout). Drawn at (0, 0). */
+  w: number;
+  h: number;
+  theme: Theme;
+  measurer: Measurer;
+  /** Hides the label while the HTML editor overlay is open. */
+  hideText?: boolean;
+  /** Number of topics hidden below a collapsed topic: draws the badge when above 0. */
+  hidden?: number;
+  /** Which side the badge sits on (the side facing away from the root). */
+  badgeSide?: "left" | "right" | "bottom";
+}
+
+/**
+ * The one drawing of a topic, used on screen and in export (principle P-2): the root is a bold pill, first-level
+ * topics sit in a soft-filled rounded box, deeper topics are underlined text.
+ */
+export function TopicVisual({
+  map,
+  topicId,
+  w,
+  h,
+  theme,
+  measurer,
+  hideText,
+  hidden = 0,
+  badgeSide = "right",
+}: TopicVisualProps) {
+  const topic = map.topics[topicId];
+  if (!topic) return null;
+  const level = topicLevel(map, topicId);
+  const k = TOPIC_METRICS[level];
+  const hue = branchHue(map, topicId);
+  const soft = `${hue}.soft` as ColorRef;
+  const base = resolveColor(`${hue}.base` as ColorRef, theme, "stroke")!;
+  const layout = layoutText(topic.label, TEXT_STYLE, Math.max(1, w - 2 * k.padX), measurer, {
+    sizePx: k.sizePx,
+    bold: k.bold,
+  });
+  const rootFill = resolveColor("slate.strong", theme, "stroke")!;
+  const textColor = level === "root" ? NEUTRALS[theme].canvas : resolveTextColor(soft, undefined, theme);
+  const top = Math.max(0, (h - layout.height) / 2);
+
+  return (
+    <g>
+      {level === "root" && <rect width={w} height={h} rx={h / 2} fill={rootFill} />}
+      {level === "branch" && (
+        <rect
+          width={w}
+          height={h}
+          rx={10}
+          fill={resolveColor(soft, theme, "fill")!}
+          stroke={base}
+          strokeWidth={1.5}
+        />
+      )}
+      {level === "leaf" && <rect x={0} y={h - 2} width={w} height={2} rx={1} fill={base} />}
+      {!hideText && layout.lines.length > 0 && (
+        <TextBlock layout={layout} x={k.padX} y={top} color={textColor} />
+      )}
+      {hidden > 0 && (
+        <CollapsedBadge w={w} h={h} count={hidden} side={badgeSide} color={base} theme={theme} />
+      )}
+    </g>
+  );
+}
+
+function CollapsedBadge({
+  w,
+  h,
+  count,
+  side,
+  color,
+  theme,
+}: {
+  w: number;
+  h: number;
+  count: number;
+  side: "left" | "right" | "bottom";
+  color: string;
+  theme: Theme;
+}) {
+  const r = 9;
+  const cx = side === "right" ? w + r + 2 : side === "left" ? -r - 2 : w / 2;
+  const cy = side === "bottom" ? h + r + 2 : h / 2;
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={r} fill={color} />
+      <text
+        x={cx}
+        y={cy + 3.5}
+        textAnchor="middle"
+        fontSize={10}
+        fontWeight={700}
+        fontFamily="Inter, sans-serif"
+        fill={NEUTRALS[theme].canvas}
+      >
+        {count > 99 ? "99+" : count}
+      </text>
+    </g>
+  );
+}
+
+/** The branch edges of a map, drawn in board coordinates (the caller supplies the absolute rectangles). */
+export function MapEdgesVisual({
+  map,
+  rects,
+  theme,
+}: {
+  map: MindMapItem;
+  rects: Map<Id, Rect>;
+  theme: Theme;
+}) {
+  return (
+    <g>
+      {branchEdges(map, rects).map(({ parentId, childId }) => (
+        <path
+          key={childId}
+          d={taperedPath(rects.get(parentId)!, rects.get(childId)!, map.layout === "down")}
+          fill={resolveColor(`${branchHue(map, childId)}.base` as ColorRef, theme, "stroke")!}
+        />
+      ))}
+    </g>
+  );
+}
+
+/** Side of the badge for a topic: away from the root in left/right layouts, below in the down layout. */
+export function badgeSideFor(map: MindMapItem, rect: Rect): "left" | "right" | "bottom" {
+  if (map.layout === "down") return "bottom";
+  return rect.x + rect.w / 2 < 0 ? "left" : "right";
+}

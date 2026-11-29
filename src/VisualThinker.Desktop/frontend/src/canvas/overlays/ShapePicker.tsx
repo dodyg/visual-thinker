@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import { addShapeAndConnect, PICKER_KINDS } from "@/store/actions/connectors";
+import { addStickyAndConnect } from "@/store/actions/sticky";
 import { useUiStore } from "@/store/uiStore";
 
 /**
@@ -26,6 +27,19 @@ export function ShapePicker() {
     if (made) {
       ui.setSelection([made]);
       ui.setEditing(made); // straight into typing the label
+    }
+  };
+
+  const chooseNote = () => {
+    const made = addStickyAndConnect(
+      { itemId: picker.from, ...(picker.side ? { side: picker.side } : {}) },
+      picker.at,
+    );
+    const ui = useUiStore.getState();
+    ui.setPicker(null);
+    if (made) {
+      ui.setSelection([made]);
+      ui.setEditing(made);
     }
   };
 
@@ -58,11 +72,11 @@ export function ShapePicker() {
         ))}
         <button
           type="button"
-          disabled
-          className="text-muted-foreground rounded-md px-2 py-1 text-start text-sm opacity-60"
+          className="hover:bg-accent focus-visible:bg-accent rounded-md px-2 py-1 text-start text-sm outline-none"
           data-testid="picker-sticky"
+          onClick={chooseNote}
         >
-          {t("picker.sticky")} · {t("tool.comingSoon")}
+          {t("picker.sticky")}
         </button>
       </PopoverContent>
     </Popover>

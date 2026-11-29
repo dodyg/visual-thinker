@@ -13,14 +13,15 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Toggle } from "@/components/ui/toggle";
-import { HUE_ORDER, HUE_TABLE } from "@/features/color/palette";
+import { ColorPicker } from "@/features/color/ColorPicker";
+import { FEATURES } from "@/features/flags";
 import { useT, type StringKey } from "@/features/i18n/i18n";
-import type { Hue, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
+import type { ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { alignItems, distributeItems, setLocked, type Align } from "@/store/actions/arrange";
 import { expandSelection, groupItems, ungroupItems } from "@/store/actions/groups";
 import { arrange, type Arrange } from "@/store/actions/items";
-import { setCornerRadius, setHue, setShapeKind, updateStyle, updateTextStyle } from "@/store/actions/styles";
+import { setCornerRadius, setShapeKind, updateStyle, updateTextStyle } from "@/store/actions/styles";
 import { useUiStore } from "@/store/uiStore";
 
 const KINDS: ShapeKind[] = [
@@ -64,22 +65,9 @@ export function FloatingToolbar() {
         className="bg-background flex w-max max-w-[30rem] flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border p-1.5 shadow-md"
         data-testid="floating-toolbar"
         role="toolbar"
-        aria-label="Format"
+        aria-label={t("a11y.format")}
       >
-        <div className="flex gap-1" role="group" aria-label={t("fmt.color")}>
-          {HUE_ORDER.map((hue: Hue) => (
-            <button
-              key={hue}
-              type="button"
-              className="size-5 rounded-full border"
-              style={{ background: HUE_TABLE[hue].base }}
-              aria-label={hue}
-              title={hue}
-              data-testid={`hue-${hue}`}
-              onClick={() => setHue(ids, hue)}
-            />
-          ))}
-        </div>
+        <ColorPicker ids={ids} />
 
         <Select value={first.kind} onValueChange={(k) => setShapeKind(ids, k as ShapeKind)}>
           <SelectTrigger size="sm" aria-label={t("fmt.shape")} data-testid="kind-select">
@@ -146,6 +134,18 @@ export function FloatingToolbar() {
           onChange={(v) => updateTextStyle(ids, { size: v })}
           options={(["S", "M", "L", "XL"] as const).map((v) => ({ value: v, content: v, label: v }))}
         />
+        {FEATURES.handDrawn && (
+          <Choice
+            value={text.font}
+            label={t("fmt.font")}
+            testId="text-font"
+            onChange={(v) => updateTextStyle(ids, { font: v })}
+            options={[
+              { value: "inter", content: "Aa", label: "Inter" },
+              { value: "hand", content: "✎", label: "Caveat" },
+            ]}
+          />
+        )}
         <Toggle
           size="sm"
           pressed={text.bold === true}

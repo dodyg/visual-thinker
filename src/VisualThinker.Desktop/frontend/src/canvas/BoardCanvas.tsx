@@ -1,3 +1,4 @@
+import { useT } from "@/features/i18n/i18n";
 import {
   Background,
   BackgroundVariant,
@@ -10,14 +11,14 @@ import {
   type Edge,
   type EdgeTypes,
   type FinalConnectionState,
-  type NodeProps,
   type NodeTypes,
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/style.css";
-import { memo, useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
+import { NEUTRALS } from "@/features/color/palette";
 import { useBoardStore } from "@/store/boardStore";
-import { toFlowEdges, toFlowNodes, type FlowItemNode } from "@/store/flowAdapter";
+import { toFlowEdges, toFlowNodes } from "@/store/flowAdapter";
 import { useUiStore } from "@/store/uiStore";
 import { setCanvasCommands } from "@/features/shortcuts/keymap";
 import { useClipboardEvents } from "@/features/clipboard/useClipboardEvents";
@@ -26,29 +27,29 @@ import { addConnector } from "@/store/actions/connectors";
 import type { Side } from "@/model/types";
 import { endTargetAt, layoutInDoc } from "@/geometry/connectorLayout";
 import { ConnectorEdge } from "./edges/ConnectorEdge";
+import { MindMapEdge } from "./edges/MindMapEdge";
+import { TopicNode } from "./nodes/TopicNode";
+import { StickyNode } from "./nodes/StickyNode";
+import { ImageNode } from "./nodes/ImageNode";
+import { importImageBlob, isImageFile } from "@/features/images/importImage";
+import { StickyToolbar } from "./overlays/StickyToolbar";
+import { addSticky } from "@/store/actions/sticky";
+import { addMindMap, editTopic } from "@/store/actions/mindmap";
 import { SharedDefs } from "@/visuals/defs";
 import { AlignmentGuides } from "./overlays/AlignmentGuides";
 import { FloatingToolbar } from "./overlays/FloatingToolbar";
+import { MapToolbar } from "./overlays/MapToolbar";
 import { ShapeNode } from "./nodes/ShapeNode";
 import { useFlowChanges } from "./useFlowChanges";
 
-/** Stand-in visual until the real shape/sticky/image nodes arrive (P1-05+). */
-const PlaceholderNode = memo(function PlaceholderNode({ width, height, selected }: NodeProps<FlowItemNode>) {
-  return (
-    <div
-      className="rounded-md border-2 bg-white/80"
-      style={{ width, height, borderColor: selected ? "#2563eb" : "#94a3b8" }}
-    />
-  );
-});
-
 const nodeTypes: NodeTypes = {
   shape: ShapeNode,
-  sticky: PlaceholderNode,
-  image: PlaceholderNode,
+  sticky: StickyNode,
+  image: ImageNode,
+  topic: TopicNode,
 };
 
-const edgeTypes: EdgeTypes = { connector: ConnectorEdge };
+const edgeTypes: EdgeTypes = { connector: ConnectorEdge, mindmapEdge: MindMapEdge };
 
 const isSide = (v: string | null | undefined): v is Side =>
   v === "top" || v === "right" || v === "bottom" || v === "left";
@@ -56,13 +57,61 @@ const isSide = (v: string | null | undefined): v is Side =>
 function Canvas() {
   const doc = useBoardStore((s) => s.doc);
   const selection = useUiStore((s) => s.selection);
+  const topic = useUiStore((s) => s.topic);
   const theme = useUiStore((s) => s.theme);
+  const t = useT();
+  const language = useUiStore((s) => s.language);
+  const ariaLabels = useMemo(
+    () => ({
+      "node.a11yDescription.default": t("rf.nodeDesc"),
+      "node.a11yDescription.keyboardDisabled": t("rf.nodeDesc"),
+      "edge.a11yDescription.default": t("rf.edgeDesc"),
+      "controls.ariaLabel": t("rf.controls"),
+      "controls.zoomIn.ariaLabel": t("rf.zoomIn"),
+      "controls.zoomOut.ariaLabel": t("rf.zoomOut"),
+      "controls.fitView.ariaLabel": t("rf.fit"),
+      "controls.interactive.ariaLabel": t("rf.interactive"),
+      "minimap.ariaLabel": t("rf.minimap"),
+      "handle.ariaLabel": t("rf.handle"),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [language],
+  );
   const { fitView, screenToFlowPosition } = useReactFlow();
   const { onNodesChange, onDragStart, onDragStop } = useFlowChanges();
   useClipboardEvents();
 
-  const nodes = useMemo(() => toFlowNodes(doc, selection), [doc, selection]);
-  const edges = useMemo(() => toFlowEdges(doc, selection), [doc, selection]);
+  const nodes = useMemo(() => toFlowNodes(doc, selection, topic), [doc, selection, topic]);
+  const edges = useMemo(() => toFlowEdges(doc, selection, topic), [doc, selection, topic]);
+
+  // Image files dropped on the canvas are sent to the host to be re-encoded, then placed at the drop point (several
+  // files fan out so they do not sit on top of each other). Native file drops on Windows arrive differently; see the
+  // plan, section 10.
+  const onDragOver = useCallback((e: React.DragEvent) => {
+    if ([...e.dataTransfer.items].some((i) => i.kind === "file")) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    }
+  }, []);
+  const onDrop = useCallback(
+    (e: React.DragEvent) => {
+      const files = [...e.dataTransfer.files].filter(isImageFile);
+      if (files.length === 0) return;
+      e.preventDefault();
+      const at = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+      void (async () => {
+        const board = useBoardStore.getState();
+        board.beginGesture();
+        try {
+          for (const [i, f] of files.entries())
+            await importImageBlob(f, { x: at.x + i * 24, y: at.y + i * 24 });
+        } finally {
+          useBoardStore.getState().endGesture("Add images");
+        }
+      })();
+    },
+    [screenToFlowPosition],
+  );
 
   // Dragging from a side handle onto another shape creates a connector, pinned to the sides the handles stood for.
   const onConnect = useCallback((c: Connection) => {
@@ -131,6 +180,21 @@ function Canvas() {
   const onPaneClick = useCallback(
     (e: React.MouseEvent) => {
       const ui = useUiStore.getState();
+      if (ui.tool === "sticky") {
+        const p = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+        const id = addSticky(p.x, p.y);
+        ui.setSelection([id]);
+        ui.setEditing(id);
+        ui.setTool("select");
+        return;
+      }
+      if (ui.tool === "mindmap") {
+        const p = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+        const { mapId, rootId } = addMindMap(snap(p.x), snap(p.y));
+        editTopic(mapId, rootId);
+        ui.setTool("select");
+        return;
+      }
       if (ui.tool !== "shape" && ui.tool !== "text") {
         if (ui.selection.size > 0) ui.setSelection([]);
         return;
@@ -162,6 +226,8 @@ function Canvas() {
       edges={edges}
       edgeTypes={edgeTypes}
       onConnect={onConnect}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
       onConnectEnd={onConnectEnd}
       onEdgeClick={onEdgeClick}
       onEdgeDoubleClick={onEdgeDoubleClick}
@@ -190,11 +256,15 @@ function Canvas() {
       snapToGrid={false}
       connectionMode={ConnectionMode.Loose}
       forceColorMode={theme}
+      ariaLabelConfig={ariaLabels}
+      style={{ background: NEUTRALS[theme].canvas, color: NEUTRALS[theme].text }}
       proOptions={{ hideAttribution: true }}
     >
-      {doc.canvas.grid && <Background variant={BackgroundVariant.Dots} gap={16} size={1} />}
+      {doc.canvas.grid && <Background variant={BackgroundVariant.Dots} gap={16} size={1} color={NEUTRALS[theme].gridDot} />}
       <AlignmentGuides />
       <FloatingToolbar />
+      <MapToolbar />
+      <StickyToolbar />
       {doc.canvas.minimap && <MiniMap position="bottom-right" pannable zoomable />}
     </ReactFlow>
   );

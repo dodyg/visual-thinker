@@ -1,0 +1,166 @@
+import { translate } from "@/features/i18n/i18n";
+import { newId } from "@/model/ids";
+import type { Hue, Id, Label, MindMapItem } from "@/model/types";
+import { getMeasurer } from "@/canvas/measurer";
+import { mapLayout } from "@/features/mindmap/geometry";
+import { navigateTopic, selectionAfterRemoval, type ArrowKey } from "@/features/mindmap/keyboard";
+import { addChild, addSibling, removeBranch, reparent, toggleCollapse } from "@/features/mindmap/model";
+import { deleteItems } from "./items";
+import { useBoardStore } from "../boardStore";
+import { topicKey, useUiStore } from "../uiStore";
+
+const mapOf = (mapId: Id): MindMapItem | null => {
+  const item = useBoardStore.getState().doc.items[mapId];
+  return item?.type === "mindmap" ? item : null;
+};
+
+/**
+ * Replaces a map with the result of a pure model operation, as one undo step. The operation gets the current map and
+ * returns the new one, or null to refuse (nothing changes). Returns whether it applied.
+ */
+export function updateMap(mapId: Id, label: string, op: (map: MindMapItem) => MindMapItem | null): boolean {
+  const cur = mapOf(mapId);
+  if (!cur) return false;
+  const next = op(cur);
+  if (!next || next === cur) return false;
+  useBoardStore.getState().apply(label, (d) => {
+    d.items[mapId] = next;
+  });
+  return true;
+}
+
+/** Creates a map with its root "Central topic" centred on (cx, cy) and returns its id and root topic id. */
+export function addMindMap(cx: number, cy: number, rootLabel = translate(useUiStore.getState().language, "map.central")): { mapId: Id; rootId: Id } {
+  const mapId = newId();
+  const rootId = newId();
+  const map: MindMapItem = {
+    id: mapId,
+    type: "mindmap",
+    x: Math.round(cx),
+    y: Math.round(cy),
+    layout: "balanced",
+    rootId,
+    topics: { [rootId]: { id: rootId, parentId: null, order: 0, label: [{ t: rootLabel }] } },
+  };
+  useBoardStore.getState().apply("Add mind map", (d) => {
+    d.items[mapId] = map;
+    d.order.push(mapId);
+  });
+  return { mapId, rootId };
+}
+
+/** Selects a topic (and so its map). */
+export function selectTopic(mapId: Id, topicId: Id): void {
+  useUiStore.getState().setTopic({ mapId, topicId });
+}
+
+/** Selects a topic and opens its text for editing. */
+export function editTopic(mapId: Id, topicId: Id): void {
+  const ui = useUiStore.getState();
+  ui.setTopic({ mapId, topicId });
+  ui.startEditing(topicKey(mapId, topicId));
+}
+
+export function setTopicLabel(mapId: Id, topicId: Id, label: Label): void {
+  updateMap(mapId, "Edit text", (m) => {
+    const t = m.topics[topicId];
+    return t ? { ...m, topics: { ...m.topics, [topicId]: { ...t, label } } } : null;
+  });
+}
+
+export function setMapLayout(mapId: Id, layout: MindMapItem["layout"]): void {
+  updateMap(mapId, "Mind map layout", (m) => (m.layout === layout ? null : { ...m, layout }));
+}
+
+/** Moves a topic with its branch under another topic (last child). False when refused. */
+export function moveTopic(mapId: Id, topicId: Id, newParentId: Id): boolean {
+  return updateMap(mapId, "Move topic", (m) => {
+    const count = Object.values(m.topics).filter((t) => t.parentId === newParentId).length;
+    return reparent(m, topicId, newParentId, count);
+  });
+}
+
+export function toggleTopicCollapse(mapId: Id, topicId: Id): void {
+  updateMap(mapId, "Collapse", (m) => toggleCollapse(m, topicId));
+}
+
+/** Collapses every topic that has children (except the root), or expands everything. */
+export function setAllCollapsed(mapId: Id, collapsed: boolean): void {
+  updateMap(mapId, collapsed ? "Collapse all" : "Expand all", (m) => {
+    const topics = { ...m.topics };
+    let changed = false;
+    for (const t of Object.values(m.topics)) {
+      if (t.id === m.rootId) continue;
+      const hasKids = Object.values(m.topics).some((c) => c.parentId === t.id);
+      if (collapsed && hasKids && !t.collapsed) {
+        topics[t.id] = { ...t, collapsed: true };
+        changed = true;
+      } else if (!collapsed && t.collapsed) {
+        const rest = { ...t };
+        delete rest.collapsed;
+        topics[t.id] = rest;
+        changed = true;
+      }
+    }
+    return changed ? { ...m, topics } : null;
+  });
+}
+
+/** Sets or clears (undefined) a topic's branch colour override. */
+export function setTopicColor(mapId: Id, topicId: Id, hue: Hue | undefined): void {
+  updateMap(mapId, "Branch colour", (m) => {
+    const t = m.topics[topicId];
+    if (!t) return null;
+    const next = { ...t };
+    if (hue) next.color = hue;
+    else delete next.color;
+    return { ...m, topics: { ...m.topics, [topicId]: next } };
+  });
+}
+
+/**
+ * Adds a topic (child, or sibling below / above; on the root a sibling is a child), selects it and opens it for
+ * typing. Structure and typing are one gesture, so one undo step undoes both.
+ */
+export function addTopicAndEdit(mapId: Id, topicId: Id, kind: "child" | "below" | "above"): Id | null {
+  const board = useBoardStore.getState();
+  const cur = mapOf(mapId);
+  if (!cur) return null;
+  const made = kind === "child" ? addChild(cur, topicId) : addSibling(cur, topicId, kind);
+  if (!made) return null;
+  board.beginGesture();
+  board.apply("Add topic", (d) => {
+    d.items[mapId] = made[0];
+  });
+  editTopic(mapId, made[1]);
+  return made[1];
+}
+
+/** Removes a topic with its branch (undoable) and selects a neighbour; removing the root deletes the map. */
+export function removeTopic(mapId: Id, topicId: Id): void {
+  const cur = mapOf(mapId);
+  if (!cur) return;
+  const next = removeBranch(cur, topicId);
+  const ui = useUiStore.getState();
+  if (!next) {
+    deleteItems([mapId]);
+    ui.setSelection([]);
+    return;
+  }
+  const after = selectionAfterRemoval(cur, topicId);
+  useBoardStore.getState().apply("Delete", (d) => {
+    d.items[mapId] = next;
+  });
+  if (after) ui.setTopic({ mapId, topicId: after });
+}
+
+/** Moves the topic selection with an arrow key. False when no topic is selected. */
+export function navigateSelected(key: ArrowKey): boolean {
+  const { topic } = useUiStore.getState();
+  const map = topic ? mapOf(topic.mapId) : null;
+  if (!topic || !map) return false;
+  const to = navigateTopic(map, mapLayout(map, getMeasurer()), topic.topicId, key);
+  // Arrows never nudge a map while one of its topics is selected, even when there is nowhere to go.
+  if (to) useUiStore.getState().setTopic({ mapId: topic.mapId, topicId: to });
+  return true;
+}

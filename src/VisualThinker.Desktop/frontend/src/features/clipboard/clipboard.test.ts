@@ -249,7 +249,7 @@ describe("clipboard actions", () => {
     const handler = vi.fn(() => true);
     setExternalPasteHandler(handler);
     expect(pasteFromClipboard({ text: "hello", files: [] })).toBe("external");
-    expect(handler).toHaveBeenCalledWith({ text: "hello", files: [] });
+    expect(handler).toHaveBeenCalledWith({ text: "hello", files: [] }, undefined);
     // Our text together with files is not ours.
     const file = new File(["x"], "x.png");
     expect(pasteFromClipboard({ text: "Alpha", files: [file] })).toBe("external");

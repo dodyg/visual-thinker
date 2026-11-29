@@ -1,5 +1,6 @@
 import { BoardCanvas } from "@/canvas/BoardCanvas";
 import { ShapePicker } from "@/canvas/overlays/ShapePicker";
+import { RecoveryDialog } from "@/components/RecoveryDialog";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { ExportDialog } from "@/features/export/ExportDialog";
 import { MainMenu } from "@/components/MainMenu";
@@ -19,10 +20,11 @@ export function App() {
         <header className="bg-background border-b px-2 py-1">
           <MainMenu />
         </header>
-        <main id="canvas" className="relative min-h-0 flex-1" tabIndex={-1} data-testid="canvas">
+        <main id="canvas" dir="ltr" className="relative min-h-0 flex-1" tabIndex={-1} data-testid="canvas">
           <BoardCanvas />
           <Toolbar />
           <ShortcutsDialog />
+          <RecoveryDialog />
           <ShapePicker />
           <ExportDialog />
           <Toaster />

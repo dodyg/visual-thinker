@@ -17,6 +17,13 @@ const allowed = [
   /^https?:\/\/bit\.ly\/3cXEKWf/,
   /^https?:\/\/react\.dev\/errors/,
   /^https?:\/\/reactjs\.org\/docs\/error-decoder/,
+  // elkjs (graph layout worker): EMF/ELK/XML-Schema namespace identifiers and a bundler error-message link; never fetched.
+  /^https?:\/\/www\.w3\.org\/2001\/XMLSchema/,
+  /^https?:\/\/www\.eclipse\.org\/(elk|emf)\//,
+  /^https?:\/\/\/org\/eclipse\/emf\//,
+  /^https?:\/\/rolldown\.rs\/in-depth\//,
+  // features/richtext/runs.ts: the scheme prefixed to a link the user typed without one (a string, never fetched).
+  /^https:\/\/\$\{t\}$/,
 ];
 
 function* walk(dir) {

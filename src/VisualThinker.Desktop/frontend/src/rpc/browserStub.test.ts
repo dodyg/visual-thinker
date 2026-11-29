@@ -9,8 +9,11 @@ test.skipIf(!existsSync(manifestPath))("every stubbed command exists in the NeoA
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
     services: { name: string; commands: { name: string }[] }[];
   };
-  const real = new Set(manifest.services.flatMap((s) => s.commands.map((c) => `${s.name}.${c.name}`)));
-  for (const name of Object.keys(stubCommands)) expect(real.has(name), name).toBe(true);
+  // The debug service exists in Debug builds only, so it is neither required nor forbidden.
+  const real = new Set(
+    manifest.services.flatMap((s) => s.commands.map((c) => `${s.name}.${c.name}`)).filter((n) => !n.startsWith("debug.")),
+  );
+  for (const name of Object.keys(stubCommands).filter((n) => !n.startsWith("debug."))) expect(real.has(name), name).toBe(true);
   // And the other way round: every real command has a stub, so the browser preview never hits a missing one.
   for (const name of real) expect(name in stubCommands, `stub is missing ${name}`).toBe(true);
 });

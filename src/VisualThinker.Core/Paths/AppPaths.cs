@@ -25,7 +25,12 @@ public sealed class AppPaths(string root)
 
     /// <summary><c>%LOCALAPPDATA%\VisualThinker</c>.</summary>
     public static AppPaths Default() =>
-        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductInfo.Name));
+        new(Environment.GetEnvironmentVariable(DataDirVariable) is { Length: > 0 } custom
+            ? custom
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductInfo.Name));
+
+    /// <summary>Environment variable that moves all app data elsewhere; the kill test and other automation use it so they never touch real data.</summary>
+    public const string DataDirVariable = "VISUALTHINKER_DATA_DIR";
 
     public void EnsureCreated()
     {

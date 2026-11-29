@@ -1,6 +1,7 @@
 import { labelBox } from "@/geometry/connectorLabel";
 import type { Measurer } from "@/geometry/text";
 import { layoutBounds, layoutInDoc } from "@/geometry/connectorLayout";
+import { mapBounds } from "@/features/mindmap/geometry";
 import type { DocState, Item } from "@/model/types";
 
 export interface Rect {
@@ -26,6 +27,18 @@ export function itemBounds(item: Item, doc?: Pick<DocState, "items">, measurer?:
     const label =
       measurer && item.label ? labelBox(item.label.text, layout.full, item.label.t, measurer) : null;
     return label ? (unionRects([line, label.rect]) ?? line) : line;
+  }
+  if (item.type === "mindmap") {
+    // A map covers all its visible topics; without a measurer only its root point is known.
+    return measurer ? mapBounds(item, measurer) : { x: item.x, y: item.y, w: 0, h: 0 };
+  }
+  if (item.type === "sticky") {
+    return {
+      x: item.x - SHADOW_MARGIN,
+      y: item.y - SHADOW_MARGIN,
+      w: item.w + 2 * SHADOW_MARGIN,
+      h: item.h + 2 * SHADOW_MARGIN,
+    };
   }
   if (item.type !== "shape") {
     const w = "w" in item ? item.w : 0;

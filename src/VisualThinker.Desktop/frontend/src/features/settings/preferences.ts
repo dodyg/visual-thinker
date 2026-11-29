@@ -19,7 +19,20 @@ export function applyPreferences(settings: Pick<SettingsDto, "theme" | "language
   root.classList.toggle("dark", theme === "dark");
   root.lang = language;
   root.dir = isRtl(language) ? "rtl" : "ltr";
-  useUiStore.setState({ theme, language });
+  const themeSetting = settings.theme === "light" || settings.theme === "dark" ? settings.theme : "system";
+  useUiStore.setState({ theme, themeSetting, language });
+}
+
+/** While the preference is "system", follows the OS light/dark switch. Returns the unsubscribe function. */
+export function followSystemTheme(): () => void {
+  if (typeof matchMedia !== "function") return () => undefined;
+  const query = matchMedia("(prefers-color-scheme: dark)");
+  const onChange = () => {
+    const { themeSetting, language } = useUiStore.getState();
+    if (themeSetting === "system") applyPreferences({ theme: "system", language });
+  };
+  query.addEventListener?.("change", onChange);
+  return () => query.removeEventListener?.("change", onChange);
 }
 
 /** Changes one or more settings: applies them now and persists them through the host. */

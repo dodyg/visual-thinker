@@ -1,7 +1,8 @@
 import { shapePath } from "@/geometry/shapes";
 import type { Measurer } from "@/geometry/text";
 import { DEFAULT_SIZES } from "@/model/defaults";
-import type { Hue, Id, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
+import { generateShades } from "@/features/color/customColor";
+import type { ColorRef, Hue, Id, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
 import { getMeasurer } from "@/canvas/measurer";
 import { useBoardStore } from "../boardStore";
 import { growShapes } from "./items";
@@ -38,6 +39,21 @@ export function setHue(ids: Iterable<Id>, hue: Hue, m = getMeasurer()): void {
     (s) => {
       if (s.kind !== "text") s.style.fill = `${hue}.soft`;
       if (s.kind !== "text") s.style.stroke = `${hue}.strong`;
+      delete s.style.text.color;
+    },
+    "Change colour",
+    m,
+  );
+}
+
+/** A custom colour: its generated Soft as the fill and Strong as the stroke (P4-01). */
+export function setCustomColor(ids: Iterable<Id>, hex: string, m = getMeasurer()): void {
+  const { soft, strong } = generateShades(hex);
+  eachShape(
+    ids,
+    (s) => {
+      if (s.kind !== "text") s.style.fill = soft as ColorRef;
+      if (s.kind !== "text") s.style.stroke = strong as ColorRef;
       delete s.style.text.color;
     },
     "Change colour",

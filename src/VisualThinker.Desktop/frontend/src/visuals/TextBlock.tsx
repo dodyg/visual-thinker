@@ -36,6 +36,7 @@ export function TextBlock({ layout, x, y, color, linkColor }: TextBlockProps) {
               fontStyle={run.font.italic ? "italic" : "normal"}
               textDecoration={run.href ? "underline" : run.strike ? "line-through" : undefined}
               fill={run.href && linkColor ? linkColor : undefined}
+              data-href={run.href}
             >
               {run.text}
             </tspan>

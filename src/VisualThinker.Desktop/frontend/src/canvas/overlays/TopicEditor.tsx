@@ -1,0 +1,129 @@
+import { useT } from "@/features/i18n/i18n";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { NEUTRALS } from "@/features/color/palette";
+import { resolveTextColor } from "@/features/color/resolve";
+import { TOPIC_METRICS, topicLevel } from "@/features/mindmap/layout";
+import { branchHue } from "@/features/mindmap/model";
+import { FONT_STACK, LINE_HEIGHT } from "@/geometry/text";
+import type { ColorRef, Id, MindMapItem } from "@/model/types";
+import { useBoardStore } from "@/store/boardStore";
+import { addTopicAndEdit, setTopicLabel } from "@/store/actions/mindmap";
+import { useUiStore } from "@/store/uiStore";
+import { readEditorText } from "./TextEditor";
+
+/**
+ * contentEditable overlay for a topic text, like TextEditor for shapes: one editing session is one gesture (one undo
+ * step); Escape or blur keeps the text.
+ */
+export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId: Id; w: number; h: number }) {
+  const t = useT();
+  const ref = useRef<HTMLDivElement>(null);
+  const done = useRef(false);
+  const theme = useUiStore((s) => s.theme);
+  const level = topicLevel(map, topicId);
+  const k = TOPIC_METRICS[level];
+  const color =
+    level === "root"
+      ? NEUTRALS[theme].canvas
+      : resolveTextColor(`${branchHue(map, topicId)}.soft` as ColorRef, undefined, theme);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const seed = useUiStore.getState().editSeed;
+    useBoardStore.getState().beginGesture();
+    const cur = useBoardStore.getState().doc.items[map.id];
+    const label = cur?.type === "mindmap" ? (cur.topics[topicId]?.label ?? []) : [];
+    const initial = seed ?? label.map((r) => r.t).join("");
+    el.textContent = initial;
+    if (seed !== null) {
+      setTopicLabel(map.id, topicId, [{ t: initial }]);
+      useUiStore.setState({ editSeed: null });
+    }
+    el.focus();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    // Opens on mount only; later changes come from our own input events.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    useBoardStore.getState().endGesture("Edit text");
+    useUiStore.getState().setEditing(null);
+  };
+  useEffect(() => () => finish(), []);
+
+  const onInput = () => {
+    const el = ref.current;
+    if (!el) return;
+    const value = readEditorText(el);
+    setTopicLabel(map.id, topicId, value === "" ? [] : [{ t: value }]);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation(); // typing must not reach the global shortcuts
+    if (e.key === "Escape") {
+      e.preventDefault();
+      finish();
+    } else if ((e.key === "Tab" && !e.shiftKey) || (e.key === "Enter" && !e.altKey)) {
+      // Tab commits and adds a child; Enter commits and adds a sibling below (Shift+Enter above).
+      e.preventDefault();
+      finish();
+      addTopicAndEdit(map.id, topicId, e.key === "Tab" ? "child" : e.shiftKey ? "above" : "below");
+    } else if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) {
+      e.preventDefault();
+    }
+  };
+
+  return (
+    <div
+      className="nodrag nopan nowheel"
+      style={{
+        position: "absolute",
+        left: 0,
+        top: 0,
+        width: w,
+        height: h,
+        display: "flex",
+        alignItems: "center",
+        pointerEvents: "auto",
+      }}
+    >
+      <div
+        ref={ref}
+        contentEditable="plaintext-only"
+        suppressContentEditableWarning
+        dir="auto"
+        role="textbox"
+        aria-label={t("a11y.topicText")}
+        data-testid="text-editor"
+        spellCheck={false}
+        onInput={onInput}
+        onKeyDown={onKeyDown}
+        onBlur={finish}
+        style={{
+          width: "100%",
+          padding: `0 ${k.padX}px`,
+          outline: "none",
+          background: "transparent",
+          textAlign: "center",
+          fontFamily: FONT_STACK.inter,
+          fontSize: k.sizePx,
+          fontWeight: k.bold ? 700 : 400,
+          lineHeight: LINE_HEIGHT,
+          color,
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
+          cursor: "text",
+          caretColor: "currentColor",
+        }}
+      />
+    </div>
+  );
+}

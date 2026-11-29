@@ -26,6 +26,8 @@ export interface FileCommands {
   open(path?: string): Promise<void>;
   save(): Promise<void>;
   saveAs(): Promise<void>;
+  /** Opens a recovery copy in this window as unsaved work (it is written again by the next autosave). */
+  restore(recoveredId: string): Promise<void>;
 }
 
 const t = (key: StringKey) => translate(useUiStore.getState().language, key);
@@ -110,6 +112,12 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
     open: (path) => replaceWith(() => api.board.openBoard({ path: path ?? null })),
     save: () => write("save"),
     saveAs: () => write("saveAs"),
+    restore: async (recoveredId) => {
+      await replaceWith(() => api.board.restoreRecovered({ boardId: recoveredId }));
+      // Recovered work counts as changed: bump the revision and let autosave write a fresh copy.
+      useBoardStore.setState({ revision: 1 });
+      autosaver.notifyChange(1);
+    },
   };
 }
 

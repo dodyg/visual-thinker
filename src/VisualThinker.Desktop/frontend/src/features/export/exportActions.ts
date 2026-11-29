@@ -1,3 +1,4 @@
+import { assetDataUri } from "@/features/files/assets";
 import { toast } from "sonner";
 import { getMeasurer } from "@/canvas/measurer";
 import type { Rect } from "@/geometry/bounds";
@@ -37,6 +38,7 @@ export function buildSvg(options: ExportOptions): SvgResult | null {
     selection: useUiStore.getState().selection,
     viewportRect: visibleRect(),
     measurer: getMeasurer(),
+    imageHref: assetDataUri,
   });
 }
 
@@ -44,6 +46,7 @@ export function buildSvg(options: ExportOptions): SvgResult | null {
 export function rememberOptions(options: ExportOptions): void {
   useBoardStore.getState().applySilent((d) => {
     d.exportOptions = options;
+    d.exportedTheme = options.theme;
   });
 }
 

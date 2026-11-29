@@ -1,7 +1,14 @@
 import { useReactFlow } from "@xyflow/react";
 import { useEffect } from "react";
 import { isEditableTarget } from "@/features/shortcuts/keymap";
-import { copySelection, cutSelection, pasteFromClipboard } from "@/store/actions/clipboard";
+import {
+  copySelection,
+  cutSelection,
+  pasteFromClipboard,
+  setExternalPasteHandler,
+} from "@/store/actions/clipboard";
+import { visibleRect } from "@/features/export/exportActions";
+import { pasteExternal } from "./externalPaste";
 
 type ClipboardLike = Pick<ClipboardEvent, "clipboardData" | "target" | "preventDefault">;
 
@@ -46,11 +53,18 @@ export function useClipboardEvents(): void {
     const onCopy = (e: ClipboardEvent) => handleClipboardEvent("copy", e, pointer);
     const onCut = (e: ClipboardEvent) => handleClipboardEvent("cut", e, pointer);
     const onPaste = (e: ClipboardEvent) => handleClipboardEvent("paste", e, pointer);
+    // Text and image pastes from other apps; with no pointer over the canvas they land in the middle of the view.
+    const center = () => {
+      const r = visibleRect();
+      return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : { x: 0, y: 0 };
+    };
+    setExternalPasteHandler((clipboard, at) => pasteExternal(clipboard, at, center));
     window.addEventListener("pointermove", onMove);
     document.addEventListener("copy", onCopy);
     document.addEventListener("cut", onCut);
     document.addEventListener("paste", onPaste);
     return () => {
+      setExternalPasteHandler(null);
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("copy", onCopy);
       document.removeEventListener("cut", onCut);

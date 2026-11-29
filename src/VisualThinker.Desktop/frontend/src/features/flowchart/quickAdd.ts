@@ -27,6 +27,7 @@ export function planQuickAdd(
   doc: Pick<DocState, "items" | "order">,
   fromId: Id,
   side: Side,
+  gap: number = QUICK_ADD_GAP,
 ): { x: number; y: number } | null {
   const src = attachRect(doc.items[fromId]);
   if (!src) return null;
@@ -34,12 +35,12 @@ export function planQuickAdd(
   const horizontal = side === "left" || side === "right";
   const base =
     side === "right"
-      ? { x: src.x + src.w + QUICK_ADD_GAP, y: src.y + (src.h - h) / 2 }
+      ? { x: src.x + src.w + gap, y: src.y + (src.h - h) / 2 }
       : side === "left"
-        ? { x: src.x - QUICK_ADD_GAP - w, y: src.y + (src.h - h) / 2 }
+        ? { x: src.x - gap - w, y: src.y + (src.h - h) / 2 }
         : side === "bottom"
-          ? { x: src.x + (src.w - w) / 2, y: src.y + src.h + QUICK_ADD_GAP }
-          : { x: src.x + (src.w - w) / 2, y: src.y - QUICK_ADD_GAP - h };
+          ? { x: src.x + (src.w - w) / 2, y: src.y + src.h + gap }
+          : { x: src.x + (src.w - w) / 2, y: src.y - gap - h };
 
   const others: Rect[] = [];
   for (const id of doc.order) {

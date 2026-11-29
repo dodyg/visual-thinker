@@ -11,6 +11,8 @@ import { QuickAddArrows } from "../overlays/QuickAddArrows";
 import { ShapeVisual } from "@/visuals/ShapeVisual";
 import { getMeasurer } from "../measurer";
 import { TextEditor } from "../overlays/TextEditor";
+import { isSafeUrl } from "@/features/richtext/runs";
+import { api } from "@/rpc/api";
 
 /** Connector tool: the first click picks the start, the second the end. */
 function onToolClick(id: string) {
@@ -37,6 +39,20 @@ function onDoubleClick(id: string) {
     return;
   }
   ui.startEditing(id);
+}
+
+function withoutColor(text: ShapeItem["style"]["text"]): ShapeItem["style"]["text"] {
+  const rest = { ...text };
+  delete rest.color;
+  return rest;
+}
+
+/** Ctrl+click on a link run opens it in the system browser (http and https only). True when a link was hit. */
+function openLinkAt(target: EventTarget): boolean {
+  const href = target instanceof Element ? target.closest("[data-href]")?.getAttribute("data-href") : null;
+  if (!href || !isSafeUrl(href)) return false;
+  void api.app.openLink({ url: href }).catch(() => undefined);
+  return true;
 }
 
 const SIDES = [
@@ -66,9 +82,22 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
   const editing = useUiStore((s) => s.editing === id);
   const connectorTool = useUiStore((s) => s.tool === "connector");
   const onlyThisSelected = useUiStore((s) => s.selection.size === 1 && s.selection.has(id));
+  const preview = useUiStore((s) => (s.colorPreview?.ids.includes(id) ? s.colorPreview : null));
   const [hover, setHover] = useState(false);
   const shift = useShiftHeld();
   if (!item || item.type !== "shape") return null;
+  const shown: ShapeItem =
+    preview && item.kind !== "text"
+      ? {
+          ...item,
+          style: {
+            ...item.style,
+            fill: preview.fill ?? item.style.fill,
+            stroke: preview.stroke ?? item.style.stroke,
+            text: preview.fill || preview.stroke ? withoutColor(item.style.text) : item.style.text,
+          },
+        }
+      : item;
 
   const handlesVisible = hover || connectorTool;
   // Resizing never shrinks below the text height when autoGrow is on.
@@ -79,7 +108,10 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
     <div
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
-      onClick={() => onToolClick(item.id)}
+      onClick={(e) => {
+        if ((e.ctrlKey || e.metaKey) && openLinkAt(e.target)) return;
+        onToolClick(item.id);
+      }}
       onDoubleClick={() => onDoubleClick(item.id)}
       style={{ width: item.w, height: item.h, position: "relative" }}
       data-testid={`shape-${item.id}`}
@@ -94,7 +126,7 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
         onResizeEnd={() => useBoardStore.getState().endGesture("Resize")}
       />
       <svg width={item.w} height={item.h} overflow="visible" style={{ display: "block" }}>
-        <ShapeVisual item={item} theme={theme} measurer={getMeasurer()} hideText={editing} />
+        <ShapeVisual item={shown} theme={theme} measurer={getMeasurer()} hideText={editing} />
       </svg>
       {editing && <TextEditor item={item} />}
       {selected && onlyThisSelected && hover && !editing && !item.locked && <QuickAddArrows id={item.id} />}

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setMeasurerForTests } from "@/canvas/measurer";
 import type { Measurer } from "@/geometry/text";
 import { handleKey } from "@/features/shortcuts/keymap";
@@ -91,17 +91,31 @@ describe("TextEditor", () => {
     expect(editor.getAttribute("dir")).toBe("auto");
   });
 
-  test("Ctrl+B and Ctrl+I toggle whole-label bold and italic; Ctrl+Z is swallowed", () => {
+  test("Ctrl+B, Ctrl+I and Ctrl+Shift+X format the selection through execCommand; Ctrl+Z is swallowed", () => {
     const id = addShape("rectangle", 0, 0);
     open(id);
     const editor = screen.getByTestId("text-editor");
+    const exec = vi.fn<(command: string) => boolean>(() => true);
+    document.execCommand = exec as typeof document.execCommand;
     fireEvent.keyDown(editor, { key: "b", ctrlKey: true });
     fireEvent.keyDown(editor, { key: "i", metaKey: true });
-    expect(get(id).style.text).toMatchObject({ bold: true, italic: true });
-    fireEvent.keyDown(editor, { key: "b", ctrlKey: true });
-    expect(get(id).style.text.bold).toBeUndefined();
+    fireEvent.keyDown(editor, { key: "X", ctrlKey: true, shiftKey: true });
+    expect(exec.mock.calls.map((c) => c[0])).toEqual(["bold", "italic", "strikeThrough"]);
     const undo = fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
     expect(undo).toBe(false); // default prevented
+    fireEvent.keyDown(editor, { key: "Escape" });
+  });
+
+  test("input reads the DOM into runs, and Ctrl+K opens the link box", () => {
+    const id = addShape("rectangle", 0, 0);
+    open(id);
+    const editor = screen.getByTestId("text-editor");
+    editor.innerHTML = "hi <b>there</b> <a href=\"https://a.io/\">link</a>";
+    fireEvent.input(editor);
+    expect(get(id).label).toEqual([{ t: "hi " }, { t: "there", b: true }, { t: " " }, { t: "link", href: "https://a.io/" }]);
+    fireEvent.keyDown(editor, { key: "k", ctrlKey: true });
+    expect(screen.getByTestId("link-input")).toBeTruthy();
+    fireEvent.keyDown(screen.getByTestId("link-input"), { key: "Escape" });
     fireEvent.keyDown(editor, { key: "Escape" });
   });
 

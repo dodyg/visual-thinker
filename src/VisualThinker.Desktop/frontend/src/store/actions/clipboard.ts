@@ -29,7 +29,10 @@ export function clearAppClipboard(): void {
 }
 
 /** Handler for pastes that are not ours (plain text, images): set by P3-07. Returns true when it handled it. */
-export type ExternalPasteHandler = (clipboard: { text: string; files: File[] }) => boolean;
+export type ExternalPasteHandler = (
+  clipboard: { text: string; files: File[] },
+  at: { x: number; y: number } | undefined,
+) => boolean;
 let externalPaste: ExternalPasteHandler | null = null;
 export function setExternalPasteHandler(h: ExternalPasteHandler | null): void {
   externalPaste = h;
@@ -97,7 +100,7 @@ export function pasteFromClipboard(
     insertFragment(appClipboard.fragment, dx, dy);
     return "pasted";
   }
-  if (externalPaste?.({ text: clipboard.text, files: clipboard.files ?? [] })) return "external";
+  if (externalPaste?.({ text: clipboard.text, files: clipboard.files ?? [] }, at)) return "external";
   return "ignored";
 }
 

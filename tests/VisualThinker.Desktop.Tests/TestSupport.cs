@@ -103,6 +103,10 @@ public sealed class FakeShell : IDesktopShell
     }
 
     public void SetWindowTitle(NeoRpcContext? context, string title) => Titles.Add(title);
+
+    public VisualThinker.Desktop.Composition.SaveChoice NextChoice { get; set; } = VisualThinker.Desktop.Composition.SaveChoice.Cancel;
+
+    public Task<VisualThinker.Desktop.Composition.SaveChoice> AskSaveChangesAsync(string displayName, CancellationToken cancellationToken) => Task.FromResult(NextChoice);
 }
 
 /// <summary>Builds a <see cref="BoardService"/> over a temp folder with fakes.</summary>
@@ -116,10 +120,19 @@ public sealed class BoardHarness
         Store = new BoardFileStore(Paths, Log);
         Recent = new RecentFiles(Paths.RecentFile, new FakeTime(new DateTimeOffset(2026, 5, 1, 0, 0, 0, TimeSpan.Zero)), Log);
         Shell = new FakeShell();
-        Service = new BoardService(Store, Recent, Shell, Paths, new StartupFile(startupFile), Log, new FakeTime(new DateTimeOffset(2026, 5, 1, 0, 0, 0, TimeSpan.Zero)));
+        Recovery = new VisualThinker.Core.Recovery.RecoveryStore(Paths, Log);
+        WindowState = new VisualThinker.Desktop.Composition.BoardWindowState();
+        Close = new VisualThinker.Desktop.Composition.CloseCoordinator(WindowState, Recovery, Shell, Log);
+        Service = new BoardService(Store, Recent, Shell, Recovery, WindowState, Close, new StartupFile(startupFile), Log, new VisualThinker.Core.Images.ImageImporter(), new FakeTime(new DateTimeOffset(2026, 5, 1, 0, 0, 0, TimeSpan.Zero)));
     }
 
     public AppPaths Paths { get; }
+
+    public VisualThinker.Core.Recovery.RecoveryStore Recovery { get; }
+
+    public VisualThinker.Desktop.Composition.BoardWindowState WindowState { get; }
+
+    public VisualThinker.Desktop.Composition.CloseCoordinator Close { get; }
 
     public RecordingLog Log { get; }
 

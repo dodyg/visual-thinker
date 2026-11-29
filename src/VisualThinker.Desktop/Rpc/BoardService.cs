@@ -4,7 +4,7 @@ using VisualThinker.Core;
 using VisualThinker.Core.Files;
 using VisualThinker.Core.Images;
 using VisualThinker.Core.Logging;
-using VisualThinker.Core.Paths;
+using VisualThinker.Core.Recovery;
 using VisualThinker.Desktop.Composition;
 using VisualThinker.Desktop.Rpc.Dtos;
 
@@ -19,9 +19,12 @@ public sealed class BoardService(
     BoardFileStore store,
     RecentFiles recent,
     IDesktopShell shell,
-    AppPaths paths,
+    RecoveryStore recovery,
+    BoardWindowState window,
+    CloseCoordinator close,
     StartupFile startup,
     ILog log,
+    ImageImporter images,
     TimeProvider? time = null) : IDisposable
 {
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -77,7 +80,7 @@ public sealed class BoardService(
         return await OpenCoreAsync(file, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<BoardResponse> OpenCoreAsync(string file, CancellationToken cancellationToken)
+    private async Task<BoardResponse> OpenCoreAsync(string file, CancellationToken cancellationToken, string? asPath = null, string? displayNameOverride = null)
     {
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -97,12 +100,17 @@ public sealed class BoardService(
                 store.DiscardSession(boardId); // the previous board of this window is replaced
             }
 
+            var recovered = displayNameOverride is not null;
             boardId = opened.BoardId;
-            path = opened.Path;
-            displayName = System.IO.Path.GetFileNameWithoutExtension(opened.Path);
+            path = recovered ? asPath : opened.Path;
+            displayName = displayNameOverride ?? System.IO.Path.GetFileNameWithoutExtension(opened.Path);
             lastWrittenRevision = -1;
-            readOnlyUntilEdit = true; // opened files are not written until the first change
-            await recent.AddAsync(opened.Path, cancellationToken).ConfigureAwait(false);
+            readOnlyUntilEdit = !recovered; // opened files are not written until the first change; recovered work is dirty already
+            Sync();
+            if (!recovered)
+            {
+                await recent.AddAsync(opened.Path, cancellationToken).ConfigureAwait(false);
+            }
 
             var assets = new List<AssetDto>();
             foreach (var id in opened.AssetIds)
@@ -118,7 +126,7 @@ public sealed class BoardService(
                 }
             }
 
-            var payload = new BoardPayload(opened.BoardId, opened.Path, displayName, opened.Json, assets, readOnlyUntilEdit);
+            var payload = new BoardPayload(opened.BoardId, path, displayName, opened.Json, assets, readOnlyUntilEdit);
             return new BoardResponse(Status.Ok, payload, null);
         }
         finally
@@ -189,6 +197,7 @@ public sealed class BoardService(
             displayName = System.IO.Path.GetFileNameWithoutExtension(path!);
             lastWrittenRevision = Math.Max(lastWrittenRevision, revision);
             readOnlyUntilEdit = false;
+            Sync();
             DeleteRecovery(session);
             await recent.AddAsync(path!, cancellationToken).ConfigureAwait(false);
             return new SaveResponse(Status.Ok, path, null);
@@ -246,6 +255,40 @@ public sealed class BoardService(
         }
     }
 
+    [NeoRpcMethod("listRecovered")]
+    public ValueTask<ListRecoveredResponse> ListRecoveredAsync(ListRecoveredRequest request, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(new ListRecoveredResponse([.. recovery.List()
+            .Select(r => new RecoveredItemDto(r.BoardId, r.DisplayName, r.SavedUtc.ToString("O", System.Globalization.CultureInfo.InvariantCulture), r.OriginalPath))]));
+
+    /// <summary>
+    /// Opens a recovery copy in this window (replacing its board). The board comes back under a new session id; the
+    /// page marks it dirty. The copy is deleted once it has been opened, because the next autosave writes a new one.
+    /// </summary>
+    [NeoRpcMethod("restoreRecovered")]
+    public async ValueTask<BoardResponse> RestoreRecoveredAsync(RestoreRecoveredRequest request, CancellationToken cancellationToken)
+    {
+        var item = recovery.List().FirstOrDefault(r => r.BoardId == request.BoardId);
+        if (item is null)
+        {
+            return new BoardResponse(Status.Error, null, new ErrorDto(BoardException.NotFound, "That recovery copy no longer exists."));
+        }
+
+        var response = await OpenCoreAsync(item.FilePath, cancellationToken, asPath: item.OriginalPath, displayNameOverride: item.DisplayName).ConfigureAwait(false);
+        if (response.Status == Status.Ok)
+        {
+            recovery.Discard(item.BoardId);
+        }
+
+        return response;
+    }
+
+    [NeoRpcMethod("discardRecovered")]
+    public ValueTask<DiscardRecoveredResponse> DiscardRecoveredAsync(DiscardRecoveredRequest request, CancellationToken cancellationToken)
+    {
+        recovery.Discard(request.BoardId);
+        return ValueTask.FromResult(new DiscardRecoveredResponse());
+    }
+
     [NeoRpcMethod("listRecent")]
     public async ValueTask<ListRecentResponse> ListRecentAsync(ListRecentRequest request, CancellationToken cancellationToken)
     {
@@ -253,10 +296,80 @@ public sealed class BoardService(
         return new ListRecentResponse([.. list.Select(e => new RecentItemDto(e.Path, e.Name, e.LastOpenedUtc.ToString("O", System.Globalization.CultureInfo.InvariantCulture), e.Exists))]);
     }
 
+    /// <summary>
+    /// Adds an image to this board's session: decodes it, refuses oversized input, downscales to at most 4,096 px and
+    /// stores a re-encoded PNG under a new asset id. The original bytes are never kept.
+    /// </summary>
+    [NeoRpcMethod("importImage")]
+    public async ValueTask<ImportImageResponse> ImportImageAsync(ImportImageRequest request, CancellationToken cancellationToken)
+    {
+        if (SessionFor(request.BoardId) is not { } session)
+        {
+            return new ImportImageResponse(Status.Error, null, new ErrorDto(BoardException.NotFound, "This board is not open."));
+        }
+
+        // base64 grows the data by a third: refuse before decoding when it cannot fit the byte limit anyway.
+        if (request.DataBase64.Length > ImageLimitsInfo.MaxBase64Length)
+        {
+            return new ImportImageResponse(Status.Error, null, new ErrorDto(ImageImportException.TooLarge, "The image file is too large."));
+        }
+
+        byte[] bytes;
+        try
+        {
+            bytes = Convert.FromBase64String(request.DataBase64);
+        }
+        catch (FormatException)
+        {
+            return new ImportImageResponse(Status.Error, null, new ErrorDto(ImageImportException.Invalid, "The image data is not valid."));
+        }
+
+        ImportedImage imported;
+        try
+        {
+            imported = await Task.Run(() => images.Import(bytes), cancellationToken).ConfigureAwait(false);
+        }
+        catch (ImageImportException ex)
+        {
+            log.Write(LogLevel.Info, $"Image refused ({ex.Code}).");
+            return new ImportImageResponse(Status.Error, null, new ErrorDto(ex.Code, ex.Message));
+        }
+
+        var id = NewAssetId();
+        await store.AddAssetAsync(session, id, imported.Png, cancellationToken).ConfigureAwait(false);
+        return new ImportImageResponse(Status.Ok, new AssetDto(id, imported.Width, imported.Height, Convert.ToBase64String(imported.Png)), null);
+    }
+
+    /// <summary>A random asset id of the shape the board archive accepts (letters, digits, underscore, hyphen; 6 to 32).</summary>
+    internal static string NewAssetId()
+    {
+        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+        return string.Create(12, 0, static (span, _) =>
+        {
+            for (var i = 0; i < span.Length; i++)
+            {
+                span[i] = alphabet[System.Security.Cryptography.RandomNumberGenerator.GetInt32(alphabet.Length)];
+            }
+        });
+    }
+
+    /// <summary>The page's answer to a flush request (see <c>CloseCoordinator</c>).</summary>
+    [NeoRpcMethod("flushed")]
+    public ValueTask<FlushedResponse> FlushedAsync(FlushedRequest request)
+    {
+        if (request.BoardId == boardId)
+        {
+            close.CompleteFlush(request.Ok);
+        }
+
+        return ValueTask.FromResult(new FlushedResponse());
+    }
+
     [NeoRpcMethod("reportState")]
     public ValueTask<ReportStateResponse> ReportStateAsync(ReportStateRequest request, NeoRpcContext context)
     {
         var name = string.IsNullOrWhiteSpace(request.Title) ? displayName : request.Title.Trim();
+        window.PageDirty = request.Dirty;
         shell.SetWindowTitle(context, $"{(request.Dirty ? "• " : string.Empty)}{name} — {ProductInfo.Name}");
         return ValueTask.FromResult(new ReportStateResponse());
     }
@@ -274,6 +387,15 @@ public sealed class BoardService(
         displayName = "Untitled";
         lastWrittenRevision = -1;
         readOnlyUntilEdit = false;
+        Sync();
+    }
+
+    /// <summary>Tells the close flow what the window shows now.</summary>
+    private void Sync()
+    {
+        window.BoardId = boardId;
+        window.Path = path;
+        window.DisplayName = displayName;
     }
 
     /// <summary>The session id when it is this window's current board; page-invented ids are refused.</summary>
@@ -281,27 +403,12 @@ public sealed class BoardService(
 
     private async Task WriteRecoveryAsync(string session, string json, CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(paths.Recovery);
-        var file = System.IO.Path.Combine(paths.Recovery, session + ProductInfo.FileExtension);
-        await store.SaveAsync(session, file, json, cancellationToken).ConfigureAwait(false);
-        var meta = JsonSerializer.Serialize(new RecoveryMeta(path, clock.GetUtcNow(), displayName), RecoveryJson.Options);
-        await AtomicFile.WriteAllTextAsync(System.IO.Path.Combine(paths.Recovery, session + ".meta.json"), meta, cancellationToken).ConfigureAwait(false);
+        await store.SaveAsync(session, recovery.BoardFile(session), json, cancellationToken).ConfigureAwait(false);
+        var meta = RecoveryStore.SerializeMeta(new RecoveryMeta(path, clock.GetUtcNow(), displayName));
+        await AtomicFile.WriteAllTextAsync(recovery.MetaFile(session), meta, cancellationToken).ConfigureAwait(false);
     }
 
-    private void DeleteRecovery(string session)
-    {
-        foreach (var f in new[] { session + ProductInfo.FileExtension, session + ".meta.json" })
-        {
-            try
-            {
-                File.Delete(System.IO.Path.Combine(paths.Recovery, f));
-            }
-            catch (IOException)
-            {
-                // A stale recovery file is offered again on the next start and can be discarded then.
-            }
-        }
-    }
+    private void DeleteRecovery(string session) => recovery.Discard(session);
 
     private static string SafeName(string name)
     {
@@ -311,9 +418,8 @@ public sealed class BoardService(
     }
 }
 
-internal sealed record RecoveryMeta(string? OriginalPath, DateTimeOffset SavedUtc, string DisplayName);
-
-internal static class RecoveryJson
+internal static class ImageLimitsInfo
 {
-    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
+    /// <summary>The longest base64 string that can hold a file within the default input limit (50 MB).</summary>
+    public const int MaxBase64Length = (int)(50L * 1024 * 1024 / 3 * 4) + 8;
 }

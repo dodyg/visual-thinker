@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Guide } from "@/geometry/snapping";
 import type { GapMarker } from "@/geometry/spacing";
-import type { Id, ShapeKind, Side } from "@/model/types";
+import type { ColorRef, Id, Item, ShapeKind, Side } from "@/model/types";
 import { useBoardStore } from "./boardStore";
 
 export interface ShapePickerState {
@@ -17,12 +17,44 @@ export interface ShapePickerState {
 export type Tool = "select" | "shape" | "connector" | "sticky" | "text" | "mindmap";
 export type Theme = "light" | "dark";
 
+/** Id of a topic's node and of its editing state: "mapId:topicId". */
+export const topicKey = (mapId: Id, topicId: Id) => `${mapId}:${topicId}`;
+export function parseTopicKey(key: string): { mapId: Id; topicId: Id } | null {
+  const i = key.indexOf(":");
+  return i > 0 ? { mapId: key.slice(0, i), topicId: key.slice(i + 1) } : null;
+}
+function topicExists(key: string, items: Record<Id, Item>): boolean {
+  const p = parseTopicKey(key);
+  const m = p ? items[p.mapId] : undefined;
+  return !!p && m?.type === "mindmap" && !!m.topics[p.topicId];
+}
+
+/** A recovery copy as the host lists it. */
+export interface RecoveredItem {
+  boardId: string;
+  displayName: string;
+  savedUtc: string;
+  originalPath: string | null;
+}
+
+/** A temporary colour for some shapes (P4-01). `fill`/`stroke` leave the shape's own value when undefined. */
+export interface ColorPreview {
+  ids: readonly Id[];
+  fill?: ColorRef;
+  stroke?: ColorRef;
+}
+
 /** Ephemeral UI state. Never part of the document or of undo history. */
 export interface UiStore {
   tool: Tool;
   /** Kind drawn by the shape tool. */
   shapeKind: ShapeKind;
   selection: ReadonlySet<Id>;
+  /** The selected mind map topic, if any. The map's own id is then also in `selection`. */
+  topic: { mapId: Id; topicId: Id } | null;
+  /** While a topic is dragged to re-parent it: the topic under the pointer (a drop target), if valid. */
+  topicDrop: { mapId: Id; dragId: Id; overId: Id | null } | null;
+  /** Item being edited; a mind map topic is "mapId:topicId" (see topicKey). */
   editing: Id | null;
   /** Group whose members can be selected one by one (entered by double-click). */
   enteredGroup: Id | null;
@@ -35,6 +67,8 @@ export interface UiStore {
   guides: Guide[];
   gapMarkers: GapMarker[];
   theme: Theme;
+  /** The stored preference: light, dark or system (follows the OS). `theme` is what it resolves to. */
+  themeSetting: "light" | "dark" | "system";
   language: string;
   boardId: string | null;
   filePath: string | null;
@@ -43,11 +77,22 @@ export interface UiStore {
   dirty: boolean;
   readOnlyUntilEdit: boolean;
   shortcutsOpen: boolean;
+  /** Recovery copies found at startup (a crashed session left them); null = none to offer. */
+  recovered: RecoveredItem[] | null;
+  setRecovered(items: RecoveredItem[] | null): void;
+  /** Direction Tidy up lays a flowchart out in. */
+  tidyDirection: "DOWN" | "RIGHT";
+  setTidyDirection(d: "DOWN" | "RIGHT"): void;
+  /** Colour hovered in the picker: drawn on those shapes instead of their own colours; never applied or undoable. */
+  colorPreview: ColorPreview | null;
+  setColorPreview(p: ColorPreview | null): void;
   /** Connector tool: the item chosen as the start, waiting for a click on the end. */
   connectorFrom: Id | null;
   /** A connector end was dropped on empty canvas: where, and what it started from. Null = no picker. */
   picker: ShapePickerState | null;
   setPicker(p: ShapePickerState | null): void;
+  setTopic(t: { mapId: Id; topicId: Id } | null): void;
+  setTopicDrop(d: UiStore["topicDrop"]): void;
   exportOpen: boolean;
   setExportOpen(open: boolean): void;
   setShortcutsOpen(open: boolean): void;
@@ -62,6 +107,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   tool: "select",
   shapeKind: "rectangle",
   selection: new Set<Id>(),
+  topic: null,
+  topicDrop: null,
   editing: null,
   enteredGroup: null,
   editSeed: null,
@@ -70,6 +117,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   guides: [],
   gapMarkers: [],
   theme: "light",
+  themeSetting: "system",
   language: "en",
   boardId: null,
   filePath: null,
@@ -77,9 +125,17 @@ export const useUiStore = create<UiStore>()((set) => ({
   dirty: false,
   readOnlyUntilEdit: false,
   shortcutsOpen: false,
+  tidyDirection: "DOWN",
+  recovered: null,
+  setRecovered: (recovered) => set({ recovered }),
+  setTidyDirection: (tidyDirection) => set({ tidyDirection }),
+  colorPreview: null,
+  setColorPreview: (colorPreview) => set({ colorPreview }),
   connectorFrom: null,
   picker: null,
   setPicker: (picker) => set({ picker }),
+  setTopic: (topic) => set(topic ? { topic, selection: new Set([topic.mapId]) } : { topic: null }),
+  setTopicDrop: (topicDrop) => set({ topicDrop }),
   exportOpen: false,
   setExportOpen: (open) => set({ exportOpen: open }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
@@ -87,7 +143,10 @@ export const useUiStore = create<UiStore>()((set) => ({
     set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind, connectorFrom: null })),
   setSelection: (ids) => {
     const selection = new Set(ids);
-    set(selection.size === 0 ? { selection, enteredGroup: null } : { selection });
+    set((s) => {
+      const topic = s.topic && selection.has(s.topic.mapId) ? s.topic : null;
+      return selection.size === 0 ? { selection, topic, enteredGroup: null } : { selection, topic };
+    });
   },
   setEditing: (id) => set({ editing: id, editSeed: null }),
   startEditing: (id, seed) => set({ editing: id, editSeed: seed ?? null }),
@@ -100,7 +159,11 @@ export function pruneUiState(): void {
   const kept = [...ui.selection].filter((id) => id in items);
   const patch: Partial<UiStore> = {};
   if (kept.length !== ui.selection.size) patch.selection = new Set(kept);
-  if (ui.editing && !(ui.editing in items)) patch.editing = null;
+  if (ui.editing && !(ui.editing in items) && !topicExists(ui.editing, items)) patch.editing = null;
+  if (ui.topic) {
+    const m = items[ui.topic.mapId];
+    if (m?.type !== "mindmap" || !m.topics[ui.topic.topicId]) patch.topic = null;
+  }
   if (ui.hoverId && !(ui.hoverId in items)) patch.hoverId = null;
   if (Object.keys(patch).length > 0) useUiStore.setState(patch);
 }

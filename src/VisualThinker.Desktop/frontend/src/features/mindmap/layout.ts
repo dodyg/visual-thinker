@@ -1,0 +1,156 @@
+// Mind map layout (P3-02). Topic positions are computed, never stored. Pure: the caller supplies the text measurer.
+// Deterministic: the same map and measurer always give the same rectangles.
+import { hierarchy, tree, type HierarchyNode } from "d3-hierarchy";
+import type { Rect } from "@/geometry/bounds";
+import { layoutText, type Measurer } from "@/geometry/text";
+import type { Id, MindMapItem, TextStyle } from "@/model/types";
+import { children } from "./model";
+
+/** Widest a topic's text may get before it wraps. */
+export const MAX_TEXT_WIDTH = 240;
+export const COLUMN_GAP = 48;
+export const SIBLING_GAP = 12;
+/** Gap between siblings in the top-down layout (side by side, so wider than a stacked row). */
+export const DOWN_SIBLING_GAP = 24;
+
+export type TopicLevel = "root" | "branch" | "leaf";
+
+/** How a topic is drawn by level: root = bold 20 px pill, level 1 = boxed 14 px, deeper = underlined text. */
+export const TOPIC_METRICS: Record<
+  TopicLevel,
+  { sizePx: number; bold: boolean; padX: number; padY: number; minW: number }
+> = {
+  root: { sizePx: 20, bold: true, padX: 24, padY: 12, minW: 96 },
+  branch: { sizePx: 14, bold: false, padX: 14, padY: 8, minW: 64 },
+  leaf: { sizePx: 14, bold: false, padX: 4, padY: 4, minW: 40 },
+};
+
+const TEXT_STYLE: TextStyle = { size: "M", align: "center", font: "inter" };
+
+export function topicLevel(map: MindMapItem, id: Id): TopicLevel {
+  const t = map.topics[id];
+  if (!t || t.parentId === null) return "root";
+  return t.parentId === map.rootId ? "branch" : "leaf";
+}
+
+/** Size of a topic's box: its wrapped text plus the level's padding. */
+export function topicSize(map: MindMapItem, id: Id, m: Measurer): { w: number; h: number } {
+  const t = map.topics[id]!;
+  const k = TOPIC_METRICS[topicLevel(map, id)];
+  const text = layoutText(t.label, TEXT_STYLE, MAX_TEXT_WIDTH, m, { sizePx: k.sizePx, bold: k.bold });
+  const lineH = k.sizePx * 1.3;
+  return {
+    w: Math.max(k.minW, Math.ceil(text.width) + 2 * k.padX),
+    h: Math.ceil(Math.max(text.height, lineH)) + 2 * k.padY,
+  };
+}
+
+interface Node {
+  id: Id;
+  kids: Node[];
+}
+
+function build(map: MindMapItem, id: Id, only?: Id[]): Node {
+  const t = map.topics[id]!;
+  const kidIds = only ?? (t.collapsed ? [] : children(map, id).map((c) => c.id));
+  return { id, kids: kidIds.map((k) => build(map, k)) };
+}
+
+type Sizes = Map<Id, { w: number; h: number }>;
+
+/**
+ * One tree of rectangles, root's left edge (right) or top edge (down) at 0 along the depth axis and its centre at 0
+ * along the breadth axis.
+ */
+function layoutTree(root: Node, sizes: Sizes, direction: "right" | "down"): Map<Id, Rect> {
+  const right = direction === "right";
+  const depthSize = (id: Id) => (right ? sizes.get(id)!.w : sizes.get(id)!.h);
+  const breadthSize = (id: Id) => (right ? sizes.get(id)!.h : sizes.get(id)!.w);
+  const gap = right ? SIBLING_GAP : DOWN_SIBLING_GAP;
+
+  // nodeSize [1, 1]: the separation function then returns centre-to-centre distances in pixels.
+  const h = tree<Node>()
+    .nodeSize([1, 1])
+    .separation((a: HierarchyNode<Node>, b: HierarchyNode<Node>) => {
+      return (breadthSize(a.data.id) + breadthSize(b.data.id)) / 2 + gap;
+    })(hierarchy<Node>(root, (n) => n.kids));
+
+  const colMax: number[] = [];
+  h.each((n) => {
+    colMax[n.depth] = Math.max(colMax[n.depth] ?? 0, depthSize(n.data.id));
+  });
+  const start: number[] = [];
+  colMax.forEach((_, d) => {
+    start[d] = d === 0 ? 0 : start[d - 1]! + colMax[d - 1]! + COLUMN_GAP;
+  });
+
+  const out = new Map<Id, Rect>();
+  h.each((n) => {
+    const { w, h: ht } = sizes.get(n.data.id)!;
+    const along = start[n.depth]!;
+    const across = n.x - breadthSize(n.data.id) / 2;
+    out.set(n.data.id, right ? { x: along, y: across, w, h: ht } : { x: across, y: along, w, h: ht });
+  });
+  return out;
+}
+
+/** Extent along the breadth axis of a laid-out tree. */
+function extent(rects: Map<Id, Rect>): number {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const r of rects.values()) {
+    lo = Math.min(lo, r.y);
+    hi = Math.max(hi, r.y + r.h);
+  }
+  return hi - lo;
+}
+
+/**
+ * Rectangles (top-left, size) of every visible topic, relative to the root's centre, which is (0, 0).
+ * balanced: first-level branches go to two sides, each to the side that is shorter so far, the left side mirrored;
+ * right: one tree growing right; down: one tree growing down. Collapsed branches are left out.
+ */
+export function layoutMindMap(map: MindMapItem, m: Measurer): Map<Id, Rect> {
+  const sizes: Sizes = new Map();
+  const collect = (id: Id) => {
+    sizes.set(id, topicSize(map, id, m));
+    if (!map.topics[id]!.collapsed) for (const c of children(map, id)) collect(c.id);
+  };
+  collect(map.rootId);
+  const root = sizes.get(map.rootId)!;
+  const out = new Map<Id, Rect>();
+
+  if (map.layout === "balanced") {
+    const kids = children(map, map.rootId).map((c) => c.id);
+    const side: { left: Id[]; right: Id[] } = { left: [], right: [] };
+    let hl = 0;
+    let hr = 0;
+    for (const k of kids) {
+      const own = extent(layoutTree(build(map, k), sizes, "right")) + SIBLING_GAP;
+      if (hr <= hl) {
+        side.right.push(k);
+        hr += own;
+      } else {
+        side.left.push(k);
+        hl += own;
+      }
+    }
+    const rightRects = layoutTree(build(map, map.rootId, side.right), sizes, "right");
+    const leftRects = layoutTree(build(map, map.rootId, side.left), sizes, "right");
+    for (const [id, r] of rightRects) out.set(id, r);
+    for (const [id, r] of leftRects) {
+      if (id === map.rootId) continue;
+      out.set(id, { ...r, x: root.w - r.x - r.w }); // mirror around the root's centre
+    }
+  } else {
+    for (const [id, r] of layoutTree(build(map, map.rootId), sizes, map.layout === "down" ? "down" : "right"))
+      out.set(id, r);
+  }
+
+  // Shift so the root's centre is the origin.
+  const rr = out.get(map.rootId)!;
+  const cx = rr.x + rr.w / 2;
+  const cy = rr.y + rr.h / 2;
+  for (const [id, r] of out) out.set(id, { ...r, x: r.x - cx, y: r.y - cy });
+  return out;
+}

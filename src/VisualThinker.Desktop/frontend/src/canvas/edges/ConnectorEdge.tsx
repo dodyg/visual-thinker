@@ -108,6 +108,7 @@ function EndHandle({
 
 /** contentEditable overlay for a connector label, centred on the label spot; one editing session = one undo step. */
 function LabelEditor({ c, layout }: { c: ConnectorItem; layout: ConnectorLayout }) {
+  const tr = useT();
   const ref = useRef<HTMLDivElement>(null);
   const done = useRef(false);
   const theme = useUiStore((s) => s.theme);
@@ -154,7 +155,7 @@ function LabelEditor({ c, layout }: { c: ConnectorItem; layout: ConnectorLayout 
         suppressContentEditableWarning
         dir="auto"
         role="textbox"
-        aria-label="Connector label"
+        aria-label={tr("a11y.connectorLabel")}
         data-testid="label-editor"
         spellCheck={false}
         onInput={() => {

@@ -201,6 +201,45 @@ public class BoardServiceTests : TempFolderTests
     }
 
     [Test]
+    public async Task ListRecovered_AfterAnUntitledAutosave_OffersTheCopy_AndRestoreOpensItInAFreshSession()
+    {
+        var (h, id) = await StartUntitled();
+        await h.Service.AutosaveAsync(new AutosaveRequest(id, 2, """{"schemaVersion":1,"marker":"kept","assets":[],"items":[]}"""), BoardHarness.Context, default);
+
+        // A new process: a fresh harness over the same folder sees what the crashed one left.
+        var next = new BoardHarness(Root);
+        var listed = await next.Service.ListRecoveredAsync(new ListRecoveredRequest(), default);
+        await Assert.That(listed.Items.Count).IsEqualTo(1);
+        await Assert.That(listed.Items[0].BoardId).IsEqualTo(id);
+
+        var restored = await next.Service.RestoreRecoveredAsync(new RestoreRecoveredRequest(id), default);
+        using (Assert.Multiple())
+        {
+            await Assert.That(restored.Status).IsEqualTo("ok");
+            await Assert.That(restored.Board!.BoardJson).Contains("\"marker\":\"kept\"");
+            await Assert.That(restored.Board.Path).IsNull();
+            await Assert.That(restored.Board.ReadOnlyUntilEdit).IsFalse();
+            await Assert.That(restored.Board.BoardId).IsNotEqualTo(id);
+            await Assert.That((await next.Service.ListRecoveredAsync(new ListRecoveredRequest(), default)).Items.Count).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    public async Task DiscardRecovered_RemovesTheCopy_AndRestoringAMissingOneIsAnError()
+    {
+        var (h, id) = await StartUntitled();
+        await h.Service.AutosaveAsync(new AutosaveRequest(id, 1, Json), BoardHarness.Context, default);
+
+        await h.Service.DiscardRecoveredAsync(new DiscardRecoveredRequest(id), default);
+        var gone = await h.Service.RestoreRecoveredAsync(new RestoreRecoveredRequest(id), default);
+        using (Assert.Multiple())
+        {
+            await Assert.That((await h.Service.ListRecoveredAsync(new ListRecoveredRequest(), default)).Items.Count).IsEqualTo(0);
+            await Assert.That(gone.Status).IsEqualTo("error");
+        }
+    }
+
+    [Test]
     public async Task Autosave_WithAPath_WritesTheFileAndRemovesRecoveryFiles()
     {
         var (h, id) = await StartUntitled();
@@ -337,4 +376,89 @@ public class BoardServiceTests : TempFolderTests
             await Assert.That(Directory.Exists(h.Paths.SessionFolder(opened.Board!.BoardId))).IsTrue();
         }
     }
+
+    [Test]
+    public async Task ImportImage_ValidImage_StoresAReEncodedPngInTheSession()
+    {
+        var (h, id) = await StartUntitled();
+
+        var r = await h.Service.ImportImageAsync(new ImportImageRequest(id, Convert.ToBase64String(RealPng()), "image/png"), default);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(r.Status).IsEqualTo("ok");
+            await Assert.That(r.Asset!.W).IsEqualTo(2);
+            await Assert.That(r.Asset.H).IsEqualTo(3);
+            await Assert.That(BoardJsonHeader.AssetIdPattern.IsMatch(r.Asset.Id)).IsTrue();
+            await Assert.That(File.Exists(Path.Combine(h.Paths.SessionAssets(id), r.Asset.Id + ".png"))).IsTrue();
+            await Assert.That(PngSignatureOk(Convert.FromBase64String(r.Asset.PngBase64))).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task ImportImage_ThenSaveAndOpen_TheImageComesBack()
+    {
+        var (h, id) = await StartUntitled();
+        var r = await h.Service.ImportImageAsync(new ImportImageRequest(id, Convert.ToBase64String(RealPng()), "image/png"), default);
+        var json = $$"""{"schemaVersion":1,"assets":[{"id":"{{r.Asset!.Id}}"}],"items":[]}""";
+        h.Shell.SaveAnswers.Enqueue(PathIn("img.board"));
+        await h.Service.SaveBoardAsync(new SaveBoardRequest(id, 1, json), BoardHarness.Context, default);
+
+        var reopened = await h.Service.OpenBoardAsync(new OpenBoardRequest(PathIn("img.board")), BoardHarness.Context, default);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(reopened.Board!.Assets.Count).IsEqualTo(1);
+            await Assert.That(reopened.Board.Assets[0].Id).IsEqualTo(r.Asset.Id);
+            await Assert.That(reopened.Board.Assets[0].W).IsEqualTo(2);
+        }
+    }
+
+    [Test]
+    public async Task ImportImage_NotAnImage_IsRefused()
+    {
+        var (h, id) = await StartUntitled();
+
+        var r = await h.Service.ImportImageAsync(new ImportImageRequest(id, Convert.ToBase64String("not an image"u8.ToArray()), "image/png"), default);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(r.Status).IsEqualTo("error");
+            await Assert.That(r.Error!.Code).IsEqualTo("image:invalid");
+            await Assert.That(r.Asset).IsNull();
+            await Assert.That(Directory.GetFiles(h.Paths.SessionAssets(id)).Length).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    public async Task ImportImage_BadBase64_IsRefused()
+    {
+        var (h, id) = await StartUntitled();
+
+        var r = await h.Service.ImportImageAsync(new ImportImageRequest(id, "***not base64***", "image/png"), default);
+
+        await Assert.That(r.Error!.Code).IsEqualTo("image:invalid");
+    }
+
+    [Test]
+    public async Task ImportImage_ForAnotherBoard_IsRefused()
+    {
+        var (h, _) = await StartUntitled();
+
+        var r = await h.Service.ImportImageAsync(new ImportImageRequest(BoardFileStore.NewBoardId(), Convert.ToBase64String(RealPng()), "image/png"), default);
+
+        await Assert.That(r.Status).IsEqualTo("error");
+    }
+
+    /// <summary>A real 2 x 3 PNG (the hand-made TinyPng above has a header only some readers accept).</summary>
+    private static byte[] RealPng()
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(2, 3);
+        bitmap.Erase(SkiaSharp.SKColors.SeaGreen);
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    private static bool PngSignatureOk(byte[] bytes) => bytes.Length > 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
 }

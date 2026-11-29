@@ -28,6 +28,9 @@ public interface IDesktopShell
     Task<bool> OpenLinkAsync(Uri url, CancellationToken cancellationToken);
 
     void SetWindowTitle(NeoRpcContext? context, string title);
+
+    /// <summary>Asks "Save changes to Untitled?" with Save, Don't save and Cancel.</summary>
+    Task<SaveChoice> AskSaveChangesAsync(string displayName, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -133,6 +136,38 @@ public sealed class NeoDesktopShell : IDesktopShell
                 }
             });
         }
+    }
+
+    public async Task<SaveChoice> AskSaveChangesAsync(string displayName, CancellationToken cancellationToken)
+    {
+        var dialogs = desktop?.Dialogs;
+        if (dialogs is null)
+        {
+            return SaveChoice.DontSave; // no dialogs: the recovery copy is kept by the caller's fallback
+        }
+
+        var result = await dialogs.ShowMessageAsync(
+            new NeoMessageDialogOptions
+            {
+                Owner = mainWindow,
+                Title = VisualThinker.Core.ProductInfo.Name,
+                Message = $"Save changes to {displayName}?",
+                Detail = "Your changes will be lost if you do not save them.",
+                Icon = NeoDialogIcon.Question,
+                Buttons = [NeoDialogButtonRole.Yes, NeoDialogButtonRole.No, NeoDialogButtonRole.Cancel],
+            },
+            cancellationToken).ConfigureAwait(false);
+        if (!result.IsSuccess)
+        {
+            return SaveChoice.Cancel;
+        }
+
+        return result.Value switch
+        {
+            NeoDialogButtonRole.Yes => SaveChoice.Save,
+            NeoDialogButtonRole.No => SaveChoice.DontSave,
+            _ => SaveChoice.Cancel,
+        };
     }
 
     private NeoWindow? OwnerOf(NeoRpcContext? context) => mainWindow;

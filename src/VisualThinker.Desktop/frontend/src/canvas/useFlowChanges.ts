@@ -6,7 +6,10 @@ import type { Item } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import type { FlowItemNode } from "@/store/flowAdapter";
 import { expandSelection } from "@/store/actions/groups";
-import { useUiStore } from "@/store/uiStore";
+import { parseTopicKey, useUiStore } from "@/store/uiStore";
+import { absoluteRect, mapLayout } from "@/features/mindmap/geometry";
+import { getMeasurer } from "./measurer";
+import { selectTopic } from "@/store/actions/mindmap";
 import { isAltHeld, useModifierTracking } from "./modifiers";
 
 /** Moves in the document are quantized to avoid sub-pixel drift in saved files. */
@@ -65,8 +68,33 @@ export function useFlowChanges() {
     let dragged = false;
     const sizes: { id: string; w: number; h: number }[] = [];
     let selection: Set<string> | null = null;
+    // Mind map topics are nodes "mapId:topicId": a selected topic selects its map; a root drag moves the map.
+    let pickedTopic: { mapId: string; topicId: string } | null = null;
+    const unpickedMaps = new Set<string>();
 
     for (const change of changes.toArray()) {
+      const topic = parseTopicKey(change.id);
+      if (topic) {
+        const map = useBoardStore.getState().doc.items[topic.mapId];
+        if (change.type === "position" && change.position && map?.type === "mindmap") {
+          if (topic.topicId === map.rootId && change.dragging !== undefined) {
+            const r = mapLayout(map, getMeasurer()).get(map.rootId);
+            if (r) {
+              // The root node sits at its layout rectangle; the map position is its centre.
+              const abs = absoluteRect({ ...map, x: 0, y: 0 }, r);
+              moves.push({
+                id: map.id,
+                x: round(change.position.x - abs.x),
+                y: round(change.position.y - abs.y),
+              });
+            }
+          }
+        } else if (change.type === "select") {
+          if (change.selected) pickedTopic = topic;
+          else unpickedMaps.add(topic.mapId);
+        }
+        continue;
+      }
       if (change.type === "position" && change.position) {
         moves.push({ id: change.id, x: round(change.position.x), y: round(change.position.y) });
         if (change.dragging !== undefined) dragged = true; // resizes also move the origin; only drags snap
@@ -107,6 +135,11 @@ export function useFlowChanges() {
           }
         }
       });
+    }
+    if (pickedTopic) selectTopic(pickedTopic.mapId, pickedTopic.topicId);
+    else if (unpickedMaps.size > 0) {
+      selection ??= new Set(useUiStore.getState().selection);
+      for (const id of unpickedMaps) selection.delete(id);
     }
     if (selection)
       useUiStore

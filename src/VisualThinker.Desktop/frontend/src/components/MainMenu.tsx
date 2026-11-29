@@ -35,7 +35,7 @@ export function MainMenu() {
   const api = useApi();
   const grid = useBoardStore((s) => s.doc.canvas.grid);
   const minimap = useBoardStore((s) => s.doc.canvas.minimap);
-  const theme = useUiStore((s) => s.theme);
+  const theme = useUiStore((s) => s.themeSetting);
   const language = useUiStore((s) => s.language);
   const [recent, setRecent] = useState<RecentItem[]>([]);
 
@@ -125,6 +125,9 @@ export function MainMenu() {
             <MenubarSubTrigger>{t("view.theme")}</MenubarSubTrigger>
             <MenubarSubContent>
               <MenubarRadioGroup value={theme}>
+                <MenubarRadioItem value="system" onSelect={preference({ theme: "system" })}>
+                  {t("view.themeSystem")}
+                </MenubarRadioItem>
                 <MenubarRadioItem value="light" onSelect={preference({ theme: "light" })}>
                   {t("view.themeLight")}
                 </MenubarRadioItem>

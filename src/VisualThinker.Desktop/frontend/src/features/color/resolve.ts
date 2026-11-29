@@ -1,6 +1,7 @@
 // Principle P-4: the model stores palette references; visuals receive resolved hex values for the current theme.
 import type { ColorRef, Hue, Shade } from "@/model/types";
 import { mix } from "./contrast";
+import { darkenForContrast } from "./customColor";
 import { DARK_FILL_ALPHA, HUE_TABLE, NEUTRALS, type Theme } from "./palette";
 
 export type ColorRole = "fill" | "stroke" | "text";
@@ -30,9 +31,9 @@ export function resolveColor(ref: ColorRef, theme: Theme, role: ColorRole = "fil
   return role === "fill" ? mix(base, NEUTRALS.dark.canvas, DARK_FILL_ALPHA) : base;
 }
 
-/** Darkens a custom colour towards black to stand in for its Strong shade until P4-02. */
+/** Text colour for a custom fill (P4-01): that colour darkened until it is at least 4.5:1 against the fill itself. */
 function customStrong(hex: string): string {
-  return mix(hex, "#000000", 0.3);
+  return darkenForContrast(hex, hex);
 }
 
 /**
