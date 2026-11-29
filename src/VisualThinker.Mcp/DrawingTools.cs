@@ -51,17 +51,19 @@ public sealed class DrawingTools(IAgentGateway gateway)
         CancellationToken cancellationToken = default) =>
         RunAsync("add_sticky_note", Args(("x", x), ("y", y), ("text", text), ("color", color), ("size", size)), cancellationToken);
 
-    [McpServerTool(Name = "add_connector", Destructive = false), Description("Connects two shapes or notes with an arrow that follows them when they move. Returns the connector's id.")]
+    [McpServerTool(Name = "add_connector", Destructive = false), Description("Connects two shapes, notes or mind map topics with an arrow that follows them when they move. To link topics (a cross-link outside the map's hierarchy, drawn dashed and curved by default) pass the mind map's id as sourceId or targetId together with sourceTopicId or targetTopicId. Returns the connector's id.")]
     public Task<CallToolResult> AddConnector(
-        [Description("Id of the item the connector starts at.")] string sourceId,
-        [Description("Id of the item the connector ends at.")] string targetId,
+        [Description("Id of the item the connector starts at. For a mind map topic: the mind map's id.")] string sourceId,
+        [Description("Id of the item the connector ends at. For a mind map topic: the mind map's id.")] string targetId,
         [Description("A label shown on the connector, for example 'yes' or 'no'.")] string? text = null,
         [Description("straight, curved or elbow. Default: elbow next to flowchart shapes, otherwise straight.")] string? routing = null,
         [Description("Marker at the start: none, arrow, triangle, circle or diamond. Default none.")] string? startMarker = null,
         [Description("Marker at the end: none, arrow, triangle, circle or diamond. Default arrow.")] string? endMarker = null,
         [Description("solid, dashed or dotted.")] string? lineStyle = null,
+        [Description("When sourceId is a mind map: the id of the topic the connector starts at.")] string? sourceTopicId = null,
+        [Description("When targetId is a mind map: the id of the topic the connector ends at.")] string? targetTopicId = null,
         CancellationToken cancellationToken = default) =>
-        RunAsync("add_connector", Args(("sourceId", sourceId), ("targetId", targetId), ("text", text), ("routing", routing), ("startMarker", startMarker), ("endMarker", endMarker), ("lineStyle", lineStyle)), cancellationToken);
+        RunAsync("add_connector", Args(("sourceId", sourceId), ("targetId", targetId), ("text", text), ("routing", routing), ("startMarker", startMarker), ("endMarker", endMarker), ("lineStyle", lineStyle), ("sourceTopicId", sourceTopicId), ("targetTopicId", targetTopicId)), cancellationToken);
 
     [McpServerTool(Name = "update_item", Destructive = false, Idempotent = true), Description("Changes an existing shape, note or connector. Only the properties you pass change.")]
     public Task<CallToolResult> UpdateItem(

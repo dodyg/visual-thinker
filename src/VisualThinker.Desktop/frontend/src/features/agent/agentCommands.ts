@@ -119,7 +119,7 @@ function summarize(it: Item): Record<string, unknown> {
     case "image":
       return { id: it.id, type: "image", x: it.x, y: it.y, w: it.w, h: it.h };
     case "connector":
-      return { id: it.id, type: "connector", sourceId: it.source.itemId, targetId: it.target.itemId, routing: it.routing, ...(it.label ? { text: textOf(it.label.text) } : {}) };
+      return { id: it.id, type: "connector", sourceId: it.source.itemId, targetId: it.target.itemId, ...(it.source.topicId ? { sourceTopicId: it.source.topicId } : {}), ...(it.target.topicId ? { targetTopicId: it.target.topicId } : {}), routing: it.routing, ...(it.label ? { text: textOf(it.label.text) } : {}) };
     case "mindmap":
       return {
         id: it.id,
@@ -189,8 +189,18 @@ function addStickyNote(args: Args): unknown {
 function addConnectorCommand(args: Args): unknown {
   const sourceId = str(args, "sourceId", true);
   const targetId = str(args, "targetId", true);
-  item(sourceId);
-  item(targetId);
+  const sourceTopicId = str(args, "sourceTopicId");
+  const targetTopicId = str(args, "targetTopicId");
+  // An end on a topic names the mind map and the topic; the map alone cannot be connected.
+  const checkEnd = (id: string, topicId: string | undefined, which: string) => {
+    const it = item(id);
+    if (topicId === undefined) {
+      if (it.type === "mindmap") fail(`${which}Id "${id}" is a mind map: pass ${which}TopicId to connect one of its topics.`);
+    } else if (it.type !== "mindmap") fail(`${which}TopicId needs ${which}Id to be a mind map.`);
+    else if (!it.topics[topicId]) fail(`The map has no topic "${topicId}".`);
+  };
+  checkEnd(sourceId, sourceTopicId, "source");
+  checkEnd(targetId, targetTopicId, "target");
   const style: ConnectorStyle = {};
   const routing = oneOf(args, "routing", ROUTINGS);
   const start = oneOf(args, "startMarker", MARKERS);
@@ -202,8 +212,12 @@ function addConnectorCommand(args: Args): unknown {
   if (line) style.strokeStyle = line;
   const text = str(args, "text");
   return inOneStep(() => {
-    const id = addConnector({ itemId: sourceId }, { itemId: targetId }, style);
-    if (!id) return fail("A connector needs two different shapes, notes or images.");
+    const id = addConnector(
+      sourceTopicId ? { itemId: sourceId, topicId: sourceTopicId } : { itemId: sourceId },
+      targetTopicId ? { itemId: targetId, topicId: targetTopicId } : { itemId: targetId },
+      style,
+    );
+    if (!id) return fail("A connector needs two different shapes, notes, images or topics.");
     if (text) setConnectorLabel(id, toLabel(text));
     return { id };
   });

@@ -104,6 +104,47 @@ describe("add_connector", () => {
   });
 });
 
+describe("add_connector between topics", () => {
+  const plan = async () => {
+    const made = (await run("add_mind_map", { text: "Plan", x: 0, y: 0 })) as { mapId: string; rootId: string };
+    const a = (await run("add_topic", { mapId: made.mapId, parentId: made.rootId, text: "A" })) as { topicId: string };
+    const b = (await run("add_topic", { mapId: made.mapId, parentId: made.rootId, text: "B" })) as { topicId: string };
+    return { map: made.mapId, a: a.topicId, b: b.topicId };
+  };
+
+  test("links two topics as a dashed cross-link and get_board reports the topics", async () => {
+    const { map, a, b } = await plan();
+    const id = idOf(await run("add_connector", { sourceId: map, sourceTopicId: a, targetId: map, targetTopicId: b }));
+    expect(doc().items[id]).toMatchObject({
+      source: { itemId: map, topicId: a },
+      target: { itemId: map, topicId: b },
+      strokeStyle: "dashed",
+    });
+    const board = JSON.stringify(await run("get_board"));
+    expect(board).toContain(`"sourceTopicId":"${a}"`);
+  });
+
+  test("links a topic to a shape", async () => {
+    const { map, a } = await plan();
+    const s = idOf(await run("add_shape", { kind: "rectangle", x: 500, y: 0 }));
+    const id = idOf(await run("add_connector", { sourceId: map, sourceTopicId: a, targetId: s }));
+    expect(doc().items[id]).toMatchObject({ source: { itemId: map, topicId: a }, target: { itemId: s } });
+  });
+
+  test("explains what is wrong", async () => {
+    const { map, a } = await plan();
+    const s = idOf(await run("add_shape", { kind: "rectangle", x: 500, y: 0 }));
+    await expect(run("add_connector", { sourceId: map, targetId: s })).rejects.toThrow("pass sourceTopicId");
+    await expect(run("add_connector", { sourceId: s, sourceTopicId: a, targetId: map, targetTopicId: a })).rejects.toThrow(
+      "needs sourceId to be a mind map",
+    );
+    await expect(run("add_connector", { sourceId: map, sourceTopicId: "nope", targetId: s })).rejects.toThrow("no topic");
+    await expect(
+      run("add_connector", { sourceId: map, sourceTopicId: a, targetId: map, targetTopicId: a }),
+    ).rejects.toThrow("two different");
+  });
+});
+
 describe("update_item", () => {
   test("changes text, position, size and colour of a shape", async () => {
     const id = idOf(await run("add_shape", { kind: "rectangle", x: 0, y: 0 }));
