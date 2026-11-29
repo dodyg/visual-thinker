@@ -116,6 +116,44 @@ export async function exportPng(api: Api, options: ExportOptions, suggestedName:
   return false;
 }
 
+/** Saves the board as a standalone SVG file (vector, no rasterising). */
+export async function exportSvg(api: Api, options: ExportOptions, suggestedName: string): Promise<boolean> {
+  const built = buildSvg(options);
+  if (!built) {
+    toast.error(t("export.empty"));
+    return false;
+  }
+  try {
+    const res = await api.exporter.exportSvg({ svg: built.svg, suggestedName });
+    if (res.status === "ok") {
+      toast.success(`${t("export.saved")} ${res.path ?? ""}`.trim());
+      return true;
+    }
+    if (res.status === "error") toast.error(`${t("export.failed")} ${res.error?.message ?? ""}`.trim());
+  } catch (e) {
+    toast.error(t("export.failed"));
+    warn(api, `SVG export failed: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return false;
+}
+
+/** Copies the SVG source as text, so it pastes into editors and tools that accept SVG markup. */
+export async function copySvg(options: ExportOptions): Promise<boolean> {
+  const built = buildSvg(options);
+  if (!built) {
+    toast.error(t("export.empty"));
+    return false;
+  }
+  try {
+    await navigator.clipboard.writeText(built.svg);
+    toast.success(t("export.copiedSvg"));
+    return true;
+  } catch {
+    toast.error(t("export.copyFailed"));
+    return false;
+  }
+}
+
 export async function copyPng(api: Api, options: ExportOptions): Promise<boolean> {
   const p = prepare(options);
   if (!p) return false;

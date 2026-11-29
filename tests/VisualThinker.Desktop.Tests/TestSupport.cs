@@ -57,6 +57,12 @@ public sealed class FakeShell : IDesktopShell
 
     public Queue<string?> SavePngAnswers { get; } = new();
 
+    public Queue<string?> SaveSvgAnswers { get; } = new();
+
+    public Queue<string?> SaveTextAnswers { get; } = new();
+
+    public Queue<string?> OpenTextAnswers { get; } = new();
+
     public List<byte[]> Clipboard { get; } = [];
 
     public bool ClipboardSucceeds { get; set; } = true;
@@ -89,6 +95,21 @@ public sealed class FakeShell : IDesktopShell
         SuggestedNames.Add(suggestedName);
         return Task.FromResult(SavePngAnswers.Count > 0 ? SavePngAnswers.Dequeue() : null);
     }
+
+    public Task<string?> PickSaveSvgAsync(NeoRpcContext? context, string suggestedName, CancellationToken cancellationToken)
+    {
+        SuggestedNames.Add(suggestedName);
+        return Task.FromResult(SaveSvgAnswers.Count > 0 ? SaveSvgAnswers.Dequeue() : null);
+    }
+
+    public Task<string?> PickSaveTextAsync(NeoRpcContext? context, string suggestedName, string extension, CancellationToken cancellationToken)
+    {
+        SuggestedNames.Add(suggestedName);
+        return Task.FromResult(SaveTextAnswers.Count > 0 ? SaveTextAnswers.Dequeue() : null);
+    }
+
+    public Task<string?> PickOpenTextAsync(NeoRpcContext? context, CancellationToken cancellationToken) =>
+        Task.FromResult(OpenTextAnswers.Count > 0 ? OpenTextAnswers.Dequeue() : null);
 
     public Task<bool> WritePngToClipboardAsync(byte[] png, CancellationToken cancellationToken)
     {

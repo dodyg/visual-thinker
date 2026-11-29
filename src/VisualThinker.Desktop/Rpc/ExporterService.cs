@@ -46,6 +46,109 @@ public sealed class ExporterService(PngRenderer renderer, IDesktopShell shell, I
         }
     }
 
+    [NeoRpcMethod("exportSvg")]
+    public async ValueTask<ExportResponse> ExportSvgAsync(ExportSvgRequest request, NeoRpcContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.Svg) || !request.Svg.Contains("<svg", StringComparison.Ordinal))
+            {
+                throw new ExportException(ExportException.RenderFailed, "There is nothing to export.");
+            }
+
+            if (request.Svg.Length > MaxSvgChars)
+            {
+                throw new ExportException(ExportException.TooLarge, "The drawing is too large to export.");
+            }
+
+            var path = await shell.PickSaveSvgAsync(context, SafeName(request.SuggestedName), cancellationToken).ConfigureAwait(false);
+            if (path is null)
+            {
+                return new ExportResponse(Status.Canceled, null, null);
+            }
+
+            if (!path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+            {
+                path += ".svg";
+            }
+
+            var bytes = new System.Text.UTF8Encoding(false).GetBytes(request.Svg);
+            await AtomicFile.WriteAsync(path, stream => stream.WriteAsync(bytes, cancellationToken).AsTask(), cancellationToken).ConfigureAwait(false);
+            return new ExportResponse(Status.Ok, path, null);
+        }
+        catch (Exception ex) when (RpcErrors.Map(ex) is { } error)
+        {
+            log.Write(LogLevel.Warning, $"SVG export failed: {error.Code}");
+            return new ExportResponse(Status.Error, null, error);
+        }
+    }
+
+    private static readonly string[] TextExtensions = ["md", "opml", "mm", "txt"];
+    private const long MaxImportBytes = 8 * 1024 * 1024;
+
+    [NeoRpcMethod("exportText")]
+    public async ValueTask<ExportResponse> ExportTextAsync(ExportTextRequest request, NeoRpcContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!TextExtensions.Contains(request.Extension, StringComparer.Ordinal))
+            {
+                throw new ExportException(ExportException.RenderFailed, "That file type is not supported.");
+            }
+
+            if (request.Content.Length > MaxSvgChars)
+            {
+                throw new ExportException(ExportException.TooLarge, "The drawing is too large to export.");
+            }
+
+            var path = await shell.PickSaveTextAsync(context, SafeName(request.SuggestedName), request.Extension, cancellationToken).ConfigureAwait(false);
+            if (path is null)
+            {
+                return new ExportResponse(Status.Canceled, null, null);
+            }
+
+            if (!path.EndsWith("." + request.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                path += "." + request.Extension;
+            }
+
+            var bytes = new System.Text.UTF8Encoding(false).GetBytes(request.Content);
+            await AtomicFile.WriteAsync(path, stream => stream.WriteAsync(bytes, cancellationToken).AsTask(), cancellationToken).ConfigureAwait(false);
+            return new ExportResponse(Status.Ok, path, null);
+        }
+        catch (Exception ex) when (RpcErrors.Map(ex) is { } error)
+        {
+            log.Write(LogLevel.Warning, $"Text export failed: {error.Code}");
+            return new ExportResponse(Status.Error, null, error);
+        }
+    }
+
+    [NeoRpcMethod("importText")]
+    public async ValueTask<ImportTextResponse> ImportTextAsync(ImportTextRequest request, NeoRpcContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var path = await shell.PickOpenTextAsync(context, cancellationToken).ConfigureAwait(false);
+            if (path is null)
+            {
+                return new ImportTextResponse(Status.Canceled, null, null, null);
+            }
+
+            if (new FileInfo(path).Length > MaxImportBytes)
+            {
+                return new ImportTextResponse(Status.Error, null, null, new ErrorDto("import:too_large", "The file is too large to import."));
+            }
+
+            var text = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+            return new ImportTextResponse(Status.Ok, Path.GetFileName(path), text, null);
+        }
+        catch (Exception ex) when (RpcErrors.Map(ex) is { } error)
+        {
+            log.Write(LogLevel.Warning, $"Text import failed: {error.Code}");
+            return new ImportTextResponse(Status.Error, null, null, error);
+        }
+    }
+
     [NeoRpcMethod("copyPngToClipboard")]
     public async ValueTask<CopyPngResponse> CopyPngToClipboardAsync(CopyPngRequest request, CancellationToken cancellationToken)
     {

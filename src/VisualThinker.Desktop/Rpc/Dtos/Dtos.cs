@@ -114,6 +114,17 @@ public sealed record ExportPngRequest(string? Svg, string? PngBase64, int WidthP
 
 public sealed record ExportResponse(string Status, string? Path, ErrorDto? Error);
 
+/// <summary>The SVG text the page built, saved as-is (it is already a complete, standalone document).</summary>
+public sealed record ExportSvgRequest(string Svg, string SuggestedName);
+
+/// <summary><c>Extension</c> is one of md, opml, mm, txt (no dot).</summary>
+public sealed record ExportTextRequest(string Content, string SuggestedName, string Extension);
+
+public sealed record ImportTextRequest;
+
+/// <summary>The chosen file's name and text. <c>Text</c> is set when <c>Status</c> is ok.</summary>
+public sealed record ImportTextResponse(string Status, string? FileName, string? Text, ErrorDto? Error);
+
 public sealed record CopyPngRequest(string? Svg, string? PngBase64, int WidthPx, int HeightPx, double Scale, string Background);
 
 public sealed record CopyPngResponse(string Status, ErrorDto? Error);

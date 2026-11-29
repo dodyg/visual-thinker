@@ -3,6 +3,7 @@ import { ShapePicker } from "@/canvas/overlays/ShapePicker";
 import { RecoveryDialog } from "@/components/RecoveryDialog";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { ExportDialog } from "@/features/export/ExportDialog";
+import { ImportDialog } from "@/features/interchange/ImportDialog";
 import { MainMenu } from "@/components/MainMenu";
 import { Toolbar } from "@/components/Toolbar";
 import { Toaster } from "@/components/ui/sonner";
@@ -30,6 +31,7 @@ export function App() {
           <RecoveryDialog />
           <ShapePicker />
           <ExportDialog />
+          <ImportDialog />
           <Toaster />
         </main>
       </div>

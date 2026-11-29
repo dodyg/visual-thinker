@@ -104,6 +104,8 @@ export interface UiStore {
   setLinkFrom(l: UiStore["linkFrom"]): void;
   exportOpen: boolean;
   setExportOpen(open: boolean): void;
+  importOpen: boolean;
+  setImportOpen(open: boolean): void;
   setShortcutsOpen(open: boolean): void;
   setTool(tool: Tool, shapeKind?: ShapeKind): void;
   setSelection(ids: Iterable<Id>): void;
@@ -152,6 +154,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   setLinkFrom: (linkFrom) => set({ linkFrom }),
   exportOpen: false,
   setExportOpen: (open) => set({ exportOpen: open }),
+  importOpen: false,
+  setImportOpen: (open) => set({ importOpen: open }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
   setTool: (tool, shapeKind) =>
     set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind, connectorFrom: null })),

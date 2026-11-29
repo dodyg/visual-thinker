@@ -21,6 +21,15 @@ public interface IDesktopShell
     /// <summary>Asks where to save a PNG. Returns null when the user cancels.</summary>
     Task<string?> PickSavePngAsync(NeoRpcContext? context, string suggestedName, CancellationToken cancellationToken);
 
+    /// <summary>Asks where to save an SVG. Returns null when the user cancels.</summary>
+    Task<string?> PickSaveSvgAsync(NeoRpcContext? context, string suggestedName, CancellationToken cancellationToken);
+
+    /// <summary>Asks where to save a text file with the given extension (no dot). Returns null when canceled.</summary>
+    Task<string?> PickSaveTextAsync(NeoRpcContext? context, string suggestedName, string extension, CancellationToken cancellationToken);
+
+    /// <summary>Asks for a text file to import (outline, Mermaid, OPML, FreeMind). Returns null when canceled.</summary>
+    Task<string?> PickOpenTextAsync(NeoRpcContext? context, CancellationToken cancellationToken);
+
     /// <summary>Puts a PNG on the system clipboard. Returns false when that failed.</summary>
     Task<bool> WritePngToClipboardAsync(byte[] png, CancellationToken cancellationToken);
 
@@ -100,6 +109,53 @@ public sealed class NeoDesktopShell : IDesktopShell
         };
         var result = await dialogs.SaveFileAsync(options, cancellationToken).ConfigureAwait(false);
         return result.IsSuccess ? result.Value : null;
+    }
+
+    public async Task<string?> PickSaveSvgAsync(NeoRpcContext? context, string suggestedName, CancellationToken cancellationToken)
+    {
+        var dialogs = desktop?.Dialogs ?? throw new InvalidOperationException("Desktop services are not ready.");
+        var options = new NeoFileDialogOptions
+        {
+            Owner = OwnerOf(context),
+            Title = "Export SVG",
+            SuggestedFileName = suggestedName + ".svg",
+            Filters = [new NeoFileDialogFilter("SVG image", ["svg"], [])],
+            Scope = CreateFileScope(),
+        };
+        var result = await dialogs.SaveFileAsync(options, cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess ? result.Value : null;
+    }
+
+    public async Task<string?> PickSaveTextAsync(NeoRpcContext? context, string suggestedName, string extension, CancellationToken cancellationToken)
+    {
+        var dialogs = desktop?.Dialogs ?? throw new InvalidOperationException("Desktop services are not ready.");
+        var options = new NeoFileDialogOptions
+        {
+            Owner = OwnerOf(context),
+            Title = "Export",
+            SuggestedFileName = suggestedName + "." + extension,
+            Filters = [new NeoFileDialogFilter(extension.ToUpperInvariant() + " file", [extension], [])],
+            Scope = CreateFileScope(),
+        };
+        var result = await dialogs.SaveFileAsync(options, cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess ? result.Value : null;
+    }
+
+    public async Task<string?> PickOpenTextAsync(NeoRpcContext? context, CancellationToken cancellationToken)
+    {
+        var dialogs = desktop?.Dialogs ?? throw new InvalidOperationException("Desktop services are not ready.");
+        var options = new NeoFileDialogOptions
+        {
+            Owner = OwnerOf(context),
+            Title = "Import",
+            Filters =
+            [
+                new NeoFileDialogFilter("Outlines and diagrams", ["md", "markdown", "txt", "mmd", "mermaid", "opml", "mm"], []),
+            ],
+            Scope = CreateFileScope(),
+        };
+        var result = await dialogs.OpenFilesAsync(options, cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess && result.Value is { Count: > 0 } files ? files[0] : null;
     }
 
     public async Task<bool> WritePngToClipboardAsync(byte[] png, CancellationToken cancellationToken)
