@@ -52,7 +52,7 @@ export function TopicVisual({
     sizePx: k.sizePx,
     bold: k.bold,
   });
-  const rootFill = resolveColor("slate.strong", theme, "stroke")!;
+  const rootFill = resolveColor((topic.color ? `${topic.color}.base` : "slate.strong") as ColorRef, theme, "stroke")!;
   const textColor = level === "root" ? NEUTRALS[theme].canvas : resolveTextColor(soft, undefined, theme);
   const top = Math.max(0, (h - layout.height) / 2);
 

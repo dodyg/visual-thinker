@@ -10,7 +10,7 @@ import { useBoardStore } from "@/store/boardStore";
 import { setAllCollapsed, setMapLayout, setTopicColor } from "@/store/actions/mindmap";
 import { topicKey, useUiStore } from "@/store/uiStore";
 
-/** Formatting bar above a selected mind map: layout, branch colour of the selected topic, collapse / expand all. */
+/** Formatting bar above a selected mind map: layout, colour of the selected topic (branch colour, or the root's fill), collapse / expand all. */
 export function MapToolbar() {
   const t = useT();
   const topic = useUiStore((s) => s.topic);
@@ -21,7 +21,6 @@ export function MapToolbar() {
     return item?.type === "mindmap" ? (item as MindMapItem) : undefined;
   });
   if (!topic || !map || editing || !settled) return null;
-  const isRoot = topic.topicId === map.rootId;
   const current = map.topics[topic.topicId]?.color;
 
   return (
@@ -43,7 +42,7 @@ export function MapToolbar() {
             { value: "down", content: "↓", label: t("map.layoutDown") },
           ]}
         />
-        {!isRoot && (
+        {(
           <div className="flex gap-1" role="group" aria-label={t("map.branchColor")}>
             {BRANCH_HUES.map((hue) => (
               <button
