@@ -69,15 +69,14 @@ internal static class Program
             // AddNeoAstraDesktopHandlers); the page reaches them only through the narrow RPC methods below.
             app.UsePlugins((application, plugins) =>
             {
-                var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 var desktop = NeoDesktopServices.CreateSystem(
                     "com.visualthinker.app",
                     ProductInfo.Name,
                     typeof(Program).Assembly.GetName().Version?.ToString() ?? "0.1.0",
                     services.Paths.Root,
                     NeoAstra.Desktop.Opener.NeoUrlScope.AnyWebAddress, // only used by app.openLink, which allows http and https only
-                    [profile],
-                    [profile],
+                    [.. NeoDesktopShell.FileRoots()],
+                    [.. NeoDesktopShell.FileRoots()],
                     [NeoOpenFileIntent.Image],
                     application.Dispatcher);
                 services.Shell.Attach(desktop, application.Dispatcher);

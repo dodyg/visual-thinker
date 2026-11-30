@@ -55,9 +55,33 @@ public sealed class NeoDesktopShell : IDesktopShell
     private NeoDispatcher? dispatcher;
     private NeoWindow? mainWindow;
 
-    /// <summary>Dialogs may only select files below these roots: the user's profile folder.</summary>
-    public static NeoFileScope CreateFileScope() =>
-        new([Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)]);
+    /// <summary>
+    /// Dialogs may only select files below these roots: the user's profile folder plus every local, removable or network
+    /// drive, because people keep boards in project folders on other drives (for example D:\GitHub). Paths outside the
+    /// roots are rejected by the host, which looked like a silent cancel.
+    /// </summary>
+    public static IReadOnlyList<string> FileRoots()
+    {
+        var roots = new List<string> { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) };
+        try
+        {
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                if (drive.DriveType is DriveType.Fixed or DriveType.Removable or DriveType.Network && drive.IsReady)
+                {
+                    roots.Add(drive.RootDirectory.FullName);
+                }
+            }
+        }
+        catch (IOException)
+        {
+            // Fall back to whatever was found; the profile folder is always there.
+        }
+
+        return roots;
+    }
+
+    public static NeoFileScope CreateFileScope() => new(FileRoots());
 
     /// <summary>
     /// Version 1 has one window per process (multi-window arrives in P5-01, which replaces this with a registry), so
