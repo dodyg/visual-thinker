@@ -7,7 +7,7 @@ import type { Api } from "@/rpc/api";
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
 import { Autosaver } from "./autosave";
-import { applyDebugEdits } from "@/features/debug/automation";
+import { applyDebugEdits } from "./debugAutomation";
 import { handleFlushRequested } from "./closeFlow";
 import { createFileCommands, setFileCommands } from "./fileCommands";
 
