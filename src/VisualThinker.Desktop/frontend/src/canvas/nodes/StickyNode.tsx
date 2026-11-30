@@ -6,6 +6,7 @@ import type { FlowItemNode } from "@/store/flowAdapter";
 import { addConnector } from "@/store/actions/connectors";
 import { topGroupOf } from "@/store/actions/groups";
 import { useUiStore } from "@/store/uiStore";
+import { openLinkAt } from "@/features/richtext/openLink";
 import { StickyVisual } from "@/visuals/StickyVisual";
 import { getMeasurer } from "../measurer";
 import { StickyEditor } from "../overlays/StickyEditor";
@@ -57,7 +58,10 @@ export const StickyNode = memo(function StickyNode({ id, selected }: NodeProps<F
     <div
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
-      onClick={() => onToolClick(item.id)}
+      onClick={(e) => {
+        if ((e.ctrlKey || e.metaKey) && openLinkAt(e.target)) return;
+        onToolClick(item.id);
+      }}
       onDoubleClick={() => onDoubleClick(item.id)}
       style={{ width: item.w, height: item.h, position: "relative" }}
       data-testid={`sticky-${item.id}`}

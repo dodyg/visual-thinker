@@ -1,4 +1,4 @@
-import { STICKY_TABLE, STICKY_TEXT } from "@/features/color/palette";
+import { HUE_TABLE, STICKY_TABLE, STICKY_TEXT } from "@/features/color/palette";
 import { fitText, STICKY_PADDING, stickyTextBox } from "@/features/sticky/fitText";
 import type { Measurer } from "@/geometry/text";
 import type { StickyItem } from "@/model/types";
@@ -36,7 +36,7 @@ export function StickyVisual({ item, measurer, hideText, shadowId = SHADOW_FILTE
       <rect width={w} height={h} fill={fill} filter={`url(#${shadowId})`} />
       <rect width={w} height={h} fill={`url(#${sheenId})`} />
       {!hideText && fitted.layout.lines.length > 0 && (
-        <TextBlock layout={fitted.layout} x={STICKY_PADDING} y={STICKY_PADDING} color={STICKY_TEXT} />
+        <TextBlock layout={fitted.layout} x={STICKY_PADDING} y={STICKY_PADDING} color={STICKY_TEXT} linkColor={HUE_TABLE.sky.strong} />
       )}
     </g>
   );

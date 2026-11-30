@@ -1,7 +1,7 @@
 import { OPEN_SHAPES, PATH_SHAPES, shapeInsetBottom, shapePath } from "@/features/mindmap/shapes";
 import { PATTERN_OPACITY, PatternDef } from "@/features/mindmap/patterns";
 import { createElement } from "react";
-import { NEUTRALS, type Theme } from "@/features/color/palette";
+import { HUE_TABLE, NEUTRALS, type Theme } from "@/features/color/palette";
 import { resolveColor, resolveTextColor } from "@/features/color/resolve";
 import { branchEdges, taperedPath } from "@/features/mindmap/geometry";
 import { topicIconSize, topicIconSpace, topicLevel, topicMetrics, topicShape, topicText } from "@/features/mindmap/layout";
@@ -120,7 +120,7 @@ export function TopicVisual({
       )}
       {shape === "underline" && <rect x={0} y={h - 2} width={w} height={2} rx={1} fill={base} />}
       {!hideText && layout.lines.length > 0 && (
-        <TextBlock layout={layout} x={k.padX + space} y={top} color={textColor} />
+        <TextBlock layout={layout} x={k.padX + space} y={top} color={textColor} linkColor={filled ? undefined : theme === "dark" ? HUE_TABLE.sky.base : HUE_TABLE.sky.strong} />
       )}
       {!hideText && topic.icon && topic.icon in ICON_DATA && (
         <TopicIconGlyph

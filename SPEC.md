@@ -17,7 +17,7 @@ The app is an offline desktop diagramming tool for drawing basic shapes, flowcha
 
 - Real-time collaboration, accounts or cloud sync.
 - Freehand pen drawing, rich-text documents and wireframe kits.
-- SVG, PDF or other export formats (PNG only; SVG is a likely next step).
+- PDF or other export formats (PNG was the only format in version 1; SVG export has since been added).
 
 **Target users**: developers, analysts, consultants and students who sketch processes, architectures and ideas, often on work machines where cloud tools are restricted.
 
@@ -316,7 +316,7 @@ Any board or selection exports to a crisp PNG in two clicks, rendered by the .NE
 - Exporting a 500-item board at 2× completes in under 3 seconds on a mid-range laptop.
 - The PNG embeds no hidden metadata other than the app name and version.
 
-The SVG produced in step 1 makes SVG export a small follow-up feature after version 1.
+The SVG produced in step 1 also backs the Save SVG and Copy SVG buttons in the export dialog.
 
 ## 12. Non-functional requirements
 
@@ -355,7 +355,7 @@ PNG export lands in the first phase so every later feature is checked in exporte
 | Offline | A full test pass with the network adapter disabled shows no errors and no network calls |
 | Reliability | Killing the process mid-edit loses at most 2 seconds of work; the board reopens from recovery |
 
-**Out of scope for version 1**: collaboration and sync, freehand drawing, wireframe kits, rich-text documents, swimlanes, SVG and PDF export, and macOS / Linux builds.
+**Out of scope for version 1**: collaboration and sync, freehand drawing, wireframe kits, rich-text documents, swimlanes, PDF export, and macOS / Linux builds.
 
 **Open questions**
 

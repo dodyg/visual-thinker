@@ -1,5 +1,7 @@
 import { useT } from "@/features/i18n/i18n";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { runsToHtml } from "@/features/richtext/runs";
+import { useRichEditing } from "@/features/richtext/useRichEditing";
 import { NEUTRALS } from "@/features/color/palette";
 import { resolveTextColor } from "@/features/color/resolve";
 import { OPEN_SHAPES, shapeInsetBottom } from "@/features/mindmap/shapes";
@@ -36,8 +38,9 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
     useBoardStore.getState().beginGesture();
     const cur = useBoardStore.getState().doc.items[map.id];
     const label = cur?.type === "mindmap" ? (cur.topics[topicId]?.label ?? []) : [];
-    const initial = seed ?? label.map((r) => r.t).join("");
-    el.textContent = initial;
+    const initial = seed ?? "";
+    if (seed !== null) el.textContent = initial;
+    else el.innerHTML = runsToHtml(label);
     if (seed !== null) {
       setTopicLabel(map.id, topicId, [{ t: initial }]);
       useUiStore.setState({ editSeed: null });
@@ -61,20 +64,14 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   };
   useEffect(() => () => finish(), []);
 
-  const onInput = () => {
-    const el = ref.current;
-    if (!el) return;
-    const value = el.textContent ?? ""; // plaintext-only keeps every line break, even a trailing one
-    setTopicLabel(map.id, topicId, value === "" ? [] : [{ t: value }]);
-  };
+  const rich = useRichEditing(ref, (label) => setTopicLabel(map.id, topicId, label));
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     e.stopPropagation(); // typing must not reach the global shortcuts
     if (e.key === "Enter" && e.altKey) {
       // Alt+Enter is a new line inside the topic (the box grows taller).
       e.preventDefault();
-      if (!document.execCommand("insertLineBreak")) document.execCommand("insertText", false, "\n");
-      onInput();
+      rich.lineBreak();
     } else if (e.key === "Escape") {
       e.preventDefault();
       finish();
@@ -83,6 +80,8 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
       e.preventDefault();
       finish();
       addTopicAndEdit(map.id, topicId, e.key === "Tab" ? "child" : e.shiftKey ? "above" : "below");
+    } else if (rich.formatKey(e)) {
+      // handled (bold, italic, strike or link box)
     } else if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) {
       e.preventDefault();
     }
@@ -106,16 +105,19 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
     >
       <div
         ref={ref}
-        contentEditable="plaintext-only"
+        contentEditable="true"
         suppressContentEditableWarning
         dir="auto"
         role="textbox"
         aria-label={t("a11y.topicText")}
         data-testid="text-editor"
         spellCheck={false}
-        onInput={onInput}
+        onInput={rich.onInput}
+        onPaste={rich.onPaste}
         onKeyDown={onKeyDown}
-        onBlur={finish}
+        onBlur={() => {
+          if (!rich.linkOpen) finish();
+        }}
         style={{
           width: "100%",
           padding: `0 ${k.padX}px 0 ${k.padX + topicIconSpace(map, topicId)}px`,
@@ -135,6 +137,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
           caretColor: "currentColor",
         }}
       />
+      {rich.linkBox}
     </div>
   );
 }

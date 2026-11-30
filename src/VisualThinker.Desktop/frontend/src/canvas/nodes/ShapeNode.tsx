@@ -11,8 +11,7 @@ import { QuickAddArrows } from "../overlays/QuickAddArrows";
 import { ShapeVisual } from "@/visuals/ShapeVisual";
 import { getMeasurer } from "../measurer";
 import { TextEditor } from "../overlays/TextEditor";
-import { isSafeUrl } from "@/features/richtext/runs";
-import { api } from "@/rpc/api";
+import { openLinkAt } from "@/features/richtext/openLink";
 
 /** Connector tool: the first click picks the start, the second the end. */
 function onToolClick(id: string) {
@@ -45,14 +44,6 @@ function withoutColor(text: ShapeItem["style"]["text"]): ShapeItem["style"]["tex
   const rest = { ...text };
   delete rest.color;
   return rest;
-}
-
-/** Ctrl+click on a link run opens it in the system browser (http and https only). True when a link was hit. */
-function openLinkAt(target: EventTarget): boolean {
-  const href = target instanceof Element ? target.closest("[data-href]")?.getAttribute("data-href") : null;
-  if (!href || !isSafeUrl(href)) return false;
-  void api.app.openLink({ url: href }).catch(() => undefined);
-  return true;
 }
 
 const SIDES = [

@@ -1,10 +1,11 @@
 import { useT } from "@/features/i18n/i18n";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { TEXT_PADDING_X } from "@/geometry/autogrow";
 import { shapePath } from "@/geometry/shapes";
 import { FONT_STACK, SIZE_PX, LINE_HEIGHT } from "@/geometry/text";
 import { resolveTextColor } from "@/features/color/resolve";
-import { domToRuns, normalizeUrl, runsToHtml, sanitizeHtml } from "@/features/richtext/runs";
+import { runsToHtml } from "@/features/richtext/runs";
+import { useRichEditing } from "@/features/richtext/useRichEditing";
 import type { ShapeItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { setLabel } from "@/store/actions/items";
@@ -38,7 +39,6 @@ export function TextEditor({ item }: TextEditorProps) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const done = useRef(false);
-  const [link, setLink] = useState<{ range: Range | null; value: string; bad: boolean } | null>(null);
 
   const box = shapePath(item.kind, item.w, item.h, item.style.cornerRadius).textBox;
   const text = item.style.text;
@@ -80,56 +80,7 @@ export function TextEditor({ item }: TextEditorProps) {
   // If the editor unmounts for another reason (item deleted), still close the gesture.
   useEffect(() => () => finish(), []);
 
-  const onInput = () => {
-    const el = ref.current;
-    if (!el) return;
-    setLabel(item.id, domToRuns(el));
-  };
-
-  const exec = (command: string, arg?: string) => {
-    ref.current?.focus();
-    document.execCommand(command, false, arg);
-    onInput();
-  };
-
-  const openLinkBox = () => {
-    const sel = window.getSelection();
-    const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
-    const anchor = (range?.startContainer.parentElement ?? null)?.closest("a");
-    setLink({ range, value: anchor?.getAttribute("href") ?? "", bad: false });
-  };
-
-  const applyLink = () => {
-    if (!link) return;
-    ref.current?.focus();
-    const sel = window.getSelection();
-    if (link.range) {
-      sel?.removeAllRanges();
-      sel?.addRange(link.range);
-    }
-    if (link.value.trim() === "") {
-      document.execCommand("unlink");
-    } else {
-      const url = normalizeUrl(link.value);
-      if (!url) {
-        setLink({ ...link, bad: true });
-        return;
-      }
-      if (link.range?.collapsed) document.execCommand("insertHTML", false, runsToHtml([{ t: url, href: url }]));
-      else document.execCommand("createLink", false, url);
-    }
-    setLink(null);
-    onInput();
-  };
-
-  const onPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const html = e.clipboardData.getData("text/html");
-    if (html) document.execCommand("insertHTML", false, sanitizeHtml(html));
-    else document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
-    onInput();
-  };
+  const rich = useRichEditing(ref, (label) => setLabel(item.id, label));
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     e.stopPropagation(); // global shortcuts and canvas keys must not see typing
@@ -143,21 +94,11 @@ export function TextEditor({ item }: TextEditorProps) {
     } else if (e.key === "Escape") {
       e.preventDefault();
       finish();
-    } else if (mod && e.key.toLowerCase() === "b") {
-      e.preventDefault();
-      exec("bold");
-    } else if (mod && e.key.toLowerCase() === "i") {
-      e.preventDefault();
-      exec("italic");
-    } else if (mod && e.shiftKey && e.key.toLowerCase() === "x") {
-      e.preventDefault();
-      exec("strikeThrough");
-    } else if (mod && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      openLinkBox();
+    } else if (rich.formatKey(e)) {
+      // handled (bold, italic, strike or link box)
     } else if (e.key === "Enter" && !mod) {
       e.preventDefault();
-      exec("insertLineBreak");
+      rich.lineBreak();
     } else if (mod && ["z", "y"].includes(e.key.toLowerCase())) {
       e.preventDefault(); // one undo step per editing session; native text undo would desync the model
     }
@@ -188,11 +129,11 @@ export function TextEditor({ item }: TextEditorProps) {
         aria-label={t("a11y.shapeText")}
         data-testid="text-editor"
         spellCheck={false}
-        onInput={onInput}
-        onPaste={onPaste}
+        onInput={rich.onInput}
+        onPaste={rich.onPaste}
         onKeyDown={onKeyDown}
         onBlur={() => {
-          if (!link) finish(); // focus moved to the link box: keep editing
+          if (!rich.linkOpen) finish(); // focus moved to the link box: keep editing
         }}
         style={{
           width: "100%",
@@ -215,29 +156,7 @@ export function TextEditor({ item }: TextEditorProps) {
           overflow: "hidden",
         }}
       />
-      {link && (
-        <input
-          autoFocus
-          data-testid="link-input"
-          aria-label={t("rich.linkUrl")}
-          aria-invalid={link.bad}
-          placeholder="https://"
-          value={link.value}
-          className="bg-background text-foreground absolute -top-9 start-0 w-56 rounded-md border px-2 py-1 text-sm"
-          onChange={(e) => setLink({ ...link, value: e.target.value, bad: false })}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === "Enter") {
-              e.preventDefault();
-              applyLink();
-            } else if (e.key === "Escape") {
-              e.preventDefault();
-              setLink(null);
-              ref.current?.focus();
-            }
-          }}
-        />
-      )}
+      {rich.linkBox}
     </div>
   );
 }
