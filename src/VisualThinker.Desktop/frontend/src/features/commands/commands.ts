@@ -5,6 +5,7 @@ import { exportMindMap } from "@/features/interchange/actions";
 import type { StringKey } from "@/features/i18n/i18n";
 import { startPresentation } from "@/features/presentation/presentation";
 import { exportPresentationHtml } from "@/features/presentation/exportHtml";
+import { exportViewerHtml } from "@/features/export/exportViewerHtml";
 import { updatePreferences } from "@/features/settings/preferences";
 import { getCanvasCommands, SHORTCUTS, shortcutHint } from "@/features/shortcuts/keymap";
 import type { Api } from "@/rpc/api";
@@ -81,6 +82,7 @@ export function buildCommands(api: Api, t: T, displayName: string): Command[] {
     { id: "file.exportMd", title: t("cmd.exportMd"), group: group.file, keywords: "outline", enabled: hasMap, run: () => void exportMindMap(api, "md", displayName) },
     { id: "file.exportOpml", title: t("cmd.exportOpml"), group: group.file, enabled: hasMap, run: () => void exportMindMap(api, "opml", displayName) },
     { id: "file.exportMm", title: t("cmd.exportMm"), group: group.file, keywords: "freemind", enabled: hasMap, run: () => void exportMindMap(api, "mm", displayName) },
+    { id: "file.exportViewer", title: t("cmd.exportViewer"), group: group.file, keywords: "html web page viewer zoom pan minimap", run: () => void exportViewerHtml(api, displayName) },
     { id: "file.exportPresentation", title: t("cmd.exportPresentation"), group: group.file, keywords: "html slides slideshow", run: () => void exportPresentationHtml(api, displayName) },
 
     // Present

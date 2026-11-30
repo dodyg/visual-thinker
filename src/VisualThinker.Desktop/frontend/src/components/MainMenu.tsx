@@ -19,6 +19,7 @@ import { THEMES, type ThemeDef } from "@/features/color/themes";
 import { getFileCommands } from "@/features/files/fileCommands";
 import { startPresentation } from "@/features/presentation/presentation";
 import { exportPresentationHtml } from "@/features/presentation/exportHtml";
+import { exportViewerHtml } from "@/features/export/exportViewerHtml";
 import { exportMindMap } from "@/features/interchange/actions";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import { getCanvasCommands } from "@/features/shortcuts/keymap";
@@ -111,6 +112,9 @@ export function MainMenu() {
               </MenubarItem>
             </MenubarSubContent>
           </MenubarSub>
+          <MenubarItem onSelect={() => void exportViewerHtml(api, displayName)} data-testid="menu-export-viewer">
+            {t("file.exportViewer")}
+          </MenubarItem>
           <MenubarItem
             onSelect={() => void exportPresentationHtml(api, displayName)}
             data-testid="menu-export-presentation"

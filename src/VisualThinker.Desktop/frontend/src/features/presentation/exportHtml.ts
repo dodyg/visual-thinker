@@ -26,7 +26,7 @@ export interface PresentationHtmlInput {
   rtl: boolean;
 }
 
-const escapeHtml = (s: string): string =>
+export const escapeHtml = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** JSON that is safe inside a <script> element (no "</script>" or "<!--" can be formed). */
@@ -36,7 +36,7 @@ const scriptJson = (value: unknown): string =>
   JSON.stringify(value).replace(new RegExp("[<" + String.fromCharCode(0x2028, 0x2029) + "]", "g"), escapeFor);
 
 /** The SVG made to fill its page: no fixed size, and an id the script can steer the viewBox of. */
-function fluid(svg: string): string {
+export function fluid(svg: string): string {
   return svg.replace(/^<svg\b([^>]*)>/, (_m, attrs: string) => {
     const kept = attrs.replace(/\s(?:width|height)="[^"]*"/g, "");
     return `<svg id="board"${kept} preserveAspectRatio="xMidYMid meet">`;
