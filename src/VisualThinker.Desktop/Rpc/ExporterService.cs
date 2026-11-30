@@ -83,7 +83,7 @@ public sealed class ExporterService(PngRenderer renderer, IDesktopShell shell, I
         }
     }
 
-    private static readonly string[] TextExtensions = ["md", "opml", "mm", "txt"];
+    private static readonly string[] TextExtensions = ["md", "opml", "mm", "txt", "html"];
     private const long MaxImportBytes = 8 * 1024 * 1024;
 
     [NeoRpcMethod("exportText")]

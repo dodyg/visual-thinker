@@ -117,7 +117,7 @@ public sealed record ExportResponse(string Status, string? Path, ErrorDto? Error
 /// <summary>The SVG text the page built, saved as-is (it is already a complete, standalone document).</summary>
 public sealed record ExportSvgRequest(string Svg, string SuggestedName);
 
-/// <summary><c>Extension</c> is one of md, opml, mm, txt (no dot).</summary>
+/// <summary><c>Extension</c> is one of md, opml, mm, txt, html (no dot).</summary>
 public sealed record ExportTextRequest(string Content, string SuggestedName, string Extension);
 
 public sealed record ImportTextRequest;

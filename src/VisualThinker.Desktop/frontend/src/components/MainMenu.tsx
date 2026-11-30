@@ -19,6 +19,7 @@ import { THEMES, type ThemeDef } from "@/features/color/themes";
 import { getExportCommands } from "@/features/export/exportActions";
 import { getFileCommands } from "@/features/files/fileCommands";
 import { startPresentation } from "@/features/presentation/presentation";
+import { exportPresentationHtml } from "@/features/presentation/exportHtml";
 import { exportMindMap } from "@/features/interchange/actions";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import { getCanvasCommands } from "@/features/shortcuts/keymap";
@@ -112,6 +113,12 @@ export function MainMenu() {
               </MenubarItem>
             </MenubarSubContent>
           </MenubarSub>
+          <MenubarItem
+            onSelect={() => void exportPresentationHtml(api, displayName)}
+            data-testid="menu-export-presentation"
+          >
+            {t("file.exportPresentation")}
+          </MenubarItem>
           <MenubarItem onSelect={() => void getExportCommands()?.copyNow()} data-testid="menu-copy-png">
             {t("file.copyPng")}
             <MenubarShortcut>Ctrl+Shift+C</MenubarShortcut>
