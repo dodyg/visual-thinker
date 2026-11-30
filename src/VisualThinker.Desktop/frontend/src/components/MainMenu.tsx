@@ -16,7 +16,6 @@ import {
   MenubarTrigger,
 } from "@/components/ui/menubar";
 import { THEMES, type ThemeDef } from "@/features/color/themes";
-import { getExportCommands } from "@/features/export/exportActions";
 import { getFileCommands } from "@/features/files/fileCommands";
 import { startPresentation } from "@/features/presentation/presentation";
 import { exportPresentationHtml } from "@/features/presentation/exportHtml";
@@ -78,7 +77,6 @@ export function MainMenu() {
       <MenubarMenu>
         <MenubarTrigger data-testid="menu-file">{t("menu.file")}</MenubarTrigger>
         <MenubarContent>
-          <MenubarItem disabled>{t("file.newWindow")}</MenubarItem>
           <MenubarItem onSelect={() => void getFileCommands()?.open()} data-testid="menu-open">
             {t("file.open")}
             <MenubarShortcut>Ctrl+O</MenubarShortcut>
@@ -118,10 +116,6 @@ export function MainMenu() {
             data-testid="menu-export-presentation"
           >
             {t("file.exportPresentation")}
-          </MenubarItem>
-          <MenubarItem onSelect={() => void getExportCommands()?.copyNow()} data-testid="menu-copy-png">
-            {t("file.copyPng")}
-            <MenubarShortcut>Ctrl+Shift+C</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
           <MenubarSub onOpenChange={loadRecent}>
