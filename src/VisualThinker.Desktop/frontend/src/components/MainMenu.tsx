@@ -90,12 +90,12 @@ export function MainMenu() {
             <MenubarShortcut>Ctrl+Shift+S</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
+          <MenubarItem onSelect={() => useUiStore.getState().setImportOpen(true)} data-testid="menu-import">
+            {t("file.import")}
+          </MenubarItem>
           <MenubarItem onSelect={() => useUiStore.getState().setExportOpen(true)} data-testid="menu-export">
             {t("file.exportPng")}
             <MenubarShortcut>Ctrl+Shift+E</MenubarShortcut>
-          </MenubarItem>
-          <MenubarItem onSelect={() => useUiStore.getState().setImportOpen(true)} data-testid="menu-import">
-            {t("file.import")}
           </MenubarItem>
           <MenubarSub>
             <MenubarSubTrigger data-testid="menu-export-map">{t("file.exportMap")}</MenubarSubTrigger>
