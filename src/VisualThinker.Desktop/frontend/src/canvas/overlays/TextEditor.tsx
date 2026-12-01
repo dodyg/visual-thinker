@@ -93,6 +93,7 @@ export function TextEditor({ item }: TextEditorProps) {
       quickAddAndEdit(item.id, arrow);
     } else if (e.key === "Escape") {
       e.preventDefault();
+      useUiStore.setState({ toolbarHidden: true }); // keep the toolbar away until the selection changes
       finish();
     } else if (rich.formatKey(e)) {
       // handled (bold, italic, strike or link box)

@@ -165,7 +165,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   connectorFrom: null,
   picker: null,
   setPicker: (picker) => set({ picker }),
-  setTopic: (topic) => set(topic ? { topic, selection: new Set([topic.mapId]) } : { topic: null }),
+  setTopic: (topic) =>
+    set(topic ? { topic, selection: new Set([topic.mapId]), toolbarHidden: false } : { topic: null }),
   setTopicDrop: (topicDrop) => set({ topicDrop }),
   setLinkFrom: (linkFrom) => set({ linkFrom }),
   exportOpen: false,

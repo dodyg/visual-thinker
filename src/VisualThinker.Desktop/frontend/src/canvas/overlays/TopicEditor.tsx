@@ -76,6 +76,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
       // Escape, Enter and Tab all commit and leave edit mode; the topic stays selected (press Enter / Tab again
       // to add a sibling / child).
       e.preventDefault();
+      useUiStore.setState({ toolbarHidden: true }); // keep the toolbar away until the selection changes
       finish();
     } else if (rich.formatKey(e)) {
       // handled (bold, italic, strike or link box)

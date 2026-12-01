@@ -62,6 +62,7 @@ export function StickyEditor({ item }: { item: StickyItem }) {
     e.stopPropagation(); // typing must not reach the global shortcuts
     if (e.key === "Escape") {
       e.preventDefault();
+      useUiStore.setState({ toolbarHidden: true }); // keep the toolbar away until the selection changes
       finish();
     } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
