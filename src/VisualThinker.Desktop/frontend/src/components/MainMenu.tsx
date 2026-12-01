@@ -78,6 +78,10 @@ export function MainMenu() {
       <MenubarMenu>
         <MenubarTrigger data-testid="menu-file">{t("menu.file")}</MenubarTrigger>
         <MenubarContent>
+          <MenubarItem onSelect={() => void getFileCommands()?.requestNew()} data-testid="menu-new">
+            {t("file.new")}
+            <MenubarShortcut>Ctrl+N</MenubarShortcut>
+          </MenubarItem>
           <MenubarItem onSelect={() => void getFileCommands()?.open()} data-testid="menu-open">
             {t("file.open")}
             <MenubarShortcut>Ctrl+O</MenubarShortcut>

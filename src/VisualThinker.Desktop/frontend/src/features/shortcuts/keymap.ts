@@ -414,6 +414,14 @@ export const SHORTCUTS: Shortcut[] = [
   },
   // File commands: global, so they work from text fields too; run() also stops the browser's own Ctrl+O / Ctrl+S.
   {
+    id: "file.new",
+    keys: "Mod+N",
+    when: "global",
+    category: "general",
+    label: "file.new",
+    run: () => void getFileCommands()?.requestNew(),
+  },
+  {
     id: "file.open",
     keys: "Mod+O",
     when: "global",

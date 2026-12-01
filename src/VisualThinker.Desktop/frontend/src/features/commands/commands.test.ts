@@ -66,7 +66,7 @@ describe("the command list", () => {
 describe("searching", () => {
   test("an empty query lists everything in order", () => {
     expect(titles("")).toHaveLength(commands().length);
-    expect(titles("")[0]).toBe("file.open");
+    expect(titles("")[0]).toBe("file.new");
   });
 
   test("every word must match; word starts rank first", () => {

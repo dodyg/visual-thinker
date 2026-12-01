@@ -107,6 +107,9 @@ export interface UiStore {
   setExportOpen(open: boolean): void;
   importOpen: boolean;
   setImportOpen(open: boolean): void;
+  /** "Save changes?" prompt shown by File > New when the current board has unsaved work. */
+  newConfirmOpen: boolean;
+  setNewConfirmOpen(open: boolean): void;
   /** The side panel for ordering the presentation's slides. */
   slidesPanelOpen: boolean;
   setSlidesPanelOpen(open: boolean): void;
@@ -165,6 +168,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   setExportOpen: (open) => set({ exportOpen: open }),
   importOpen: false,
   setImportOpen: (open) => set({ importOpen: open }),
+  newConfirmOpen: false,
+  setNewConfirmOpen: (open) => set({ newConfirmOpen: open }),
   slidesPanelOpen: false,
   setSlidesPanelOpen: (open) => set({ slidesPanelOpen: open }),
   commandPaletteOpen: false,

@@ -66,6 +66,7 @@ export function buildCommands(api: Api, t: T, displayName: string): Command[] {
 
   return [
     // File
+    { id: "file.new", title: t("file.new"), group: group.file, keys: shortcutHint("file.new"), run: () => void getFileCommands()?.requestNew() },
     { id: "file.open", title: t("file.open"), group: group.file, keys: shortcutHint("file.open"), run: () => void getFileCommands()?.open() },
     { id: "file.save", title: t("file.save"), group: group.file, keys: shortcutHint("file.save"), run: () => void getFileCommands()?.save() },
     { id: "file.saveAs", title: t("file.saveAs"), group: group.file, keys: shortcutHint("file.saveAs"), run: () => void getFileCommands()?.saveAs() },

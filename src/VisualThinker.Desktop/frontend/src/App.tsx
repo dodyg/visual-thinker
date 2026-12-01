@@ -1,5 +1,6 @@
 import { BoardCanvas } from "@/canvas/BoardCanvas";
 import { ShapePicker } from "@/canvas/overlays/ShapePicker";
+import { NewBoardDialog } from "@/components/NewBoardDialog";
 import { RecoveryDialog } from "@/components/RecoveryDialog";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { ExportDialog } from "@/features/export/ExportDialog";
@@ -35,6 +36,7 @@ export function App() {
           {!presenting && <Toolbar />}
           <ShortcutsDialog />
           <RecoveryDialog />
+          <NewBoardDialog />
           <ShapePicker />
           <ExportDialog />
           <CommandPalette />

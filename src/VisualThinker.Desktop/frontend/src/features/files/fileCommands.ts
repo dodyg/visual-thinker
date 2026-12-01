@@ -23,6 +23,8 @@ export interface FileCommands {
   /** Loads the window's startup board (or a new untitled one). */
   startup(): Promise<void>;
   newBoard(): Promise<void>;
+  /** File > New: starts a new board, asking first when the current one has unsaved work. */
+  requestNew(): Promise<void>;
   open(path?: string): Promise<void>;
   save(): Promise<void>;
   saveAs(): Promise<void>;
@@ -109,6 +111,13 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
     startup: () => replaceWith(() => api.board.getStartupBoard({})),
     // The host starts a fresh untitled session whenever there is no pending startup file.
     newBoard: () => replaceWith(() => api.board.getStartupBoard({})),
+    requestNew: async () => {
+      const ui = useUiStore.getState();
+      // A titled board is autosaved, so only an untitled one with content (or pending changes) needs asking.
+      const hasWork = Object.keys(useBoardStore.getState().doc.items).length > 0;
+      if (ui.filePath === null && (ui.dirty || hasWork)) ui.setNewConfirmOpen(true);
+      else await replaceWith(() => api.board.getStartupBoard({}));
+    },
     open: (path) => replaceWith(() => api.board.openBoard({ path: path ?? null })),
     save: () => write("save"),
     saveAs: () => write("saveAs"),
