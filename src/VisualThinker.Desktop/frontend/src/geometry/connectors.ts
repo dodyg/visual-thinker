@@ -156,6 +156,8 @@ function pathData(segments: readonly Segment[]): string {
 export interface ConnectorPath {
   /** SVG path data. */
   d: string;
+  /** The same route with distances removed from the ends for filled markers. */
+  trim(start: number, end: number): ConnectorPath;
   /** Total length in px. */
   length: number;
   /** The point at fraction `t` (0..1) of the path's length. */
@@ -233,6 +235,29 @@ function build(segments: Segment[]): ConnectorPath {
   };
 
   return {
+    trim(start, end) {
+      if ((!start && !end) || !total) return build(segments);
+      const first = locate(Math.min(1, start / total));
+      const last = locate(Math.max(start / total, 1 - end / total));
+      const i = segments.indexOf(first.s);
+      const j = segments.indexOf(last.s);
+      const slice = segments.slice(i, j + 1).map((s, k): Segment => {
+        const u = k === 0 ? first.u : 0;
+        const v = i + k === j ? last.u : 1;
+        if (u === 0 && v === 1) return s;
+        const a = at(s, u);
+        const b = at(s, v);
+        if (s.kind === "L") return { kind: "L", a, b };
+        // Reparameterizing a Bezier scales its endpoint derivatives by the retained interval.
+        const scale = (v - u) / (s.kind === "Q" ? 2 : 3);
+        const d = derivative(s, u);
+        const control = { x: a.x + d.x * scale, y: a.y + d.y * scale };
+        if (s.kind === "Q") return { kind: "Q", a, c: control, b };
+        const e = derivative(s, v);
+        return { kind: "C", a, c1: control, c2: { x: b.x - e.x * scale, y: b.y - e.y * scale }, b };
+      });
+      return build(slice);
+    },
     nearestT,
     d: pathData(segments),
     length: total,
@@ -332,6 +357,13 @@ function rounded(points: Point[], radius: number): Segment[] {
     cursor = leave;
   }
   return segs;
+}
+
+export function roundedElbow(points: Point[], radius: number): ConnectorPath {
+  const corners = simplify(points);
+  if (corners.length < 2) return build(straight(points[0]!, points[0]!));
+  if (!radius) return build(corners.slice(1).map((b, i) => ({ kind: "L", a: corners[i]!, b })));
+  return build(rounded(corners, radius));
 }
 
 /** The path of a connector between two anchors, with lookup of points and directions along it. */

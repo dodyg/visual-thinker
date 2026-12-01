@@ -21,7 +21,7 @@ export const SHADOW_MARGIN = 8;
 export function itemBounds(item: Item, doc?: Pick<DocState, "items">, measurer?: Measurer): Rect | null {
   if (item.type === "connector") {
     // A connector's area depends on the items it joins, so it can only be measured with the document.
-    const layout = doc ? layoutInDoc(doc, item) : null;
+    const layout = doc ? layoutInDoc(doc, item, measurer) : null;
     if (!layout) return null;
     const line = layoutBounds(layout, item.strokeWidth);
     const label =

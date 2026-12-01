@@ -11,6 +11,8 @@ import {
   endTargetAt,
   layoutBounds,
   layoutConnector,
+  layoutInDoc,
+  obstacleRects,
   type ConnectorLayout,
 } from "@/geometry/connectorLayout";
 import type { Point } from "@/geometry/connectors";
@@ -61,9 +63,12 @@ function previewLayout(c: ConnectorItem, drag: DragState): ConnectorLayout | nul
     source: drag.end === "source" ? { side: moving.side } : c.source,
     target: drag.end === "target" ? { side: moving.side } : c.target,
   };
-  return drag.end === "source"
-    ? layoutConnector(spec, moving.rect, fixed)
-    : layoutConnector(spec, fixed, moving.rect);
+  const sourceMoving = drag.end === "source";
+  const src = sourceMoving ? moving.rect : fixed;
+  const tgt = sourceMoving ? fixed : moving.rect;
+  const obstacles = c.routing === "elbow" ? obstacleRects(doc.items,
+    sourceMoving ? hit?.itemId : fixedEnd.itemId, sourceMoving ? fixedEnd.itemId : hit?.itemId, src, tgt) : [];
+  return layoutConnector(spec, src, tgt, obstacles);
 }
 
 function EndHandle({
@@ -317,6 +322,7 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
   const c = connector?.type === "connector" ? connector : null;
   const srcItem = useBoardStore((s) => (c ? s.doc.items[c.source.itemId] : undefined));
   const tgtItem = useBoardStore((s) => (c ? s.doc.items[c.target.itemId] : undefined));
+  const routingItems = useBoardStore((s) => c?.routing === "elbow" ? s.doc.items : null);
   const theme = useUiStore((s) => s.theme);
   useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -325,10 +331,11 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
   const { screenToFlowPosition, getViewport } = useReactFlow();
 
   const rest = useMemo(() => {
+    if (c && routingItems) return layoutInDoc({ items: routingItems }, c);
     const src = c ? endRect(srcItem, c.source) : null;
     const tgt = c ? endRect(tgtItem, c.target) : null;
     return c && src && tgt ? layoutConnector(c, src, tgt) : null;
-  }, [c, srcItem, tgtItem]);
+  }, [c, srcItem, tgtItem, routingItems]);
 
   if (!c) return null;
   const layout = drag ? (previewLayout(c, drag) ?? rest) : rest;

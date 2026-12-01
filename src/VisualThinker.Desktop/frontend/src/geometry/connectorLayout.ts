@@ -4,11 +4,17 @@ import {
   anchorPoint,
   autoSides,
   connectorPath,
+  elbowPoints,
+  ELBOW_RADIUS,
+  outward,
+  roundedElbow,
+  STUB,
   markerPath,
   type ConnectorPath,
   type MarkerShape,
   type Point,
 } from "@/geometry/connectors";
+import { blocks, detour, inflate } from "./orthogonalRouting";
 import { getMeasurer } from "@/canvas/measurer";
 import { absoluteRect, mapLayout } from "@/features/mindmap/geometry";
 import type { Measurer } from "@/geometry/text";
@@ -44,6 +50,7 @@ export interface ConnectorLayout {
   full: ConnectorPath;
   /** Route to draw: shortened at ends that carry a filled marker so the line stays inside it. */
   line: ConnectorPath;
+  elbowBounds?: Rect;
   startMarker: MarkerShape | null;
   endMarker: MarkerShape | null;
 }
@@ -53,18 +60,69 @@ type EndSpec = Pick<ConnectorItem, "routing" | "start" | "end" | "strokeWidth"> 
   target: { side?: Side };
 };
 
+function elbowRoute(src: Rect, tgt: Rect, sides: [Side, Side], obstacles: Rect[]) {
+  const [a, b] = sides;
+  const from = anchorPoint(src, a);
+  const to = anchorPoint(tgt, b);
+  const initial = elbowPoints(from, a, to, b);
+  const stub = (p: Point, side: Side, length: number) => {
+    const dir = outward(side);
+    return { x: p.x + dir.x * length, y: p.y + dir.y * length };
+  };
+
+  // Prefer the familiar elbow whenever it clears the board. Reduce clearance in narrow passages.
+  for (const gap of [12, 4, 1, 0]) {
+    if (!blocks(initial, src) && !blocks(initial, tgt) && !obstacles.some((r) => blocks(initial, r, gap))) {
+      return { points: initial, radius: Math.min(gap, ELBOW_RADIUS) };
+    }
+    const stubLength = gap === 12 ? STUB : Math.max(0.01, gap);
+    const start = stub(from, a, stubLength);
+    const end = stub(to, b, stubLength);
+    if (
+      obstacles.some((r) => blocks([from, start], r, gap) || blocks([to, end], r, gap)) ||
+      blocks([from, start], tgt) ||
+      blocks([to, end], src)
+    )
+      continue;
+    const boxes = obstacles.map((r) => inflate(r, gap));
+    const path = detour(start, end, [inflate(src, gap), inflate(tgt, gap)], boxes, initial);
+    if (path) return { points: [from, ...path, to], radius: Math.min(gap, ELBOW_RADIUS) };
+  }
+  return null;
+}
+
 /**
  * Lays a connector out between two rects. Pinned sides are honoured; unpinned ends take the best side
  * (`autoSides`). Ends with a filled marker pull the line back by the marker's inset.
  */
-export function layoutConnector(c: EndSpec, src: Rect, tgt: Rect): ConnectorLayout {
+export function layoutConnector(c: EndSpec, src: Rect, tgt: Rect, obstacles: Rect[] = []): ConnectorLayout {
   const pinned: { source?: Side; target?: Side } = {};
   if (c.source.side) pinned.source = c.source.side;
   if (c.target.side) pinned.target = c.target.side;
-  const [fromSide, toSide] = autoSides(src, tgt, pinned);
+  let sides = autoSides(src, tgt, pinned);
+  let route = c.routing === "elbow" ? elbowRoute(src, tgt, sides, obstacles) : null;
+  if (!route && c.routing === "elbow") {
+    // A nearby box can cover an automatic port. Try other ports, keeping any explicitly pinned side.
+    const all: Side[] = ["right", "left", "bottom", "top"];
+    outer: for (const a of pinned.source
+      ? [pinned.source]
+      : [sides[0], ...all.filter((s) => s !== sides[0])]) {
+      for (const b of pinned.target ? [pinned.target] : [sides[1], ...all.filter((s) => s !== sides[1])]) {
+        if (a === sides[0] && b === sides[1]) continue;
+        route = elbowRoute(src, tgt, [a, b], obstacles);
+        if (route) {
+          sides = [a, b];
+          break outer;
+        }
+      }
+    }
+  }
+  const [fromSide, toSide] = sides;
   const from = anchorPoint(src, fromSide);
   const to = anchorPoint(tgt, toSide);
-  const full = connectorPath(c.routing, from, fromSide, to, toSide);
+  const full = route
+    ? roundedElbow(route.points, route.radius)
+    : connectorPath(c.routing, from, fromSide, to, toSide);
 
   const startTan = full.tangentAt(0);
   const endTan = full.tangentAt(1);
@@ -78,14 +136,25 @@ export function layoutConnector(c: EndSpec, src: Rect, tgt: Rect): ConnectorLayo
   const line =
     i0 === 0 && i1 === 0
       ? full
-      : connectorPath(
-          c.routing,
-          { x: from.x + startTan.x * i0, y: from.y + startTan.y * i0 },
-          fromSide,
-          { x: to.x - endTan.x * i1, y: to.y - endTan.y * i1 },
-          toSide,
-        );
-  return { from, to, fromSide, toSide, full, line, startMarker, endMarker };
+      : route
+        ? full.trim(i0, i1)
+        : connectorPath(
+            c.routing,
+            { x: from.x + startTan.x * i0, y: from.y + startTan.y * i0 },
+            fromSide,
+            { x: to.x - endTan.x * i1, y: to.y - endTan.y * i1 },
+            toSide,
+          );
+  // The rounded orthogonal route stays inside the bounds of its vertices, even on very long detours.
+  let elbowBounds: Rect | undefined;
+  if (route) {
+    const xs = route.points.map((p) => p.x);
+    const ys = route.points.map((p) => p.y);
+    const x = Math.min(...xs),
+      y = Math.min(...ys);
+    elbowBounds = { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+  }
+  return { from, to, fromSide, toSide, full, line, startMarker, endMarker, elbowBounds };
 }
 
 /** Layout of a connector item in a document, or null when an end is missing or cannot be attached to. */
@@ -96,11 +165,48 @@ export function layoutInDoc(
 ): ConnectorLayout | null {
   const src = endRect(doc.items[c.source.itemId], c.source, measurer);
   const tgt = endRect(doc.items[c.target.itemId], c.target, measurer);
-  return src && tgt ? layoutConnector(c, src, tgt) : null;
+  if (!src || !tgt) return null;
+  return layoutConnector(
+    c,
+    src,
+    tgt,
+    c.routing === "elbow"
+      ? obstacleRects(doc.items, c.source.itemId, c.target.itemId, src, tgt, measurer)
+      : [],
+  );
+}
+
+export function obstacleRects(
+  items: DocState["items"],
+  sourceId: Id | undefined,
+  targetId: Id | undefined,
+  src: Rect,
+  tgt: Rect,
+  measurer?: Measurer,
+): Rect[] {
+  const obstacles: Rect[] = [];
+  for (const item of Object.values(items)) {
+    if (item.type === "mindmap") {
+      for (const rel of mapLayout(item, measurer ?? getMeasurer()).values()) {
+        const r = absoluteRect(item, rel);
+        if (
+          (item.id === sourceId && r.x === src.x && r.y === src.y) ||
+          (item.id === targetId && r.x === tgt.x && r.y === tgt.y)
+        )
+          continue;
+        obstacles.push(r);
+      }
+    } else if (item.type !== "connector" && item.id !== sourceId && item.id !== targetId) {
+      obstacles.push(item);
+    }
+  }
+  return obstacles;
 }
 
 /** The area a laid-out connector paints: the sampled route grown by the stroke and marker size. */
 export function layoutBounds(layout: ConnectorLayout, strokeWidth: number): Rect {
+  const grow = strokeWidth / 2 + (layout.startMarker || layout.endMarker ? 6 + 2.5 * strokeWidth : 0);
+  if (layout.elbowBounds) return inflate(layout.elbowBounds, grow);
   let x1 = Infinity;
   let y1 = Infinity;
   let x2 = -Infinity;
@@ -112,7 +218,6 @@ export function layoutBounds(layout: ConnectorLayout, strokeWidth: number): Rect
     x2 = Math.max(x2, p.x);
     y2 = Math.max(y2, p.y);
   }
-  const grow = strokeWidth / 2 + (layout.startMarker || layout.endMarker ? 6 + 2.5 * strokeWidth : 0);
   return { x: x1 - grow, y: y1 - grow, w: x2 - x1 + 2 * grow, h: y2 - y1 + 2 * grow };
 }
 
