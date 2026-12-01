@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ICON_DATA, TOPIC_ICONS } from "@/features/mindmap/iconData";
 import { HUE_TABLE } from "@/features/color/palette";
-import { topicShape, topicText } from "@/features/mindmap/layout";
+import { layoutMindMap, topicShape, topicText } from "@/features/mindmap/layout";
+import { getMeasurer } from "../measurer";
 import { BRANCH_HUES } from "@/features/mindmap/model";
 import { useT, type StringKey } from "@/features/i18n/i18n";
 import type { MindMapItem, TopicShape } from "@/model/types";
@@ -73,7 +74,7 @@ function iconGlyph(name: string, size: number) {
   );
 }
 
-/** Formatting bar above a selected mind map: layout, colour of the selected topic (branch colour, or the root's fill), collapse / expand all. */
+/** Formatting bar beside the selected topic of a mind map: layout, colour of the selected topic (branch colour, or the root's fill), collapse / expand all. */
 export function MapToolbar() {
   const t = useT();
   const topic = useUiStore((s) => s.topic);
@@ -88,6 +89,13 @@ export function MapToolbar() {
   const own = map.topics[topic.topicId]?.text;
   const shown = topicText(map, topic.topicId);
   const level = map.topics[topic.topicId]?.parentId === null ? "root" : "other";
+  // Anchored to the selected topic, on the side that faces the root, so the panel never covers the topic itself and
+  // stays beside what you are editing (a map can be far larger than the screen). Rects are relative to the root's centre.
+  const rects = layoutMindMap(map, getMeasurer());
+  const r = rects.get(topic.topicId);
+  const cy = r ? r.y + r.h / 2 : 0;
+  const cx = r ? r.x + r.w / 2 : 0;
+  const towardRootBelow = Math.abs(cy) >= Math.abs(cx) && cy < 0; // the topic is above the root: open downwards
   const toggle = (
     on: boolean,
     label: string,
@@ -109,7 +117,12 @@ export function MapToolbar() {
   );
 
   return (
-    <NodeToolbar nodeId={topicKey(map.id, map.rootId)} isVisible position={Position.Top} offset={20}>
+    <NodeToolbar
+      nodeId={topicKey(map.id, topic.topicId)}
+      isVisible
+      position={towardRootBelow ? Position.Bottom : Position.Top}
+      offset={20}
+    >
       <div className={TOOLBAR_PANEL} data-testid="map-toolbar" role="toolbar" aria-label={t("map.toolbar")}>
         <RowLabel>{t("map.rowLayout")}</RowLabel>
         <div>
