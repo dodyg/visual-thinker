@@ -10,7 +10,7 @@ import { branchHue } from "@/features/mindmap/model";
 import { FONT_STACK, LINE_HEIGHT } from "@/geometry/text";
 import type { ColorRef, Id, MindMapItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
-import { setTopicLabel } from "@/store/actions/mindmap";
+import { removeTopic, setTopicLabel } from "@/store/actions/mindmap";
 import { useUiStore } from "@/store/uiStore";
 
 /**
@@ -21,6 +21,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const done = useRef(false);
+  const fresh = useRef(false); // opened on an empty topic: just added, nothing typed yet
   const theme = useUiStore((s) => s.theme);
   useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const k = topicMetrics(map, topicId);
@@ -38,6 +39,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
     useBoardStore.getState().beginGesture();
     const cur = useBoardStore.getState().doc.items[map.id];
     const label = cur?.type === "mindmap" ? (cur.topics[topicId]?.label ?? []) : [];
+    fresh.current = seed === null && label.every((r) => r.t.trim() === "");
     const initial = seed ?? "";
     if (seed !== null) el.textContent = initial;
     else el.innerHTML = runsToHtml(label);
@@ -64,6 +66,20 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   };
   useEffect(() => () => finish(), []);
 
+  /** Escape on a topic that was just added and is still empty removes it, undo step and all. */
+  const discardIfEmpty = () => {
+    const cur = useBoardStore.getState().doc.items[map.id];
+    const topic = cur?.type === "mindmap" ? cur.topics[topicId] : undefined;
+    if (!fresh.current || !topic || topic.parentId === null || !topic.label.every((r) => r.t.trim() === "")) return false;
+    done.current = true;
+    removeTopic(map.id, topicId);
+    const base = useBoardStore.getState().gestureBase?.items[map.id];
+    if (base?.type === "mindmap" && !(topicId in base.topics)) useBoardStore.getState().cancelGesture(); // added in this gesture
+    else useBoardStore.getState().endGesture("Delete");
+    useUiStore.getState().setEditing(null);
+    return true;
+  };
+
   const rich = useRichEditing(ref, (label) => setTopicLabel(map.id, topicId, label));
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -77,6 +93,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
       // to add a sibling / child).
       e.preventDefault();
       useUiStore.setState({ toolbarHidden: true }); // keep the toolbar away until the selection changes
+      if (e.key === "Escape" && discardIfEmpty()) return;
       finish();
     } else if (rich.formatKey(e)) {
       // handled (bold, italic, strike or link box)

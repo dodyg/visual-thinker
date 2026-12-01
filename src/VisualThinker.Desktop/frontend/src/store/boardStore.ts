@@ -19,6 +19,8 @@ export interface BoardStore {
   applySilent(recipe: (d: Draft<DocState>) => void): void;
   beginGesture(): void;
   endGesture(label: string): void;
+  /** Drops everything done since beginGesture, leaving no undo step. */
+  cancelGesture(): void;
   undo(): void;
   redo(): void;
   /** Replaces the document and clears history. */
@@ -63,6 +65,12 @@ export const useBoardStore = create<BoardStore>()((set, get) => ({
       return;
     }
     set({ gestureBase: null, past: pushPast(past, gestureBase), future: [] });
+  },
+
+  cancelGesture() {
+    const { gestureBase, revision } = get();
+    if (!gestureBase) return;
+    set({ doc: gestureBase, gestureBase: null, revision: revision + 1 });
   },
 
   undo() {

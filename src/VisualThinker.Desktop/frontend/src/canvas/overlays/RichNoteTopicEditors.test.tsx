@@ -5,7 +5,7 @@ import type { Measurer } from "@/geometry/text";
 import { emptyDocState } from "@/model/defaults";
 import type { MindMapItem, StickyItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
-import { addMindMap, setTopicLabel } from "@/store/actions/mindmap";
+import { addMindMap, addTopicAndEdit, setTopicLabel } from "@/store/actions/mindmap";
 import { addSticky } from "@/store/actions/sticky";
 import { useUiStore } from "@/store/uiStore";
 import { StickyEditor } from "./StickyEditor";
@@ -114,6 +114,18 @@ describe("rich text in topics", () => {
     fireEvent.keyDown(editor, { key: "b", ctrlKey: true });
     expect(exec.mock.calls.map((c) => c[0])).toEqual(["insertLineBreak", "bold"]);
     fireEvent.keyDown(editor, { key: "Escape" });
+  });
+
+  test("Escape on a just-added empty topic deletes it and leaves no undo step", () => {
+    const { mapId, rootId } = addMindMap(0, 0, "Root");
+    const before = useBoardStore.getState().past.length;
+    const id = addTopicAndEdit(mapId, rootId, "child")!;
+    expect(Object.keys(map(mapId).topics)).toHaveLength(2);
+    render(<TopicEditor map={map(mapId)} topicId={id} w={160} h={40} />);
+    fireEvent.keyDown(screen.getByTestId("text-editor"), { key: "Escape" });
+    expect(Object.keys(map(mapId).topics)).toEqual([rootId]);
+    expect(useBoardStore.getState().past.length).toBe(before);
+    expect(useUiStore.getState().editing).toBeNull();
   });
 
   test("opens with the formatted label", () => {
