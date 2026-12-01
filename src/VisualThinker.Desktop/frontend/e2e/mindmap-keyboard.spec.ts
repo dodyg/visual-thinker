@@ -49,7 +49,8 @@ test("a 50-topic map is typed with Tab and Enter only; balanced, collapsible", a
   await page.keyboard.press("Tab");
   await page.keyboard.type("B1");
   for (let b = 2; b <= 7; b++) {
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter"); // leaves editing
+    await page.keyboard.press("Enter"); // adds the sibling
     await page.keyboard.type(`B${b}`);
   }
   await page.keyboard.press("Escape");
@@ -59,6 +60,7 @@ test("a 50-topic map is typed with Tab and Enter only; balanced, collapsible", a
     await page.keyboard.press("Tab");
     await page.keyboard.type(`B${b}-1`);
     for (let c = 2; c <= 6; c++) {
+      await page.keyboard.press("Enter");
       await page.keyboard.press("Enter");
       await page.keyboard.type(`B${b}-${c}`);
     }
@@ -107,6 +109,7 @@ test("each add-and-type is one undo step; Delete removes a branch; arrows naviga
   const rootId = (await theMap(page)).rootId;
   await page.keyboard.press("Tab");
   await page.keyboard.type("One");
+  await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Two");
   await page.keyboard.press("Escape");

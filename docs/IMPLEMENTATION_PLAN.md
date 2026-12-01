@@ -974,7 +974,7 @@ Schedule follows spec §13: ~12 weeks, 5 phases, 2 gates. PNG export lands in Ph
   Shift+Enter → sibling above; F2 or printable char → edit; Ctrl+. → collapse/expand; Delete → remove branch
   (root → delete map); arrows → navigate: in balanced layout, Left/Right go to parent or first child depending
   on which side of the root the topic is; Up/Down → previous/next visible sibling (falls through to cousins by
-  y position). While editing: Tab commits and adds a child; Enter commits and adds a sibling; Escape commits.
+  y position). While editing: Enter, Tab and Escape all commit and leave edit mode, keeping the topic selected.
   Each "add and type" is one undo step (structure change + typing = one gesture).
 - **Tests**: `e2e/mindmap-keyboard.spec.ts` types a 50-topic map with Tab/Enter only and asserts balance and
   collapse (spec acceptance test).

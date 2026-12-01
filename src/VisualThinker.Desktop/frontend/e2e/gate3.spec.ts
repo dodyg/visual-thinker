@@ -108,7 +108,10 @@ test("Gate 3: flowchart + mind map + notes + image; save, reopen, byte-equal, ex
   await page.keyboard.type("Plan");
   for (const [i, name] of ["Ideas", "Tasks", "Risks"].entries()) {
     if (i === 0) await page.keyboard.press("Tab");
-    else await page.keyboard.press("Enter");
+    else {
+      await page.keyboard.press("Enter"); // leaves editing
+      await page.keyboard.press("Enter"); // adds the sibling
+    }
     await page.keyboard.type(name);
   }
   await page.keyboard.press("Escape");

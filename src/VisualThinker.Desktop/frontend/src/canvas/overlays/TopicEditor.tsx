@@ -10,7 +10,7 @@ import { branchHue } from "@/features/mindmap/model";
 import { FONT_STACK, LINE_HEIGHT } from "@/geometry/text";
 import type { ColorRef, Id, MindMapItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
-import { addTopicAndEdit, setTopicLabel } from "@/store/actions/mindmap";
+import { setTopicLabel } from "@/store/actions/mindmap";
 import { useUiStore } from "@/store/uiStore";
 
 /**
@@ -72,14 +72,11 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
       // Alt+Enter is a new line inside the topic (the box grows taller).
       e.preventDefault();
       rich.lineBreak();
-    } else if (e.key === "Escape") {
+    } else if (e.key === "Escape" || e.key === "Enter" || e.key === "Tab") {
+      // Escape, Enter and Tab all commit and leave edit mode; the topic stays selected (press Enter / Tab again
+      // to add a sibling / child).
       e.preventDefault();
       finish();
-    } else if ((e.key === "Tab" && !e.shiftKey) || (e.key === "Enter" && !e.altKey)) {
-      // Tab commits and adds a child; Enter commits and adds a sibling below (Shift+Enter above).
-      e.preventDefault();
-      finish();
-      addTopicAndEdit(map.id, topicId, e.key === "Tab" ? "child" : e.shiftKey ? "above" : "below");
     } else if (rich.formatKey(e)) {
       // handled (bold, italic, strike or link box)
     } else if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) {
