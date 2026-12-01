@@ -127,6 +127,7 @@ export function buildCommands(api: Api, t: T, displayName: string): Command[] {
     shortcut("tool.mindmap", "tool.mindmap", group.tools, { keywords: "map topic" }),
 
     // View
+    { id: "view.find", title: t("search.title"), group: group.view, keys: shortcutHint("view.find"), run: () => useUiStore.setState({ searchOpen: true }) },
     { id: "view.fit", title: t("sc.zoomFit"), group: group.view, keys: shortcutHint("view.fit"), run: () => getCanvasCommands()?.zoomToFit() },
     { id: "view.fitSelection", title: t("sc.zoomSelection"), group: group.view, keys: shortcutHint("view.fitSelection"), enabled: hasSelection, run: () => getCanvasCommands()?.zoomToSelection() },
     { id: "view.grid", title: t("cmd.toggleGrid"), group: group.view, run: canvas("grid") },

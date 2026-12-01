@@ -197,6 +197,10 @@ export function layoutMindMap(map: MindMapItem, m: Measurer): Map<Id, Rect> {
   collect(map.rootId);
   const root = sizes.get(map.rootId)!;
   const out = new Map<Id, Rect>();
+  if (map.topics[map.rootId]!.collapsed) {
+    out.set(map.rootId, { x: -root.w / 2, y: -root.h / 2, ...root });
+    return out;
+  }
 
   if (map.layout === "balancedVertical") {
     // Like balanced, turned a quarter: first-level branches go above and below the root, each to the shorter side.

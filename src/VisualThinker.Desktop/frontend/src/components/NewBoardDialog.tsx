@@ -24,7 +24,7 @@ export function NewBoardDialog() {
   const discard = async () => {
     close();
     const oldId = useUiStore.getState().boardId;
-    await getFileCommands()?.newBoard();
+    await getFileCommands()?.newBoard(true);
     // The new board's load wrote a recovery copy of the old one; the user said they do not want it.
     if (oldId) await api.board.discardRecovered({ boardId: oldId }).catch(() => undefined);
   };

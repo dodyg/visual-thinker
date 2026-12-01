@@ -30,6 +30,7 @@ export class Autosaver {
   private savedRevision = 0;
   private lastDirty = false;
   private generation = 0;
+  private explicitWrite: Promise<void> | null = null;
 
   constructor(private readonly opts: AutosaveOptions) {}
 
@@ -65,10 +66,22 @@ export class Autosaver {
     this.emitDirty();
   }
 
+  /** Keep a later autosave from overtaking the snapshot while a native save dialog is open. */
+  writeFile(write: () => Promise<void>): Promise<void> {
+    if (this.explicitWrite) return this.explicitWrite;
+    const pending = Promise.resolve(this.running).then(write).finally(() => {
+      this.explicitWrite = null;
+      if (this.rerun && this.dirty) void this.pump();
+    });
+    this.explicitWrite = pending;
+    return pending;
+  }
+
   /** Writes pending changes now and waits for any write in flight. */
   async flush(): Promise<void> {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    if (this.explicitWrite) await this.explicitWrite;
     await this.pump();
   }
 
@@ -84,6 +97,10 @@ export class Autosaver {
   }
 
   private pump(): Promise<void> {
+    if (this.explicitWrite) {
+      this.rerun = true;
+      return this.explicitWrite;
+    }
     if (this.running) {
       this.rerun = true;
       return this.running;
@@ -98,19 +115,17 @@ export class Autosaver {
   private async loop(): Promise<void> {
     for (;;) {
       this.rerun = false;
-      const snapshot = this.dirty ? this.opts.read() : null;
-      if (!snapshot) return;
+      if (!this.dirty) return;
       const generation = this.generation;
-      let ok = false;
       try {
-        ok = await this.opts.send(snapshot);
+        const snapshot = this.opts.read();
+        if (!snapshot) return;
+        if (!await this.opts.send(snapshot)) throw new Error("Autosave failed");
+        if (generation !== this.generation) return;
+        this.markSaved(snapshot.revision);
       } catch (error) {
+        if (generation !== this.generation) return;
         this.opts.onError(error);
-      }
-      if (generation !== this.generation) return; // another board was loaded meanwhile
-      if (ok) {
-        this.savedRevision = Math.max(this.savedRevision, snapshot.revision);
-        this.emitDirty();
       }
       // After a failure only newer changes (queued while writing) justify another attempt, never the same write.
       if (!this.rerun) return;

@@ -35,13 +35,13 @@ test("save of an untitled board that gets a file answers ok; a canceled dialog a
   expect(canceled.api.flushed).toHaveBeenCalledWith({ boardId: "b1", ok: false });
 });
 
-test("a failing flush still answers (ok for a flush so the window can close, not ok for a save)", async () => {
+test("a failing flush keeps the window open", async () => {
   const f = make();
   f.autosaver.flush = vi.fn(async () => {
     throw new Error("disk full");
   });
   await handleFlushRequested(f.api, f.commands, f.autosaver, { boardId: "b1", action: "flush" });
-  expect(f.api.flushed).toHaveBeenCalledWith({ boardId: "b1", ok: true });
+  expect(f.api.flushed).toHaveBeenCalledWith({ boardId: "b1", ok: false });
   await handleFlushRequested(f.api, f.commands, f.autosaver, { boardId: "b1", action: "save" });
   expect(f.api.flushed).toHaveBeenLastCalledWith({ boardId: "b1", ok: false });
 });

@@ -171,6 +171,10 @@ export function MainMenu() {
             {t("view.agentAccess")}
           </MenubarCheckboxItem>
           <MenubarSeparator />
+          <MenubarItem onSelect={() => useUiStore.setState({ searchOpen: true })}>
+            {t("search.title")}
+            <MenubarShortcut>Ctrl+F</MenubarShortcut>
+          </MenubarItem>
           <MenubarItem onSelect={() => useUiStore.getState().setCommandPaletteOpen(true)} data-testid="menu-palette">
             {t("menu.palette")}
             <MenubarShortcut>Ctrl+K</MenubarShortcut>

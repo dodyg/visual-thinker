@@ -97,7 +97,16 @@ public sealed class CloseCoordinator(BoardWindowState state, RecoveryStore recov
                 case CloseAction.Leave:
                     return;
                 case CloseAction.FlushThenClose:
-                    await RequestFlushAsync(id, "flush", deadline).ConfigureAwait(false);
+                    if (await RequestFlushAsync(id, "flush", deadline).ConfigureAwait(false) == false)
+                    {
+                        if (canCancel)
+                        {
+                            cancel();
+                        }
+
+                        return;
+                    }
+
                     DiscardRecovery(id);
                     return;
                 case CloseAction.Ask:

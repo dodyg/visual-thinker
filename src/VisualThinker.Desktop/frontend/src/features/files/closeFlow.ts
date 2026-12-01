@@ -20,15 +20,17 @@ export async function handleFlushRequested(
   request: FlushRequest,
 ): Promise<void> {
   if (request.boardId !== useUiStore.getState().boardId) return; // an old board: the host ignores the answer anyway
-  let ok = true;
+  let ok: boolean;
   try {
     await autosaver.flush();
+    ok = !useUiStore.getState().dirty;
     if (request.action === "save") {
       await commands.save();
-      ok = useUiStore.getState().filePath !== null;
+      const ui = useUiStore.getState();
+      ok = ui.filePath !== null && !ui.dirty && !ui.saveFailure;
     }
   } catch {
-    ok = request.action !== "save";
+    ok = false;
   }
   await api.flushed({ boardId: request.boardId, ok }).catch(() => undefined);
 }

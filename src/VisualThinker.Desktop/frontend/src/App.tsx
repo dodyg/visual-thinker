@@ -1,3 +1,4 @@
+import { SaveFailureBanner } from "@/features/files/SaveFailureBanner";
 import { BoardCanvas } from "@/canvas/BoardCanvas";
 import { ShapePicker } from "@/canvas/overlays/ShapePicker";
 import { NewBoardDialog } from "@/components/NewBoardDialog";
@@ -31,6 +32,7 @@ export function App() {
             <MainMenu />
           </header>
         )}
+        <SaveFailureBanner />
         <main id="canvas" dir="ltr" className="relative min-h-0 flex-1" tabIndex={-1} data-testid="canvas">
           <BoardCanvas />
           {!presenting && <Toolbar />}

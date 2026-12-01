@@ -22,12 +22,13 @@ interface Payload {
 export interface FileCommands {
   /** Loads the window's startup board (or a new untitled one). */
   startup(): Promise<void>;
-  newBoard(): Promise<void>;
+  newBoard(discardChanges?: boolean): Promise<void>;
   /** File > New: starts a new board, asking first when the current one has unsaved work. */
   requestNew(): Promise<void>;
   open(path?: string): Promise<void>;
   save(): Promise<void>;
   saveAs(): Promise<void>;
+  retry(): Promise<void>;
   /** Opens a recovery copy in this window as unsaved work (it is written again by the next autosave). */
   restore(recoveredId: string): Promise<void>;
 }
@@ -60,6 +61,8 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
       editing: null,
       enteredGroup: null,
       dirty: false,
+      saveFailure: null,
+      searchOpen: false,
     });
     return true;
   }
@@ -70,16 +73,19 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
       board: Payload | null;
       error: { code: string; message: string } | null;
     }>,
+    discardChanges = false,
   ) {
     await autosaver.flush(); // the current board is written (or goes to recovery) before it is replaced
+    if (autosaver.dirty && !discardChanges) return false;
     const res = await load();
     if (res.status === "ok" && res.board) {
       // The page shows a board the host has already switched to; if the JSON is unusable the old one stays visible
       // but its host session is gone, so it is treated as a fresh untitled board on the next save.
-      show(res.board);
+      return show(res.board);
     } else if (res.status === "error") {
       toast.error(`${t("file.cannotOpen")} ${errorText(res.error)}`);
     }
+    return false;
   }
 
   function snapshot() {
@@ -89,7 +95,22 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
     return { boardId, revision, json: serialize(doc, APP) };
   }
 
-  async function write(kind: "save" | "saveAs") {
+  function write(kind: "save" | "saveAs") {
+    const { boardId } = useUiStore.getState();
+    return autosaver.writeFile(async () => {
+      if (boardId !== useUiStore.getState().boardId) return;
+      try {
+        await writeSnapshot(kind);
+      } catch (error) {
+        if (boardId === useUiStore.getState().boardId) {
+          const detail = error instanceof Error ? error.message : String(error);
+          useUiStore.setState({ saveFailure: { operation: kind, detail } });
+        }
+      }
+    });
+  }
+
+  async function writeSnapshot(kind: "save" | "saveAs") {
     const snap = snapshot();
     if (!snap) return;
     const base = { boardId: snap.boardId, revision: snap.revision, boardJson: snap.json };
@@ -98,19 +119,23 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
       kind === "save"
         ? await api.board.saveBoard(base)
         : await api.board.saveBoardAs({ ...base, suggestedName: name });
+    if (useUiStore.getState().boardId !== snap.boardId) return;
     if (res.status === "ok" && res.path) {
       const displayName = res.path.replace(/^.*[\\/]/, "").replace(/\.board$/i, "");
       useUiStore.setState({ filePath: res.path, displayName, readOnlyUntilEdit: false });
       autosaver.markSaved(snap.revision);
+      useUiStore.setState(s => ({
+        saveFailure: autosaver.dirty && s.saveFailure ? { operation: "autosave", detail: "" } : null,
+      }));
     } else if (res.status === "error") {
-      toast.error(`${t("file.cannotSave")} ${errorText(res.error)}`);
+      throw new Error(errorText(res.error));
     }
   }
 
   return {
-    startup: () => replaceWith(() => api.board.getStartupBoard({})),
+    startup: async () => { await replaceWith(() => api.board.getStartupBoard({})); },
     // The host starts a fresh untitled session whenever there is no pending startup file.
-    newBoard: () => replaceWith(() => api.board.getStartupBoard({})),
+    newBoard: async (discardChanges) => { await replaceWith(() => api.board.getStartupBoard({}), discardChanges); },
     requestNew: async () => {
       const ui = useUiStore.getState();
       // A titled board is autosaved, so only an untitled one with content (or pending changes) needs asking.
@@ -118,11 +143,17 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
       if (ui.filePath === null && (ui.dirty || hasWork)) ui.setNewConfirmOpen(true);
       else await replaceWith(() => api.board.getStartupBoard({}));
     },
-    open: (path) => replaceWith(() => api.board.openBoard({ path: path ?? null })),
+    open: async (path) => { await replaceWith(() => api.board.openBoard({ path: path ?? null })); },
     save: () => write("save"),
     saveAs: () => write("saveAs"),
+    retry: async () => {
+      const failure = useUiStore.getState().saveFailure;
+      if (!failure) return;
+      if (failure.operation === "autosave") await autosaver.flush();
+      else await write(failure.operation);
+    },
     restore: async (recoveredId) => {
-      await replaceWith(() => api.board.restoreRecovered({ boardId: recoveredId }));
+      if (!await replaceWith(() => api.board.restoreRecovered({ boardId: recoveredId }))) return;
       // Recovered work counts as changed: bump the revision and let autosave write a fresh copy.
       useBoardStore.setState({ revision: 1 });
       autosaver.notifyChange(1);

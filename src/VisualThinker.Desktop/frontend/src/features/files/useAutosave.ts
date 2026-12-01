@@ -45,11 +45,22 @@ export function useAutosave(api: Api): void {
       },
       send: async (s) => {
         const res = await api.board.autosave({ boardId: s.boardId, revision: s.revision, boardJson: s.json });
-        if (res.status !== "ok") log(`Autosave failed: ${res.error?.code ?? res.status}`);
-        return res.status === "ok";
+        if (res.status !== "ok") throw new Error(res.error?.message ?? res.status);
+        return true;
       },
-      onDirtyChange: (dirty) => useUiStore.setState({ dirty }),
-      onError: (e) => log(`Autosave failed: ${e instanceof Error ? e.message : String(e)}`),
+      onDirtyChange: (dirty) => useUiStore.setState(s => ({
+        dirty,
+        saveFailure: !dirty && (s.saveFailure?.operation === "autosave" ||
+          (s.saveFailure?.operation === "save" && s.filePath !== null)) ? null : s.saveFailure,
+      })),
+      onError: (e) => {
+        const detail = e instanceof Error ? e.message : String(e);
+        log(`Autosave failed: ${detail}`);
+        useUiStore.setState(s => ({
+          saveFailure: s.saveFailure && s.saveFailure.operation !== "autosave"
+            ? s.saveFailure : { operation: "autosave", detail },
+        }));
+      },
     });
     const commands = createFileCommands(api, autosaver);
     setFileCommands(commands);

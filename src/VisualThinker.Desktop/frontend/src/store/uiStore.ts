@@ -84,6 +84,8 @@ export interface UiStore {
   /** File name without extension (or "Untitled"); shown in the window title. */
   displayName: string;
   dirty: boolean;
+  saveFailure: { operation: "autosave" | "save" | "saveAs"; detail: string } | null;
+  searchOpen: boolean;
   readOnlyUntilEdit: boolean;
   shortcutsOpen: boolean;
   /** Recovery copies found at startup (a crashed session left them); null = none to offer. */
@@ -150,6 +152,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   filePath: null,
   displayName: "Untitled",
   dirty: false,
+  saveFailure: null,
+  searchOpen: false,
   readOnlyUntilEdit: false,
   shortcutsOpen: false,
   tidyDirection: "DOWN",

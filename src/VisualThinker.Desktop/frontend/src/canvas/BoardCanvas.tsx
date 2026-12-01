@@ -1,3 +1,4 @@
+import { BoardSearch } from "@/features/search/BoardSearch";
 import { useT } from "@/features/i18n/i18n";
 import {
   Background,
@@ -361,6 +362,7 @@ export function BoardCanvas() {
         <SharedDefs />
       </svg>
       <Canvas />
+      <BoardSearch />
     </ReactFlowProvider>
   );
 }

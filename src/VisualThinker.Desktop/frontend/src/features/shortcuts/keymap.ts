@@ -399,6 +399,18 @@ export const SHORTCUTS: Shortcut[] = [
     label: "present.selection",
     run: () => void startPresentation(true),
   },
+  {
+    id: "view.find",
+    keys: ["Mod+F"],
+    when: "global",
+    category: "view",
+    label: "search.title",
+    run: (e) => {
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]')) return false;
+      useUiStore.setState({ searchOpen: true });
+      document.getElementById("board-search")?.focus();
+    },
+  },
   // The palette opens from text fields with Ctrl+Shift+P; plain Ctrl+K is the link command inside a text field.
   {
     id: "general.palette",

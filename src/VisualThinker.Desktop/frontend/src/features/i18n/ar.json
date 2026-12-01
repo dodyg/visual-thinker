@@ -1,4 +1,12 @@
 {
+  "search.title": "بحث في اللوحة",
+  "search.previous": "التطابق السابق",
+  "search.next": "التطابق التالي",
+  "search.none": "لا توجد تطابقات",
+  "search.matches": "عدد التطابقات: {count}",
+  "search.count": "{index} من {count}",
+  "file.saveFailed": "تعذّر الحفظ",
+  "file.retry": "إعادة المحاولة",
   "tool.select": "تحديد (V)",
   "tool.rectangle": "مستطيل (R)",
   "tool.ellipse": "إهليلج (O)",

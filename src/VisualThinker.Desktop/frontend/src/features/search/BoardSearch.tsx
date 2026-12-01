@@ -1,0 +1,138 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useReactFlow, ViewportPortal } from "@xyflow/react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useT } from "@/features/i18n/i18n";
+import type { Rect } from "@/geometry/bounds";
+import { useBoardStore } from "@/store/boardStore";
+import { useUiStore } from "@/store/uiStore";
+import { findMatches, revealMatch } from "./search";
+
+export function BoardSearch() {
+  const open = useUiStore((s) => s.searchOpen && !s.presentation);
+  return open ? <SearchBar /> : null;
+}
+
+function SearchBar() {
+  const t = useT();
+  const { getViewport, setViewport, setCenter } = useReactFlow();
+  const [origin] = useState(getViewport);
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(-1);
+  const [highlight, setHighlight] = useState<Rect | undefined>();
+  const input = useRef<HTMLInputElement>(null);
+  const items = useBoardStore((s) => s.doc.items);
+  const order = useBoardStore((s) => s.doc.order);
+  const language = useUiStore((s) => s.language);
+  const matches = useMemo(() => findMatches({ items, order }, query), [items, order, query]);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (!highlight) return;
+    const timer = setTimeout(() => setHighlight(undefined), 1600);
+    return () => clearTimeout(timer);
+  }, [highlight]);
+
+  function move(step: number) {
+    if (!matches.length) return;
+    const start = index < 0 && step < 0 ? 0 : index;
+    const next = (start + step + matches.length) % matches.length;
+    const rect = revealMatch(matches[next]!);
+    setIndex(next);
+    if (rect) {
+      setHighlight({ ...rect });
+      void setCenter(rect.x + rect.w / 2, rect.y + rect.h / 2, { zoom: getViewport().zoom });
+    }
+  }
+  function close(restore: boolean) {
+    if (restore) void setViewport(origin);
+    useUiStore.setState({ searchOpen: false });
+    document.getElementById("canvas")?.focus();
+  }
+
+  let status = "";
+  if (query.trim()) {
+    if (!matches.length) status = t("search.none");
+    else if (index < 0) status = t("search.matches", { count: matches.length });
+    else status = t("search.count", { index: Math.min(index + 1, matches.length), count: matches.length });
+  }
+
+  return (
+    <>
+      <div
+        role="search"
+        aria-label={t("search.title")}
+        dir={language === "ar" ? "rtl" : "ltr"}
+        className="bg-background text-foreground absolute top-3 right-3 z-40 flex max-w-[95%] items-center gap-1 rounded-md border p-1.5 shadow-md"
+        onKeyDown={(e) => {
+          if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            close(true);
+          }
+          if (e.key === "Enter" && e.target === input.current && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            e.stopPropagation();
+            move(e.shiftKey ? -1 : 1);
+          }
+        }}
+      >
+        <input
+          id="board-search"
+          ref={input}
+          type="search"
+          dir="auto"
+          className="min-w-0 rounded border px-2 py-1 text-sm"
+          aria-label={t("search.title")}
+          placeholder={t("search.title")}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setIndex(-1);
+            setHighlight(undefined);
+          }}
+        />
+        <span role="status" className="text-muted-foreground whitespace-nowrap px-1 text-xs">
+          {status}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          disabled={!matches.length}
+          aria-label={t("search.previous")}
+          onClick={() => move(-1)}
+        >
+          <ChevronUp />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          disabled={!matches.length}
+          aria-label={t("search.next")}
+          onClick={() => move(1)}
+        >
+          <ChevronDown />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("interchange.close")}
+          onClick={() => close(false)}
+        >
+          <X />
+        </Button>
+      </div>
+      {highlight && (
+        <ViewportPortal>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute rounded outline-4 outline-offset-2 outline-blue-500"
+            style={{ left: highlight.x, top: highlight.y, width: highlight.w, height: highlight.h }}
+          />
+        </ViewportPortal>
+      )}
+    </>
+  );
+}

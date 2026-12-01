@@ -1,4 +1,12 @@
 {
+  "search.title": "Find on board",
+  "search.previous": "Previous match",
+  "search.next": "Next match",
+  "search.none": "No matches",
+  "search.matches": "Matches: {count}",
+  "search.count": "{index} of {count}",
+  "file.saveFailed": "Save failed",
+  "file.retry": "Retry",
   "tool.select": "Select (V)",
   "tool.rectangle": "Rectangle (R)",
   "tool.ellipse": "Ellipse (O)",

@@ -121,7 +121,9 @@ public class CloseCoordinatorTests : TempFolderTests
     }
 
     [Test]
-    public async Task DirtyTitledBoard_IsFlushedByThePageBeforeClosing()
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task HandleAsync_DirtyTitledBoard_ClosesOnlyAfterSuccessfulFlush(bool saved)
     {
         var h = new BoardHarness(Root);
         var file = PathIn("t.board");
@@ -129,14 +131,14 @@ public class CloseCoordinatorTests : TempFolderTests
         await h.Store.SaveAsync(seed, file, Json);
         await h.Service.OpenBoardAsync(new OpenBoardRequest(file), BoardHarness.Context, default);
         h.WindowState.PageDirty = true;
-        var (calls, publish) = Recorder(h.Close, answer: true);
+        var (calls, publish) = Recorder(h.Close, answer: saved);
         h.Close.UsePublisher(publish);
         var canceled = false;
         await h.Close.HandleAsync(NeoWindowCloseReason.User, true, () => canceled = true, default);
         using (Assert.Multiple())
         {
             await Assert.That(calls.SequenceEqual(["flush"])).IsTrue();
-            await Assert.That(canceled).IsFalse();
+            await Assert.That(canceled).IsEqualTo(!saved);
         }
     }
 
