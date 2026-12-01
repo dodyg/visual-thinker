@@ -97,14 +97,33 @@ test("a Mermaid flowchart reads shapes, link kinds, labels, chains and groups", 
   expect(edge("B", "E")).toMatchObject({ text: "no", arrow: true });
   expect(edge("C", "F")).toMatchObject({ arrow: false });
   expect(edge("C", "G")).toBeDefined();
-  expect(g.skipped).toEqual([]);
+  expect(g.skipped).toEqual([{ line: 7, column: 3, text: "style A fill:#f00" }]);
 });
 
 test("a later definition names a node, and unreadable lines are reported not fatal", () => {
   const g = parseFlowchart("graph TD\nA --> B\nB[Second]\n??? nonsense")!;
   expect(g.nodes.find((n) => n.id === "B")?.text).toBe("Second");
-  expect(g.skipped).toEqual(["??? nonsense"]);
+  expect(g.skipped).toEqual([{ line: 4, column: 1, text: "??? nonsense" }]);
   expect(parseFlowchart("hello")).toBeNull();
+});
+
+test("diagnostics preserve physical lines and skipped statements have no side effects", () => {
+  const graph = parseFlowchart([
+    "", "%% comment; still a comment", "graph LR", 'A["One; 100%%"] --> B; A[Wrong] --> Z ???',
+    "B -->", "???; ???", "B --> C %% ignore; Fake", "",
+  ].join("\r\n"))!;
+  expect(graph.skipped).toEqual([
+    { line: 4, column: 24, text: "A[Wrong] --> Z ???" }, { line: 5, column: 1, text: "B -->" },
+    { line: 6, column: 1, text: "???" }, { line: 6, column: 6, text: "???" },
+  ]);
+  expect(graph.nodes.map(n => n.text)).toEqual(["One; 100%%", "B", "C"]);
+  expect(graph.edges.map(e => [e.from, e.to])).toEqual([["A", "B"], ["B", "C"]]);
+});
+
+test("an ignored Mermaid mind-map annotation identifies its source line", () => {
+  expect(parseImport("mindmap\n  Root\n    ::icon(fa fa-book)", "x")).toMatchObject({
+    kind: "mindmap", skipped: [{ line: 3, text: "::icon(fa fa-book)" }],
+  });
 });
 
 test("a Mermaid mind map reads its indentation and shapes", () => {

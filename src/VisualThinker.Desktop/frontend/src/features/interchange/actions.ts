@@ -8,7 +8,7 @@ import type { Api } from "@/rpc/api";
 import { importFlowchart, importMindMap } from "@/store/actions/importDoc";
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
-import { parseImport, type ImportResult } from "./detect";
+import type { ImportResult } from "./detect";
 import { mapToMarkdown } from "./outline";
 import { mapToFreeMind, mapToOpml } from "./xml";
 
@@ -72,9 +72,8 @@ export const REASON_KEY = {
   tooLarge: "interchange.tooLarge",
 } as const satisfies Record<string, StringKey>;
 
-/** Parses and places the text. Returns the parse result so the caller can show a problem; the board is only changed on success. */
-export async function importText(text: string): Promise<ImportResult> {
-  const result = parseImport(text, t("interchange.rootName"));
+/** Insert exactly the diagram shown by the preview. */
+export async function importPreview(result: Exclude<ImportResult, { kind: "error" }>): Promise<void> {
   const at = centre();
   if (result.kind === "mindmap") {
     importMindMap(result.tree, at.x, at.y);
@@ -83,5 +82,4 @@ export async function importText(text: string): Promise<ImportResult> {
     const made = await importFlowchart(getElk(), result.graph, at.x, at.y);
     toast.success(`${t("interchange.addedFlow")} (${made.shapes} / ${made.connectors})`);
   }
-  return result;
 }
