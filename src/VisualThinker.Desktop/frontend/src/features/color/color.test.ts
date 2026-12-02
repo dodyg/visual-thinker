@@ -20,8 +20,8 @@ describe("contrast", () => {
 });
 
 describe("palette", () => {
-  test("has 20 offered hues in order, each with three shades", () => {
-    expect(HUE_ORDER).toHaveLength(20);
+  test("has 30 offered hues in order, each with three shades", () => {
+    expect(HUE_ORDER).toHaveLength(30);
     for (const hue of HUE_ORDER) expect(Object.keys(HUE_TABLE[hue])).toEqual(["soft", "base", "strong"]);
   });
 

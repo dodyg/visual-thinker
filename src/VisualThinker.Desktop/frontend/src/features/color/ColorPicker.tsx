@@ -91,12 +91,12 @@ export function ColorPicker({ ids }: { ids: readonly Id[] }) {
           {t("fmt.color")}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-64" data-testid="color-popover" onMouseLeave={() => setPreview(null)}>
+      <PopoverContent className="w-72" data-testid="color-popover" onMouseLeave={() => setPreview(null)}>
         <p className="text-sm font-medium">{t("color.title")}</p>
         <p className="text-muted-foreground -mt-2 text-xs" aria-live="polite">
           {hovered ?? t("color.titleHint")}
         </p>
-        <div className="grid grid-cols-5 gap-2" role="group" aria-label={t("color.title")}>
+        <div className="grid grid-cols-6 gap-2" role="group" aria-label={t("color.title")}>
           {HUE_ORDER.map((hue) => {
             const selected = first?.fill === `${hue}.base` && first?.stroke === `${hue}.strong`;
             const name = t(`hue.${hue}` as StringKey);

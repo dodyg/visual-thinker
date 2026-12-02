@@ -66,6 +66,16 @@ const HUES: readonly Hue[] = [
   "cyan",
   "lime",
   "pink",
+  "navy",
+  "maroon",
+  "brown",
+  "gold",
+  "mint",
+  "turquoise",
+  "peach",
+  "violet",
+  "plum",
+  "steel",
 ];
 const STICKY: readonly StickyColor[] = [
   "butter",

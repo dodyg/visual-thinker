@@ -19,7 +19,17 @@ export type Hue =
   | "rose"
   | "cyan"
   | "lime"
-  | "pink";
+  | "pink"
+  | "navy"
+  | "maroon"
+  | "brown"
+  | "gold"
+  | "mint"
+  | "turquoise"
+  | "peach"
+  | "violet"
+  | "plum"
+  | "steel";
 export type Shade = "soft" | "base" | "strong";
 export type StickyColor = "butter" | "peach" | "blush" | "lilac" | "sky" | "mint" | "pistachio" | "paper";
 /** 'sky.soft' | '#A1B2C3' (custom) | 'none' */
