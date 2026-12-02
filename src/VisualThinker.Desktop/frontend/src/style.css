@@ -171,3 +171,8 @@
   outline-offset: 4px;
   border-radius: 6px;
 }
+
+/* Edge toolbars and label editors render in this layer; keep it above every node (selected nodes are elevated). */
+.react-flow__edgelabel-renderer {
+  z-index: 2000;
+}

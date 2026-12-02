@@ -5,6 +5,7 @@ import {
   layoutConnector,
   layoutInDoc,
   PIN_RADIUS,
+  reconnectTargetAt,
   placeWithSideAt,
 } from "@/geometry/connectorLayout";
 import { itemBounds } from "@/geometry/bounds";
@@ -174,6 +175,13 @@ describe("endTargetAt", () => {
     expect(endTargetAt(doc(), { x: 80 + 3, y: 2 })).toEqual({ itemId: "a", side: "top" });
     expect(endTargetAt(doc(), { x: 160 - 2, y: 40 })).toEqual({ itemId: "a", side: "right" });
     expect(endTargetAt(doc(), { x: 80, y: 40 + PIN_RADIUS + 5 })).toEqual({ itemId: "a" });
+  });
+
+  test("reconnectTargetAt pins the nearest side over an item's outer part, automatic in the middle", () => {
+    expect(reconnectTargetAt(doc(), { x: 80, y: 40 })).toEqual({ itemId: "a" });
+    expect(reconnectTargetAt(doc(), { x: 20, y: 40 })).toEqual({ itemId: "a", side: "left" });
+    expect(reconnectTargetAt(doc(), { x: 120, y: 70 })).toEqual({ itemId: "a", side: "bottom" });
+    expect(reconnectTargetAt(doc(), { x: 250, y: 200 })).toBeNull();
   });
 
   test("the topmost item wins and connectors are not targets", () => {

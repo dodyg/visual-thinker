@@ -8,7 +8,7 @@ import { useT, type StringKey } from "@/features/i18n/i18n";
 import {
   attachRect,
   endRect,
-  endTargetAt,
+  reconnectTargetAt,
   layoutBounds,
   layoutConnector,
   layoutInDoc,
@@ -47,7 +47,7 @@ interface DragState {
 /** Layout while an end is being dragged: it follows the pointer, and snaps to the item or side it is over. */
 function previewLayout(c: ConnectorItem, drag: DragState): ConnectorLayout | null {
   const { doc } = useBoardStore.getState();
-  const hit = endTargetAt(doc, drag.point);
+  const hit = reconnectTargetAt(doc, drag.point);
   const fixedEnd = drag.end === "source" ? c.target : c.source;
   const fixed = endRect(doc.items[fixedEnd.itemId], fixedEnd);
   if (!fixed) return null;
@@ -107,7 +107,7 @@ function EndHandle({
         if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
         e.currentTarget.releasePointerCapture(e.pointerId);
         useBoardStore.getState().endGesture("Reconnect");
-        const hit = endTargetAt(useBoardStore.getState().doc, flow(e));
+        const hit = reconnectTargetAt(useBoardStore.getState().doc, flow(e));
         onDrag(null);
         if (hit) reconnectEnd(connectorId, end, hit);
       }}

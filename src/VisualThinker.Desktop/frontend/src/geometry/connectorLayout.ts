@@ -252,6 +252,25 @@ export function endTargetAt(doc: Pick<DocState, "items" | "order">, p: Point): E
   return null;
 }
 
+/** Inner share of an item (per axis, from its centre) where a dragged end attaches automatically instead of pinning. */
+const AUTO_ZONE = 0.5;
+
+/**
+ * Like `endTargetAt`, for dragging an existing connector end: over the outer part of an item the end pins the side
+ * nearest the pointer (so it can be moved to any side of the item it is on), and over its middle it stays automatic.
+ */
+export function reconnectTargetAt(doc: Pick<DocState, "items" | "order">, p: Point): EndTarget | null {
+  const hit = endTargetAt(doc, p);
+  if (!hit || hit.side) return hit;
+  const r = attachRect(doc.items[hit.itemId]);
+  if (!r || r.w <= 0 || r.h <= 0) return hit;
+  const dx = (p.x - (r.x + r.w / 2)) / (r.w / 2);
+  const dy = (p.y - (r.y + r.h / 2)) / (r.h / 2);
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < AUTO_ZONE) return hit;
+  const side: Side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "bottom" : "top";
+  return { itemId: hit.itemId, side };
+}
+
 // ---- a shape created at the end of a dragged connector -------------------------------------------------------------
 
 export const OPPOSITE_SIDE: Record<Side, Side> = {
