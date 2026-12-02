@@ -14,7 +14,9 @@ import { Toggle } from "@/components/ui/toggle";
 import { ColorPicker } from "@/features/color/ColorPicker";
 import { FEATURES } from "@/features/flags";
 import { useT, type StringKey } from "@/features/i18n/i18n";
-import type { ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
+import { HUE_ORDER } from "@/features/color/palette";
+import { resolveColor, resolveTextColor } from "@/features/color/resolve";
+import type { ColorRef, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { setCornerRadius, setShapeKind, updateStyle, updateTextStyle } from "@/store/actions/styles";
 import { useUiStore } from "@/store/uiStore";
@@ -70,6 +72,76 @@ function LineIcon({ width, dash, round }: { width: number; dash?: string; round?
         strokeLinecap={round ? "round" : "butt"}
       />
     </svg>
+  );
+}
+
+/** Text colour popover: the ten hues (Strong shade) or "Automatic", which follows the fill again. One undo step each. */
+function TextColorPicker({
+  ids,
+  color,
+  fill,
+}: {
+  ids: readonly string[];
+  color: ColorRef | undefined;
+  fill: ColorRef;
+}) {
+  const t = useT();
+  const theme = useUiStore((s) => s.theme);
+  const shown = resolveTextColor(fill, color, theme);
+  const choose = (c: ColorRef | undefined) => updateTextStyle(ids, { color: c });
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          size="icon-sm"
+          variant="outline"
+          aria-label={t("fmt.textColor")}
+          title={t("fmt.textColor")}
+          data-testid="text-color"
+        >
+          <span className="flex flex-col items-center leading-none">
+            <span className="text-sm font-semibold">A</span>
+            <span className="mt-0.5 h-0.5 w-3.5 rounded-full" style={{ background: shown }} />
+          </span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-2" data-testid="text-color-picker">
+        {/* Light (Soft), mid (Base) and dark (Strong) shade of every hue, so text can be white or any tint. */}
+        <div className="grid grid-cols-10 gap-1.5" role="group" aria-label={t("fmt.textColor")}>
+          {(["soft", "base", "strong"] as const).flatMap((shade) =>
+            HUE_ORDER.map((hue) => `${hue}.${shade}` as ColorRef),
+          ).map((ref) => {
+            const hue = ref;
+            return (
+              <button
+                key={ref}
+                type="button"
+                className="size-5 rounded-full border"
+                style={{
+                  background: resolveColor(ref, theme, "text") ?? undefined,
+                  boxShadow: color === ref ? "0 0 0 2px var(--background), 0 0 0 4px var(--ring)" : undefined,
+                }}
+                aria-label={hue}
+                aria-pressed={color === ref}
+                title={hue}
+                data-testid={`text-hue-${hue}`}
+                onClick={() => choose(ref)}
+              />
+            );
+          })}
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="mt-2 w-full"
+          disabled={!color}
+          data-testid="text-color-auto"
+          onClick={() => choose(undefined)}
+        >
+          {t("fmt.textColorAuto")}
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -261,6 +333,7 @@ export function FloatingToolbar() {
               ]}
             />
           )}
+          <TextColorPicker ids={ids} color={text.color} fill={style.fill} />
           <Toggle
             size="sm"
             pressed={text.bold === true}

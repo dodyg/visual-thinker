@@ -43,6 +43,8 @@
   "fmt.size": "Text size",
   "fmt.bold": "Bold",
   "fmt.italic": "Italic",
+  "fmt.textColor": "Text colour",
+  "fmt.textColorAuto": "Automatic",
   "fmt.alignLeft": "Align left",
   "fmt.alignCenter": "Align centre",
   "fmt.alignRight": "Align right",

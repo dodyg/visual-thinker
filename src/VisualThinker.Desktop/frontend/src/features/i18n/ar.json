@@ -43,6 +43,8 @@
   "fmt.size": "حجم النص",
   "fmt.bold": "غامق",
   "fmt.italic": "مائل",
+  "fmt.textColor": "لون النص",
+  "fmt.textColorAuto": "تلقائي",
   "fmt.alignLeft": "محاذاة لليسار",
   "fmt.alignCenter": "توسيط",
   "fmt.alignRight": "محاذاة لليمين",
