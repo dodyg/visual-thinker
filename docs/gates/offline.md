@@ -9,7 +9,7 @@ default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
 ```
 
-NeoAstra 1.14.0 accepts `'unsafe-inline'` for styles and `blob:`; it refuses `'unsafe-eval'` and `*` (neither is used).
+NeoAstra 1.15.1 accepts `'unsafe-inline'` for styles and `blob:`; it refuses `'unsafe-eval'` and `*` (neither is used).
 `dotnet neoastra inspect` shows the resolved policy.
 
 **This was a real bug, found by running the real window.** The default policy is `style-src 'self'` and

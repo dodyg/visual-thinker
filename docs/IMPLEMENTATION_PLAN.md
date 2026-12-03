@@ -17,7 +17,7 @@ You are one of several agents implementing this plan. Follow these rules exactly
    in its **Depends on** line is checked off in [§9 Progress checklist](#9-progress-checklist).
 2. **Read before you write.** Each task lists the files and docs to read. For anything touching the desktop
    host or RPC, read `.agents/skills/neoastra/SKILL.md` first (required by `AGENTS.md`), then the NeoAstra
-   package docs it points to under `%USERPROFILE%\.nuget\packages\neoastra\1.14.0\docs\`. For any .NET
+   package docs it points to under `%USERPROFILE%\.nuget\packages\neoastra\1.15.1\docs\`. For any .NET
    test, read the official TUnit skill `.agents/skills/tunit/SKILL.md` and [§6.1](#61-tunit-conventions-net-tests) first.
 3. **Verify API names; never guess.** Code snippets in this plan show *intent and shape*. Where a snippet
    says `// verify`, open the package's XML docs or type definitions (`node_modules/<pkg>/dist/*.d.ts`,
@@ -107,7 +107,7 @@ Pin exact versions (no `^`/`~`) in `package.json`; use Central Package Managemen
 | Area | Package | Version | Notes |
 | --- | --- | --- | --- |
 | SDK | .NET SDK | 11.0.100 (`global.json`, `rollForward: latestFeature`) | `net11.0`, C# 15 (default for net11.0) |
-| Shell | `NeoAstra`, `NeoAstra.Tool`, `NeoAstra.Templates` | 1.14.0 (all three equal) | Package targets `net10.0`; consumed from `net11.0` |
+| Shell | `NeoAstra`, `NeoAstra.Tool`, `NeoAstra.Templates` | 1.15.1 (all three equal) | Package targets `net10.0`; consumed from `net11.0` |
 | Rendering | `SkiaSharp`, `SkiaSharp.NativeAssets.Win32` | 4.158.0 (check latest 4.x at P0) | |
 | Rendering | `Svg.Skia` | 5.2.4 | Confirm it depends on the SkiaSharp major above |
 | Hashing | `System.IO.Hashing` | match .NET 11 | CRC32 for the PNG `tEXt` chunk |
@@ -169,7 +169,7 @@ visual-thinker/
 ├─ Directory.Packages.props         # central package versions
 ├─ BannedSymbols.txt                # System.Net.Http.HttpClient etc.
 ├─ VisualThinker.slnx
-├─ .config/dotnet-tools.json        # NeoAstra.Tool 1.14.0
+├─ .config/dotnet-tools.json        # NeoAstra.Tool 1.15.1
 ├─ docs/IMPLEMENTATION_PLAN.md · docs/decisions/*.md
 ├─ fonts/                           # SINGLE source of truth for fonts (TTF + OFL.txt)
 │   Inter-Regular.ttf Inter-Italic.ttf Inter-Medium.ttf Inter-Bold.ttf Inter-BoldItalic.ttf
