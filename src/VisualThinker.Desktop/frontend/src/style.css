@@ -176,3 +176,17 @@
 .react-flow__edgelabel-renderer {
   z-index: 2000;
 }
+
+/* The selected node's edge lines are 1 px wide: widen the grab area so the resize cursor appears near the line. */
+.react-flow__resize-control.line::before {
+  content: "";
+  position: absolute;
+}
+.react-flow__resize-control.line.left::before,
+.react-flow__resize-control.line.right::before {
+  inset: 0 -5px;
+}
+.react-flow__resize-control.line.top::before,
+.react-flow__resize-control.line.bottom::before {
+  inset: -5px 0;
+}
