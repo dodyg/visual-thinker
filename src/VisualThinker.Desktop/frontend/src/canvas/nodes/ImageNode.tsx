@@ -26,8 +26,13 @@ function onToolClick(id: string) {
     return;
   }
   const made = addConnector({ itemId: ui.connectorFrom }, { itemId: id });
-  useUiStore.setState({ connectorFrom: null, tool: "select" });
-  if (made) setTimeout(() => ui.setSelection([made]), 0);
+  useUiStore.setState({ connectorFrom: null });
+  // React Flow selects the clicked node right after this handler. Stay in connector mode (which shows no format panel)
+  // until that has happened, then leave it and select the connector, so the panel never opens on the second target.
+  setTimeout(() => {
+    useUiStore.setState({ tool: "select" });
+    if (made) ui.setSelection([made]);
+  }, 0);
 }
 
 function useShiftHeld(): boolean {

@@ -151,6 +151,7 @@ export function FloatingToolbar() {
   const selection = useUiStore((s) => s.selection);
   const settled = useGestureSettled();
   const editing = useUiStore((s) => s.editing);
+  const connecting = useUiStore((s) => s.tool === "connector"); // picking connector ends: no format panel
   const items = useBoardStore((s) => s.doc.items);
 
   const shapes = useMemo(
@@ -159,7 +160,7 @@ export function FloatingToolbar() {
   );
   const ids = useMemo(() => shapes.map((s) => s.id), [shapes]);
   const first = shapes[0];
-  if (!first || !settled || editing) return null;
+  if (!first || !settled || editing || connecting) return null;
 
   const style: ShapeStyle = first.style;
   const text: TextStyle = style.text;

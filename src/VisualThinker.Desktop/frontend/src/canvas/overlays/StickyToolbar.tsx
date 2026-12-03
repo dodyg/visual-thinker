@@ -16,6 +16,7 @@ export function StickyToolbar() {
   const t = useT();
   const selection = useUiStore((s) => s.selection);
   const editing = useUiStore((s) => s.editing);
+  const connecting = useUiStore((s) => s.tool === "connector"); // picking connector ends: no format panel
   const settled = useGestureSettled();
   const items = useBoardStore((s) => s.doc.items);
   const notes = useMemo(
@@ -23,7 +24,7 @@ export function StickyToolbar() {
     [selection, items],
   );
   const first = notes[0];
-  if (!first || !settled || editing) return null;
+  if (!first || !settled || editing || connecting) return null;
   const ids = notes.map((n) => n.id);
   const size = (Object.keys(STICKY_SIZES) as (keyof typeof STICKY_SIZES)[]).find(
     (k) => STICKY_SIZES[k] === first.w && first.w === first.h,
