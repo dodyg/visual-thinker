@@ -1,7 +1,7 @@
 import { NodeToolbar, Position } from "@xyflow/react";
 import { useGestureSettled } from "./useGestureSettled";
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic } from "lucide-react";
-import { useMemo } from "react";
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Choice } from "@/components/Choice";
 import { RowLabel } from "@/components/ToolbarRow";
 import { ShapeIcon } from "@/components/ShapeIcon";
@@ -160,7 +160,9 @@ export function FloatingToolbar() {
   );
   const ids = useMemo(() => shapes.map((s) => s.id), [shapes]);
   const first = shapes[0];
-  if (!first || !settled || editing || connecting) return null;
+  // The selection the user closed the panel for; any new selection (a different Set) shows it again.
+  const [closedFor, setClosedFor] = useState<unknown>(null);
+  if (!first || !settled || editing || connecting || closedFor === selection) return null;
 
   const style: ShapeStyle = first.style;
   const text: TextStyle = style.text;
@@ -171,11 +173,22 @@ export function FloatingToolbar() {
   return (
     <NodeToolbar nodeId={[...selection]} isVisible position={Position.Top} offset={12}>
       <div
-        className="bg-background grid w-max grid-cols-[4.5rem_auto] items-center gap-x-3 gap-y-1.5 rounded-md border p-2 shadow-md"
+        className="bg-background relative grid w-max grid-cols-[4.5rem_auto] items-center gap-x-3 gap-y-1.5 rounded-md border p-2 shadow-md"
         data-testid="floating-toolbar"
         role="toolbar"
         aria-label={t("a11y.format")}
       >
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="absolute end-1 top-1 size-6"
+          aria-label={t("fmt.closePanel")}
+          title={t("fmt.closePanel")}
+          data-testid="floating-toolbar-close"
+          onClick={() => setClosedFor(selection)}
+        >
+          <X className="size-4" />
+        </Button>
         <RowLabel>{t("fmt.rowStyle")}</RowLabel>
         <div className="flex items-center gap-2">
           <ColorPicker ids={ids} />

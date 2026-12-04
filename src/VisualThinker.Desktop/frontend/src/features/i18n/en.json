@@ -407,6 +407,7 @@
   "fmt.cornerSharp": "Sharp corners",
   "fmt.cornerRound": "Fully round",
   "fmt.rowStyle": "Style",
+  "fmt.closePanel": "Close format panel",
   "fmt.rowBorder": "Border",
   "fmt.rowCorners": "Corners",
   "fmt.rowEffects": "Effects",
