@@ -1,4 +1,10 @@
 {
+  "interchange.preview": "Mind map preview",
+  "interchange.partialPreview": "Preview of {shown} of {total} topics",
+  "recovery.restoreFailed": "Could not restore this board.",
+  "recovery.discardFailed": "Could not discard this copy.",
+  "search.connector": "Connector",
+  "search.topic": "Mind map topic",
   "search.title": "Find on board",
   "search.previous": "Previous match",
   "search.next": "Next match",

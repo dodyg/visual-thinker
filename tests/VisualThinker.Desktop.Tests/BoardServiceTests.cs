@@ -220,8 +220,23 @@ public class BoardServiceTests : TempFolderTests
             await Assert.That(restored.Board.Path).IsNull();
             await Assert.That(restored.Board.ReadOnlyUntilEdit).IsFalse();
             await Assert.That(restored.Board.BoardId).IsNotEqualTo(id);
-            await Assert.That((await next.Service.ListRecoveredAsync(new ListRecoveredRequest(), default)).Items.Count).IsEqualTo(0);
+            await Assert.That((await next.Service.ListRecoveredAsync(new ListRecoveredRequest(), default)).Items.Count).IsEqualTo(1);
         }
+    }
+
+    [Test]
+    public async Task DiscardRecovered_BoardFileLocked_CopyCanBeRetried()
+    {
+        var (h, id) = await StartUntitled();
+        await h.Service.AutosaveAsync(new AutosaveRequest(id, 1, Json), BoardHarness.Context, default);
+        using (File.OpenRead(Path.Combine(h.Paths.Recovery, id + ".board")))
+        {
+            var blocked = await h.Service.DiscardRecoveredAsync(new DiscardRecoveredRequest(id), default);
+            await Assert.That(blocked.Ok).IsFalse();
+            await Assert.That((await h.Service.ListRecoveredAsync(new ListRecoveredRequest(), default)).Items.Count).IsEqualTo(1);
+        }
+        var retry = await h.Service.DiscardRecoveredAsync(new DiscardRecoveredRequest(id), default);
+        await Assert.That(retry.Ok).IsTrue();
     }
 
     [Test]

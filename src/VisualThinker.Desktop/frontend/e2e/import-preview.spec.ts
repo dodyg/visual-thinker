@@ -53,3 +53,27 @@ test("a picked file previews every skip and imports only its supported statement
   await page.keyboard.press("Control+z");
   await expect(page.locator(".react-flow__node")).toHaveCount(0);
 });
+
+test("the live mind map preview follows indentation before anything is inserted", async ({ page }) => {
+  await openImport(page);
+  const input = page.getByTestId("import-text");
+  const preview = page.getByRole("img", { name: "Mind map preview" });
+  await input.fill("Project\n  Design\n  Review");
+  const review = preview.locator("g[transform]").filter({ hasText: /^Review$/ }).first();
+  const position = await review.getAttribute("transform");
+  await input.fill("Project\n  Design\n    Review");
+  await expect(review).not.toHaveAttribute("transform", position!);
+  await expect(page.locator(".react-flow__node")).toHaveCount(0);
+  await page.getByTestId("import-run").click();
+  await expect(page.locator(".react-flow__node-topic")).toHaveCount(3);
+});
+
+test("large previews report their limit and import the entire map", async ({ page }) => {
+  await openImport(page);
+  const branches = Array.from({ length: 120 }, (_, i) => "  Topic " + (i + 1));
+  await page.getByTestId("import-text").fill(["Root", ...branches].join("\n"));
+  await expect(page.getByText("Preview of 120 of 121 topics")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Mind map preview" })).not.toContainText("Topic 120");
+  await page.getByTestId("import-run").click();
+  await expect(page.locator(".react-flow__node-topic")).toHaveCount(121);
+});

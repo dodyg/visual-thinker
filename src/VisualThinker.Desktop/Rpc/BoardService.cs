@@ -273,20 +273,14 @@ public sealed class BoardService(
             return new BoardResponse(Status.Error, null, new ErrorDto(BoardException.NotFound, "That recovery copy no longer exists."));
         }
 
-        var response = await OpenCoreAsync(item.FilePath, cancellationToken, asPath: item.OriginalPath, displayNameOverride: item.DisplayName).ConfigureAwait(false);
-        if (response.Status == Status.Ok)
-        {
-            recovery.Discard(item.BoardId);
-        }
-
-        return response;
+        // The page acknowledges the copy after loading and saving the new session.
+        return await OpenCoreAsync(item.FilePath, cancellationToken, asPath: item.OriginalPath, displayNameOverride: item.DisplayName).ConfigureAwait(false);
     }
 
     [NeoRpcMethod("discardRecovered")]
     public ValueTask<DiscardRecoveredResponse> DiscardRecoveredAsync(DiscardRecoveredRequest request, CancellationToken cancellationToken)
     {
-        recovery.Discard(request.BoardId);
-        return ValueTask.FromResult(new DiscardRecoveredResponse());
+        return ValueTask.FromResult(new DiscardRecoveredResponse(recovery.Discard(request.BoardId)));
     }
 
     [NeoRpcMethod("listRecent")]

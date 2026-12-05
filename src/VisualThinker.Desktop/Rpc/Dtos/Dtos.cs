@@ -65,7 +65,7 @@ public sealed record RestoreRecoveredRequest(string BoardId);
 
 public sealed record DiscardRecoveredRequest(string BoardId);
 
-public sealed record DiscardRecoveredResponse;
+public sealed record DiscardRecoveredResponse(bool Ok);
 
 public sealed record FlushRequestedEvent(string BoardId, string Action);
 

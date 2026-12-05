@@ -1,4 +1,10 @@
 {
+  "interchange.preview": "معاينة الخريطة الذهنية",
+  "interchange.partialPreview": "معاينة {shown} من أصل {total} موضوعًا",
+  "recovery.restoreFailed": "تعذرت استعادة هذه اللوحة.",
+  "recovery.discardFailed": "تعذر حذف هذه النسخة.",
+  "search.connector": "موصّل",
+  "search.topic": "موضوع خريطة ذهنية",
   "search.title": "بحث في اللوحة",
   "search.previous": "التطابق السابق",
   "search.next": "التطابق التالي",

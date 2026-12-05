@@ -136,7 +136,6 @@ export const stubCommands: Record<string, Handler> = {
         board: null,
         error: { code: "board:not_found", message: "That recovery copy no longer exists." },
       };
-    stubState.recovered = stubState.recovered.filter((r) => r !== item);
     stubState.currentPath = item.originalPath;
     return {
       status: "ok",
@@ -146,7 +145,7 @@ export const stubCommands: Record<string, Handler> = {
   }) as Handler,
   "board.discardRecovered": ((req: { boardId: string }) => {
     stubState.recovered = stubState.recovered.filter((r) => r.boardId !== req.boardId);
-    return {};
+    return { ok: true };
   }) as Handler,
   "debug.getEdits": (() => ({ shapes: 0, label: "" })) as Handler,
   "board.flushed": (() => ({})) as Handler,

@@ -62,11 +62,11 @@ public sealed class RecoveryStore(AppPaths paths, ILog? log = null)
     }
 
     /// <summary>Deletes a recovery copy (board file and meta). Never throws; a leftover is offered again next start.</summary>
-    public void Discard(string boardId)
+    public bool Discard(string boardId)
     {
         if (!Guid.TryParseExact(boardId, "N", out _))
         {
-            return;
+            return false;
         }
 
         foreach (var file in new[] { BoardFile(boardId), MetaFile(boardId) })
@@ -78,8 +78,10 @@ public sealed class RecoveryStore(AppPaths paths, ILog? log = null)
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 logger.Write(LogLevel.Warning, $"Could not delete {file}: {ex.Message}");
+                return false;
             }
         }
+        return true;
     }
 
     /// <summary>

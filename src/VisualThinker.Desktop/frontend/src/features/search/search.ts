@@ -8,6 +8,8 @@ import { useBoardStore } from "@/store/boardStore";
 export interface BoardMatch {
   itemId: Id;
   topicId?: Id;
+  snippet: string;
+  kind: "shape" | "sticky" | "connector" | "topic";
 }
 
 export function findMatches(doc: Pick<DocState, "order" | "items">, query: string): BoardMatch[] {
@@ -15,23 +17,22 @@ export function findMatches(doc: Pick<DocState, "order" | "items">, query: strin
   const matches: BoardMatch[] = [];
   if (!needle) return matches;
 
-  function add(match: BoardMatch, label?: Label) {
-    if (
-      label
-        ?.map((run) => run.t)
-        .join("")
-        .normalize()
-        .toLowerCase()
-        .includes(needle)
-    )
-      matches.push(match);
+  function add(itemId: Id, kind: BoardMatch["kind"], label?: Label, topicId?: Id) {
+    const text = label?.map(run => run.t).join("").normalize();
+    if (!text) return;
+    const position = text.toLowerCase().indexOf(needle);
+    if (position < 0) return;
+    const start = Math.max(0, position - 24);
+    const end = position + needle.length + 40;
+    const snippet = (start ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
+    matches.push({ itemId, topicId, kind, snippet });
   }
   for (const itemId of doc.order) {
     const item = doc.items[itemId];
-    if (item?.type === "shape" || item?.type === "sticky") add({ itemId }, item.label);
-    if (item?.type === "connector") add({ itemId }, item.label?.text);
+    if (item?.type === "shape" || item?.type === "sticky") add(itemId, item.type, item.label);
+    if (item?.type === "connector") add(itemId, item.type, item.label?.text);
     if (item?.type === "mindmap") {
-      for (const topic of Object.values(item.topics)) add({ itemId, topicId: topic.id }, topic.label);
+      for (const topic of Object.values(item.topics)) add(itemId, "topic", topic.label, topic.id);
     }
   }
   return matches;

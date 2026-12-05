@@ -30,7 +30,7 @@ export interface FileCommands {
   saveAs(): Promise<void>;
   retry(): Promise<void>;
   /** Opens a recovery copy in this window as unsaved work (it is written again by the next autosave). */
-  restore(recoveredId: string): Promise<void>;
+  restore(recoveredId: string): Promise<boolean>;
 }
 
 const t = (key: StringKey) => translate(useUiStore.getState().language, key);
@@ -153,10 +153,12 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
       else await write(failure.operation);
     },
     restore: async (recoveredId) => {
-      if (!await replaceWith(() => api.board.restoreRecovered({ boardId: recoveredId }))) return;
+      if (!await replaceWith(() => api.board.restoreRecovered({ boardId: recoveredId }))) return false;
       // Recovered work counts as changed: bump the revision and let autosave write a fresh copy.
       useBoardStore.setState({ revision: 1 });
       autosaver.notifyChange(1);
+      await autosaver.flush();
+      return !autosaver.dirty;
     },
   };
 }

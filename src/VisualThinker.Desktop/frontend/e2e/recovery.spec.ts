@@ -71,8 +71,8 @@ test("a crashed session's board is offered at startup and Restore opens it as un
     )
     .toEqual(["Recovered work"]);
   expect(await page.evaluate(() => (window as unknown as Hook).__vt.ui.getState().filePath)).toBeNull();
-  // The restored work counts as changed, so the autosave will write it again.
-  await expect.poll(() => page.evaluate(() => (window as unknown as Hook).__vt.ui.getState().dirty)).toBe(true);
+  // A fresh recovery copy is saved before the original is discarded.
+  await expect.poll(() => page.evaluate(() => (window as unknown as Hook).__vt.ui.getState().dirty)).toBe(false);
   await expect(page.getByText("Recovered work").first()).toBeVisible();
 });
 
@@ -108,4 +108,45 @@ test("with nothing to recover there is no dialog, and Decide later keeps the cop
     return stub.stubState.recovered.length as number;
   });
   expect(left).toBe(2);
+});
+
+test("Discard all keeps failed copies available for Retry", async ({ page }) => {
+  await seed(page, 3);
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const path = "/src/rpc/browserStub.ts";
+    const { stubCommands } = await import(path);
+    const discard = stubCommands["board.discardRecovered"];
+    stubCommands["board.discardRecovered"] = (request: { boardId: string }) => {
+      if (request.boardId !== "rec-1") return discard(request);
+      stubCommands["board.discardRecovered"] = discard;
+      return { ok: false };
+    };
+  });
+  await page.getByTestId("recovery-discard-all").click();
+  await expect(page.locator('[data-testid^="recovered-rec-"]')).toHaveCount(1);
+  const row = page.getByTestId("recovered-rec-1");
+  await expect(row.getByRole("alert")).toContainText("Could not discard");
+  await row.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByTestId("recovery-dialog")).toBeHidden();
+});
+
+test("failed restore keeps its row until Retry opens the board", async ({ page }) => {
+  await seed(page);
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const path = "/src/rpc/browserStub.ts";
+    const { stubCommands } = await import(path);
+    const restore = stubCommands["board.restoreRecovered"];
+    stubCommands["board.restoreRecovered"] = () => {
+      stubCommands["board.restoreRecovered"] = restore;
+      return { status: "error", board: null, error: { code: "io", message: "File busy" } };
+    };
+  });
+  await page.getByTestId("recovery-restore").click();
+  const row = page.getByTestId("recovered-rec-0");
+  await expect(row.getByRole("alert")).toContainText("Could not restore");
+  await row.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByTestId("recovery-dialog")).toBeHidden();
+  await expect(page.getByText("Recovered work").first()).toBeVisible();
 });

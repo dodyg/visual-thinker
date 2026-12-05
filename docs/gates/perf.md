@@ -41,3 +41,34 @@ the summed working set, it is **not met** and the baseline is WebView2's, not th
 
 Not measured: startup of the packaged (MSIX, ReadyToRun) build (P5-05), and 1,000 items placed by the debug service are
 shapes only (no notes or connectors) in the memory run.
+
+## Sustained shape-label typing in the desktop app
+
+Measured 2026-12-04 in the Release build on Windows ARM64, Snapdragon X Elite X1E78100, 1920 × 1200 at 60 Hz,
+WebView2 158.0.4370.45. The benchmark opened temporary board files generated from the same mixed fixtures as
+the browser benchmark (65% shapes, 15% notes, 20% connectors). It double-clicked a visible rectangle and
+typed into its rich-text editor. The editor's contents matched the expected text after every burst.
+
+Each board received three 64-character bursts after warmup. The driver sent one trusted keydown and keyup pair
+every 150 ms through the WebView2 debugging protocol, independently of acknowledgement. A burst took about
+9.45 s to send. The driver waited for outstanding frames between bursts. Percentiles below pool 192 keys per board.
+
+| Time from keydown | 1,000 items, median / p95 | 3,000 items, median / p95 |
+| --- | ---: | ---: |
+| Editor receives its input event | 4.2 / 7.1 ms | 12.11 / 30.30 s |
+| WebView2 Event Timing duration through presentation | 104 / 128 ms | 21.34 / 38.65 s |
+| Second animation-frame callback after input | 96.9 / 111.0 ms | 35.62 / 42.02 s |
+
+WebView2 reported presentation durations for all 384 keys, rounded to 8 ms. Multiple keys can share a presented
+frame. The animation-frame callback is a separate scheduling measurement. Both metrics start at the injected
+keyboard event timestamp and exclude physical keyboard and display hardware.
+
+At 3,000 items, the final character reached the editor 20.5–32.8 s after it was sent across the three bursts.
+The 38.65 s p95 includes accumulated waiting behind earlier edits. The earlier Chrome benchmark applied one
+label change directly to the store and waited between edits. It did not exercise sustained keyboard input.
+
+In a separate control run, each of 12 characters finished rendering before the next was sent. Median keydown-to-presentation time was **80 ms** at 1,000 items (range up to 88 ms) and **416 ms** at 3,000 items (up to 440 ms). The latter already exceeds the sustained test’s 150 ms inter-key interval. A CPU or rendering profile would be needed to attribute that cost to a particular component.
+
+To reproduce on Windows, close any open VisualThinker instance, build the desktop project in Release, then run
+`node scripts/desktop-typing.mjs` from `src/VisualThinker.Desktop/frontend`. Use `--isolated` to wait for the
+second frame and an additional 200 ms between keys. The script writes per-key timings to `test-results/perf/`.

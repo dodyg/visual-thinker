@@ -29,7 +29,13 @@ test("find cycles through rich labels and hidden topics and Escape restores the 
   const search = page.getByRole("searchbox");
   await expect(search).toBeFocused();
   await search.fill("MATCH");
-  await search.press("Enter");
+  const child = page.getByRole("button", { name: "Mind map topic Match child" });
+  await child.click();
+  await expect(page.getByRole("search")).toContainText("2 of 2");
+  await search.press("ArrowDown");
+  await expect(page.getByRole("button", { name: "Mind map topic Match root" })).toBeFocused();
+  await page.keyboard.press("Enter");
+
   await expect(page.getByRole("search")).toContainText("1 of 2");
   await expect(page.locator(".react-flow__viewport-portal .outline-blue-500")).toBeVisible();
   await expect.poll(() => viewport.evaluate((el) => getComputedStyle(el).transform)).not.toBe(origin);

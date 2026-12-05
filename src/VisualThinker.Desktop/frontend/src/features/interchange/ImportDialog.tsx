@@ -12,6 +12,7 @@ import { useT } from "@/features/i18n/i18n";
 import { useApi } from "@/rpc/api";
 import { useUiStore } from "@/store/uiStore";
 import { importPreview, pickImportFile, REASON_KEY } from "./actions";
+import { MindMapPreview } from "./MindMapPreview";
 import { parseImport } from "./detect";
 import type { SourceStatement } from "./mermaid";
 
@@ -96,6 +97,7 @@ function ImportForm({ onDone }: { onDone(): void }) {
           {summary}
         </p>
       )}
+      {preview?.kind === "mindmap" && <MindMapPreview tree={preview.tree} />}
       {preview?.kind === "error" && preview.reason !== "empty" && (
         <p className="text-destructive text-sm" role="alert">
           {t(REASON_KEY[preview.reason])}

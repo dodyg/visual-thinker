@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApi } from "@/rpc/api";
@@ -17,13 +18,44 @@ export function RecoveryDialog() {
   const setItems = useUiStore((s) => s.setRecovered);
   const open = items !== null && items.length > 0;
 
-  const remove = (id: string) => {
-    const left = (items ?? []).filter((i) => i.boardId !== id);
-    setItems(left.length > 0 ? left : null);
-  };
+  type Action = "restore" | "discard";
+  const [busy, setBusy] = useState(false);
+  const [failures, setFailures] = useState<Record<string, Action>>({});
+
+  async function run(ids: string[], action: Action) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      for (const boardId of ids) {
+        let pending = action;
+        try {
+          if (pending === "restore") {
+            if (!await getFileCommands()?.restore(boardId)) {
+              setFailures(previous => ({ ...previous, [boardId]: "restore" }));
+              continue;
+            }
+            pending = "discard";
+          }
+          const result = await api.board.discardRecovered({ boardId });
+          if (!result.ok) throw new Error("discard failed");
+          const left = useUiStore.getState().recovered?.filter(item => item.boardId !== boardId);
+          setItems(left?.length ? left : null);
+          setFailures(previous => {
+            const next = { ...previous };
+            delete next[boardId];
+            return next;
+          });
+        } catch {
+          setFailures(previous => ({ ...previous, [boardId]: pending }));
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && setItems(null)}>
+    <Dialog open={open} onOpenChange={(o) => !o && !busy && setItems(null)}>
       <DialogContent data-testid="recovery-dialog" className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("recovery.title")}</DialogTitle>
@@ -37,15 +69,21 @@ export function RecoveryDialog() {
                 <div className="text-muted-foreground text-xs">
                   {t("recovery.saved", { when: new Date(item.savedUtc).toLocaleString(language) })}
                 </div>
+                {failures[item.boardId] && (
+                  <div role="alert" className="text-destructive text-sm">
+                    {t(failures[item.boardId] === "restore" ? "recovery.restoreFailed" : "recovery.discardFailed")}
+                    <Button variant="link" size="sm" disabled={busy} onClick={() => void run([item.boardId], failures[item.boardId]!)}>
+                      {t("file.retry")}
+                    </Button>
+                  </div>
+                )}
               </div>
               <div className="flex shrink-0 gap-1">
                 <Button
                   size="sm"
                   data-testid="recovery-restore"
-                  onClick={() => {
-                    remove(item.boardId);
-                    void getFileCommands()?.restore(item.boardId);
-                  }}
+                  disabled={busy}
+                  onClick={() => void run([item.boardId], "restore")}
                 >
                   {t("recovery.restore")}
                 </Button>
@@ -53,10 +91,8 @@ export function RecoveryDialog() {
                   size="sm"
                   variant="outline"
                   data-testid="recovery-discard"
-                  onClick={() => {
-                    remove(item.boardId);
-                    void api.board.discardRecovered({ boardId: item.boardId }).catch(() => undefined);
-                  }}
+                  disabled={busy}
+                  onClick={() => void run([item.boardId], "discard")}
                 >
                   {t("recovery.discard")}
                 </Button>
@@ -68,15 +104,12 @@ export function RecoveryDialog() {
           <Button
             variant="outline"
             data-testid="recovery-discard-all"
-            onClick={() => {
-              const all = items ?? [];
-              setItems(null);
-              for (const i of all) void api.board.discardRecovered({ boardId: i.boardId }).catch(() => undefined);
-            }}
+            disabled={busy}
+            onClick={() => void run((items ?? []).map(item => item.boardId), "discard")}
           >
             {t("recovery.discardAll")}
           </Button>
-          <Button variant="ghost" data-testid="recovery-later" onClick={() => setItems(null)}>
+          <Button variant="ghost" disabled={busy} data-testid="recovery-later" onClick={() => setItems(null)}>
             {t("recovery.later")}
           </Button>
         </DialogFooter>

@@ -29,7 +29,7 @@ test("search joins formatted runs and includes notes and connector labels in boa
     label: { text: label, t: 0.7 },
   };
   doc.order = ["b", "c", "a"];
-  expect(findMatches(doc, " CAFÉ ")).toEqual(doc.order.map((itemId) => ({ itemId })));
+  expect(findMatches(doc, " CAFÉ ")).toMatchObject(doc.order.map((itemId) => ({ itemId, snippet: "café" })));
   expect(findMatches(doc, "  ")).toEqual([]);
   expect(findMatches(doc, "missing")).toEqual([]);
 });
