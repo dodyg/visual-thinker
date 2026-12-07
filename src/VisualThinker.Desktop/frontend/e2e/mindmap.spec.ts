@@ -133,10 +133,15 @@ test("dragging a topic onto another re-parents it; refused and empty drops snap 
   expect(await parentOf("c")).toBe(mapRoot);
 
   // c onto b: the drop target is highlighted while hovering, and the branch moves on release.
+  await page.getByTestId("topic-c").click();
+  const panel = page.getByTestId("map-toolbar");
+  await expect(panel).toBeVisible();
   let up = await drag(page, "c", await center(page, "b"));
+  await expect(panel).toBeHidden();
   await expect(page.getByTestId("topic-drop-target")).toBeVisible();
   await up();
   expect(await parentOf("c")).toBe("b");
+  await expect(panel).toBeVisible();
 
   // a onto its own child a1: refused, nothing changes.
   up = await drag(page, "a", await center(page, "a1"));

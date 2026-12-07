@@ -7,6 +7,6 @@ import { useUiStore } from "@/store/uiStore";
  */
 export function useGestureSettled(): boolean {
   const dragging = useBoardStore((s) => s.gestureBase !== null);
-  const hidden = useUiStore((s) => s.toolbarHidden);
+  const hidden = useUiStore((s) => s.toolbarHidden || s.topicDrop !== null);
   return !dragging && !hidden;
 }

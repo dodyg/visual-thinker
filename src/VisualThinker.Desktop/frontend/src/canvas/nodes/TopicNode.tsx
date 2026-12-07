@@ -66,17 +66,19 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
       const ok = target !== null && cur?.type === "mindmap" && !isInBranch(cur, topicId, target);
       useUiStore.getState().setTopicDrop({ mapId, dragId: topicId, overId: ok ? target : null });
     };
-    const up = () => {
+    const up = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       const drop = useUiStore.getState().topicDrop;
-      if (start.current?.moved && drop?.overId) moveTopic(mapId, topicId, drop.overId);
+      if (ev.type === "pointerup" && start.current?.moved && drop?.overId) moveTopic(mapId, topicId, drop.overId);
       start.current = null;
       setOffset(null);
       useUiStore.getState().setTopicDrop(null);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
 
   // The selected map shows its bounding box as a group outline, drawn from the root node (the map is centred on it).
