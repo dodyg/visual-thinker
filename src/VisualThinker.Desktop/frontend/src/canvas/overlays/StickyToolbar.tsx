@@ -2,6 +2,7 @@ import { NodeToolbar, Position } from "@xyflow/react";
 import { useGestureSettled } from "./useGestureSettled";
 import { useMemo } from "react";
 import { Choice } from "@/components/Choice";
+import { PanelSizeToggle } from "@/components/ToolbarRow";
 import { STICKY_TABLE } from "@/features/color/palette";
 import { useT } from "@/features/i18n/i18n";
 import type { StickyColor, StickyItem } from "@/model/types";
@@ -16,6 +17,7 @@ export function StickyToolbar() {
   const t = useT();
   const selection = useUiStore((s) => s.selection);
   const editing = useUiStore((s) => s.editing);
+  const expanded = useUiStore((s) => s.formatExpanded);
   const connecting = useUiStore((s) => s.tool === "connector"); // picking connector ends: no format panel
   const settled = useGestureSettled();
   const items = useBoardStore((s) => s.doc.items);
@@ -55,27 +57,32 @@ export function StickyToolbar() {
             />
           ))}
         </div>
-        <Choice
-          value={(size ?? "") as "S" | "M" | "L"}
-          label={t("note.size")}
-          testId="note-size"
-          onChange={(v) => setStickySize(ids, STICKY_SIZES[v])}
-          options={(["S", "M", "L"] as const).map((k) => ({
-            value: k,
-            content: k,
-            label: `${k} (${STICKY_SIZES[k]} px)`,
-          }))}
-        />
-        <Choice
-          value={first.font}
-          label={t("note.font")}
-          testId="note-font"
-          onChange={(v) => setStickyFont(ids, v)}
-          options={[
-            { value: "inter", content: "Aa", label: "Inter" },
-            { value: "hand", content: "✎", label: "Caveat" },
-          ]}
-        />
+        {expanded && (
+          <>
+            <Choice
+              value={(size ?? "") as "S" | "M" | "L"}
+              label={t("note.size")}
+              testId="note-size"
+              onChange={(v) => setStickySize(ids, STICKY_SIZES[v])}
+              options={(["S", "M", "L"] as const).map((k) => ({
+                value: k,
+                content: k,
+                label: `${k} (${STICKY_SIZES[k]} px)`,
+              }))}
+            />
+            <Choice
+              value={first.font}
+              label={t("note.font")}
+              testId="note-font"
+              onChange={(v) => setStickyFont(ids, v)}
+              options={[
+                { value: "inter", content: "Aa", label: "Inter" },
+                { value: "hand", content: "✎", label: "Caveat" },
+              ]}
+            />
+          </>
+        )}
+        <PanelSizeToggle />
       </div>
     </NodeToolbar>
   );

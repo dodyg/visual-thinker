@@ -132,6 +132,7 @@ test("notes resize by preset, connect like shapes, and are in the export", async
   await page.getByTestId("note-size").getByRole("radio", { name: /^S/ }).click();
   expect((await notes(page))[0]!.w).toBe(120);
 
+  await page.keyboard.press("Escape"); // the format bar hands focus back to the canvas, the note stays selected
   await page.keyboard.press("Escape");
   await page.keyboard.press("n");
   await page.mouse.click(box.x + 600, box.y + 250);

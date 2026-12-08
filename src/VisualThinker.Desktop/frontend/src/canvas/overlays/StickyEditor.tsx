@@ -1,4 +1,5 @@
 import { useT } from "@/features/i18n/i18n";
+import { focusCanvas } from "@/features/shortcuts/focusRegions";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { runsToHtml } from "@/features/richtext/runs";
 import { useRichEditing } from "@/features/richtext/useRichEditing";
@@ -62,7 +63,7 @@ export function StickyEditor({ item }: { item: StickyItem }) {
     e.stopPropagation(); // typing must not reach the global shortcuts
     if (e.key === "Escape") {
       e.preventDefault();
-      useUiStore.setState({ toolbarHidden: true }); // keep the toolbar away until the selection changes
+      focusCanvas();
       finish();
     } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();

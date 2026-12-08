@@ -55,6 +55,11 @@ export function cycleFocus(direction: 1 | -1): boolean {
   return true;
 }
 
+/** Gives the canvas keyboard focus, so arrow keys and shortcuts keep working on the selected item. */
+export function focusCanvas(): void {
+  document.getElementById("canvas")?.focus();
+}
+
 /** Escape inside the palette or the format bar hands focus back to the canvas. Returns true when it did. */
 export function escapeToCanvas(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;

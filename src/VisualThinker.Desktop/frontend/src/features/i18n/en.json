@@ -414,6 +414,8 @@
   "fmt.cornerRound": "Fully round",
   "fmt.rowStyle": "Style",
   "fmt.closePanel": "Close format panel",
+  "fmt.expandPanel": "Show all format options",
+  "fmt.collapsePanel": "Show fewer format options",
   "fmt.rowBorder": "Border",
   "fmt.rowCorners": "Corners",
   "fmt.rowEffects": "Effects",

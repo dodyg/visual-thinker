@@ -1,4 +1,5 @@
 import { useT } from "@/features/i18n/i18n";
+import { focusCanvas } from "@/features/shortcuts/focusRegions";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { runsToHtml } from "@/features/richtext/runs";
 import { useRichEditing } from "@/features/richtext/useRichEditing";
@@ -28,7 +29,10 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   const shape = topicShape(map, topicId);
   const text = topicText(map, topicId);
   const color =
-    map.topics[topicId]?.parentId === null && (shape !== "underline" && shape !== "plain" && !OPEN_SHAPES.includes(shape))
+    map.topics[topicId]?.parentId === null &&
+    shape !== "underline" &&
+    shape !== "plain" &&
+    !OPEN_SHAPES.includes(shape)
       ? NEUTRALS[theme].canvas
       : resolveTextColor(`${branchHue(map, topicId)}.soft` as ColorRef, undefined, theme);
 
@@ -70,11 +74,13 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
   const discardIfEmpty = () => {
     const cur = useBoardStore.getState().doc.items[map.id];
     const topic = cur?.type === "mindmap" ? cur.topics[topicId] : undefined;
-    if (!fresh.current || !topic || topic.parentId === null || !topic.label.every((r) => r.t.trim() === "")) return false;
+    if (!fresh.current || !topic || topic.parentId === null || !topic.label.every((r) => r.t.trim() === ""))
+      return false;
     done.current = true;
     removeTopic(map.id, topicId);
     const base = useBoardStore.getState().gestureBase?.items[map.id];
-    if (base?.type === "mindmap" && !(topicId in base.topics)) useBoardStore.getState().cancelGesture(); // added in this gesture
+    if (base?.type === "mindmap" && !(topicId in base.topics))
+      useBoardStore.getState().cancelGesture(); // added in this gesture
     else useBoardStore.getState().endGesture("Delete");
     useUiStore.getState().setEditing(null);
     return true;
@@ -92,7 +98,7 @@ export function TopicEditor({ map, topicId, w, h }: { map: MindMapItem; topicId:
       // Escape, Enter and Tab all commit and leave edit mode; the topic stays selected (press Enter / Tab again
       // to add a sibling / child).
       e.preventDefault();
-      useUiStore.setState({ toolbarHidden: true }); // keep the toolbar away until the selection changes
+      if (e.key === "Escape") focusCanvas();
       if (e.key === "Escape" && discardIfEmpty()) return;
       finish();
     } else if (rich.formatKey(e)) {

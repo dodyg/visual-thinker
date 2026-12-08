@@ -66,7 +66,8 @@ test("F6 cycles focus between the tool palette, the canvas and the format bar; E
       if (a?.id === "canvas") return "canvas";
       return "other";
     });
-  await page.getByTestId("canvas").focus();
+  // Escape out of the editor leaves focus on the canvas with the shape still selected and the bar still showing.
+  expect(await where()).toBe("canvas");
   await page.keyboard.press("F6");
   expect(await where()).toBe("format");
   await page.keyboard.press("F6");
@@ -77,6 +78,14 @@ test("F6 cycles focus between the tool palette, the canvas and the format bar; E
   expect(await where()).toBe("palette");
   await page.keyboard.press("Escape");
   expect(await where()).toBe("canvas");
+  // Escape from the format bar keeps the selection (and so the bar); a second Escape on the canvas deselects.
+  await page.keyboard.press("F6");
+  expect(await where()).toBe("format");
+  await page.keyboard.press("Escape");
+  expect(await where()).toBe("canvas");
+  await expect(page.getByTestId("floating-toolbar")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("floating-toolbar")).toBeHidden();
 });
 
 test("tool tooltips show the key, every control has a name, and focus is visible", async ({ page }) => {

@@ -4,7 +4,7 @@ import { shapePath, TOPIC_SHAPES } from "@/features/mindmap/shapes";
 import { NodeToolbar, Position } from "@xyflow/react";
 import { useGestureSettled } from "./useGestureSettled";
 import { Choice } from "@/components/Choice";
-import { RowLabel, TOOLBAR_PANEL } from "@/components/ToolbarRow";
+import { PanelSizeToggle, RowLabel, TOOLBAR_COMPACT, TOOLBAR_PANEL } from "@/components/ToolbarRow";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ICON_DATA, TOPIC_ICONS } from "@/features/mindmap/iconData";
@@ -79,6 +79,7 @@ export function MapToolbar() {
   const t = useT();
   const topic = useUiStore((s) => s.topic);
   const editing = useUiStore((s) => s.editing);
+  const expanded = useUiStore((s) => s.formatExpanded);
   const settled = useGestureSettled();
   const map = useBoardStore((s) => {
     const item = topic ? s.doc.items[topic.mapId] : undefined;
@@ -116,14 +117,64 @@ export function MapToolbar() {
     </Button>
   );
 
+  const swatches = (
+    <div className="flex gap-1" role="group" aria-label={t("map.branchColor")}>
+      {BRANCH_HUES.map((hue) => (
+        <button
+          key={hue}
+          type="button"
+          className="size-5 rounded-full border"
+          style={{
+            background: HUE_TABLE[hue].base,
+            outline: current === hue ? "2px solid currentColor" : undefined,
+          }}
+          aria-label={hue}
+          title={hue}
+          data-testid={`branch-${hue}`}
+          onClick={() => setTopicColor(map.id, topic.topicId, current === hue ? undefined : hue)}
+        />
+      ))}
+    </div>
+  );
+
+  const boldItalic = (
+    <div className="flex gap-1" role="group" aria-label={t("map.textStyle")}>
+      {toggle(shown.options.bold, t("map.bold"), "topic-bold", <b>B</b>, () =>
+        setTopicText(map.id, topic.topicId, { bold: shown.options.bold ? false : true }),
+      )}
+      {toggle(own?.italic === true, t("map.italic"), "topic-italic", <i>I</i>, () =>
+        setTopicText(map.id, topic.topicId, { italic: own?.italic ? undefined : true }),
+      )}
+    </div>
+  );
+
+  const position = towardRootBelow ? Position.Bottom : Position.Top;
+  if (!expanded) {
+    return (
+      <NodeToolbar nodeId={topicKey(map.id, topic.topicId)} isVisible position={position} offset={20}>
+        <div
+          className={TOOLBAR_COMPACT}
+          data-testid="map-toolbar"
+          role="toolbar"
+          aria-label={t("map.toolbar")}
+        >
+          {boldItalic}
+          {swatches}
+          <PanelSizeToggle />
+        </div>
+      </NodeToolbar>
+    );
+  }
+
   return (
-    <NodeToolbar
-      nodeId={topicKey(map.id, topic.topicId)}
-      isVisible
-      position={towardRootBelow ? Position.Bottom : Position.Top}
-      offset={20}
-    >
-      <div className={TOOLBAR_PANEL} data-testid="map-toolbar" role="toolbar" aria-label={t("map.toolbar")}>
+    <NodeToolbar nodeId={topicKey(map.id, topic.topicId)} isVisible position={position} offset={20}>
+      <div
+        className={`${TOOLBAR_PANEL} relative`}
+        data-testid="map-toolbar"
+        role="toolbar"
+        aria-label={t("map.toolbar")}
+      >
+        <PanelSizeToggle className="absolute end-1 top-1 size-6" />
         <RowLabel>{t("map.rowLayout")}</RowLabel>
         <div>
           <Choice
@@ -308,23 +359,7 @@ export function MapToolbar() {
           </Popover>
         </div>
         <RowLabel>{t("map.branchColor")}</RowLabel>
-        <div className="flex gap-1" role="group" aria-label={t("map.branchColor")}>
-          {BRANCH_HUES.map((hue) => (
-            <button
-              key={hue}
-              type="button"
-              className="size-5 rounded-full border"
-              style={{
-                background: HUE_TABLE[hue].base,
-                outline: current === hue ? "2px solid currentColor" : undefined,
-              }}
-              aria-label={hue}
-              title={hue}
-              data-testid={`branch-${hue}`}
-              onClick={() => setTopicColor(map.id, topic.topicId, current === hue ? undefined : hue)}
-            />
-          ))}
-        </div>
+        {swatches}
         <RowLabel>{t("map.rowBranches")}</RowLabel>
         <div className="flex gap-2">
           <Button

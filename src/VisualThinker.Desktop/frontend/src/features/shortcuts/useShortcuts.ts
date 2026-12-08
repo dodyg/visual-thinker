@@ -13,7 +13,11 @@ export function useShortcuts(): void {
         if (handlePresentationKey(e)) e.preventDefault();
         return;
       }
-      if (e.key === "Escape") escapeToCanvas(e.target);
+      // Escape in the palette or format bar only hands focus back to the canvas; the selection stays.
+      if (e.key === "Escape" && escapeToCanvas(e.target)) {
+        e.preventDefault();
+        return;
+      }
       if (handleKey(e)) e.preventDefault();
     };
     window.addEventListener("keydown", onKey);

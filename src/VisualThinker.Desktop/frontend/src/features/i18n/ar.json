@@ -414,6 +414,8 @@
   "fmt.cornerRound": "دائرية بالكامل",
   "fmt.rowStyle": "النمط",
   "fmt.closePanel": "إغلاق لوحة التنسيق",
+  "fmt.expandPanel": "عرض كل خيارات التنسيق",
+  "fmt.collapsePanel": "عرض خيارات تنسيق أقل",
   "fmt.rowBorder": "الحد",
   "fmt.rowCorners": "الزوايا",
   "fmt.rowEffects": "التأثيرات",

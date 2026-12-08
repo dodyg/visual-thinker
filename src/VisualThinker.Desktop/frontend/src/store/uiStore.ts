@@ -69,6 +69,9 @@ export interface UiStore {
   hoverId: Id | null;
   /** True after items were moved: the formatting toolbar stays hidden until the selection changes or is clicked. */
   toolbarHidden: boolean;
+  /** Format panels: false shows the compact form (the common operations, no labels), true the full labelled panel. Remembered. */
+  formatExpanded: boolean;
+  setFormatExpanded(expanded: boolean): void;
   /** Alignment guides and equal-spacing markers shown while dragging. */
   guides: Guide[];
   gapMarkers: GapMarker[];
@@ -129,6 +132,16 @@ export interface UiStore {
   startEditing(id: Id, seed?: string): void;
 }
 
+const FORMAT_EXPANDED_KEY = "vt.formatExpanded";
+
+function readFormatExpanded(): boolean {
+  try {
+    return localStorage.getItem(FORMAT_EXPANDED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export const useUiStore = create<UiStore>()((set) => ({
   tool: "select",
   shapeKind: "rectangle",
@@ -142,6 +155,15 @@ export const useUiStore = create<UiStore>()((set) => ({
   labelEditT: null,
   hoverId: null,
   toolbarHidden: false,
+  formatExpanded: readFormatExpanded(),
+  setFormatExpanded: (formatExpanded) => {
+    try {
+      localStorage.setItem(FORMAT_EXPANDED_KEY, formatExpanded ? "1" : "0");
+    } catch {
+      /* storage unavailable: the choice lasts for this session only */
+    }
+    set({ formatExpanded });
+  },
   guides: [],
   gapMarkers: [],
   theme: "light",
@@ -212,7 +234,8 @@ export function soleConnector(next: Set<Id>, prev: ReadonlySet<Id>, items: Recor
   const newItems = others.filter((id) => !prev.has(id));
   const newConnectors = connectors.filter((id) => !prev.has(id));
   // Only a connector was just picked (a click, Shift+click): it replaces what was selected.
-  if (newItems.length === 0 && newConnectors.length > 0) return new Set([newConnectors[newConnectors.length - 1]!]);
+  if (newItems.length === 0 && newConnectors.length > 0)
+    return new Set([newConnectors[newConnectors.length - 1]!]);
   // Items were picked (a click, a marquee, a paste): connectors do not come along.
   if (others.length > 0) return new Set(others);
   return new Set([newConnectors[newConnectors.length - 1] ?? connectors[0]!]);

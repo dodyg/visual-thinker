@@ -1,4 +1,5 @@
 import { useT } from "@/features/i18n/i18n";
+import { focusCanvas } from "@/features/shortcuts/focusRegions";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { TEXT_PADDING_X } from "@/geometry/autogrow";
 import { shapePath } from "@/geometry/shapes";
@@ -93,7 +94,7 @@ export function TextEditor({ item }: TextEditorProps) {
       quickAddAndEdit(item.id, arrow);
     } else if (e.key === "Escape") {
       e.preventDefault();
-      useUiStore.setState({ toolbarHidden: true }); // keep the toolbar away until the selection changes
+      focusCanvas();
       finish();
     } else if (rich.formatKey(e)) {
       // handled (bold, italic, strike or link box)

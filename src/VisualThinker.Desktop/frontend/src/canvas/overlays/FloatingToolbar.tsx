@@ -3,7 +3,7 @@ import { useGestureSettled } from "./useGestureSettled";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Choice } from "@/components/Choice";
-import { RowLabel } from "@/components/ToolbarRow";
+import { PanelSizeToggle, RowLabel, TOOLBAR_COMPACT } from "@/components/ToolbarRow";
 import { ShapeIcon } from "@/components/ShapeIcon";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -108,27 +108,28 @@ function TextColorPicker({
       <PopoverContent className="w-auto p-2" data-testid="text-color-picker">
         {/* Light (Soft), mid (Base) and dark (Strong) shade of every hue, so text can be white or any tint. */}
         <div className="grid grid-cols-10 gap-1.5" role="group" aria-label={t("fmt.textColor")}>
-          {(["soft", "base", "strong"] as const).flatMap((shade) =>
-            HUE_ORDER.map((hue) => `${hue}.${shade}` as ColorRef),
-          ).map((ref) => {
-            const hue = ref;
-            return (
-              <button
-                key={ref}
-                type="button"
-                className="size-5 rounded-full border"
-                style={{
-                  background: resolveColor(ref, theme, "text") ?? undefined,
-                  boxShadow: color === ref ? "0 0 0 2px var(--background), 0 0 0 4px var(--ring)" : undefined,
-                }}
-                aria-label={hue}
-                aria-pressed={color === ref}
-                title={hue}
-                data-testid={`text-hue-${hue}`}
-                onClick={() => choose(ref)}
-              />
-            );
-          })}
+          {(["soft", "base", "strong"] as const)
+            .flatMap((shade) => HUE_ORDER.map((hue) => `${hue}.${shade}` as ColorRef))
+            .map((ref) => {
+              const hue = ref;
+              return (
+                <button
+                  key={ref}
+                  type="button"
+                  className="size-5 rounded-full border"
+                  style={{
+                    background: resolveColor(ref, theme, "text") ?? undefined,
+                    boxShadow:
+                      color === ref ? "0 0 0 2px var(--background), 0 0 0 4px var(--ring)" : undefined,
+                  }}
+                  aria-label={hue}
+                  aria-pressed={color === ref}
+                  title={hue}
+                  data-testid={`text-hue-${hue}`}
+                  onClick={() => choose(ref)}
+                />
+              );
+            })}
         </div>
         <Button
           size="sm"
@@ -151,6 +152,7 @@ export function FloatingToolbar() {
   const selection = useUiStore((s) => s.selection);
   const settled = useGestureSettled();
   const editing = useUiStore((s) => s.editing);
+  const expanded = useUiStore((s) => s.formatExpanded);
   const connecting = useUiStore((s) => s.tool === "connector"); // picking connector ends: no format panel
   const items = useBoardStore((s) => s.doc.items);
 
@@ -170,6 +172,53 @@ export function FloatingToolbar() {
   const hasCorners = shapes.some((x) => x.kind === "rectangle" || x.kind === "roundedRectangle");
   const opacityPct = Math.round(style.opacity * 100);
 
+  if (!expanded) {
+    return (
+      <NodeToolbar nodeId={[...selection]} isVisible position={Position.Top} offset={12}>
+        <div
+          className={TOOLBAR_COMPACT}
+          data-testid="floating-toolbar"
+          role="toolbar"
+          aria-label={t("a11y.format")}
+        >
+          <ColorPicker ids={ids} />
+          <Toggle
+            size="sm"
+            pressed={text.bold === true}
+            aria-label={t("fmt.bold")}
+            title={t("fmt.bold")}
+            data-testid="bold"
+            onPressedChange={(on) => updateTextStyle(ids, on ? { bold: true } : { bold: undefined })}
+          >
+            <Bold />
+          </Toggle>
+          <Toggle
+            size="sm"
+            pressed={text.italic === true}
+            aria-label={t("fmt.italic")}
+            title={t("fmt.italic")}
+            data-testid="italic"
+            onPressedChange={(on) => updateTextStyle(ids, on ? { italic: true } : { italic: undefined })}
+          >
+            <Italic />
+          </Toggle>
+          <PanelSizeToggle />
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="size-6"
+            aria-label={t("fmt.closePanel")}
+            title={t("fmt.closePanel")}
+            data-testid="floating-toolbar-close"
+            onClick={() => setClosedFor(selection)}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+      </NodeToolbar>
+    );
+  }
+
   return (
     <NodeToolbar nodeId={[...selection]} isVisible position={Position.Top} offset={12}>
       <div
@@ -178,6 +227,7 @@ export function FloatingToolbar() {
         role="toolbar"
         aria-label={t("a11y.format")}
       >
+        <PanelSizeToggle className="absolute end-8 top-1 size-6" />
         <Button
           size="icon-sm"
           variant="ghost"
