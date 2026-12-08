@@ -141,7 +141,9 @@ test("dragging a topic onto another re-parents it; refused and empty drops snap 
   await expect(page.getByTestId("topic-drop-target")).toBeVisible();
   await up();
   expect(await parentOf("c")).toBe("b");
-  await expect(panel).toBeVisible();
+  await expect(panel).toBeHidden(); // stays hidden after the drop
+  await page.getByTestId("topic-c").click();
+  await expect(panel).toBeVisible(); // selecting again shows it
 
   // a onto its own child a1: refused, nothing changes.
   up = await drag(page, "a", await center(page, "a1"));

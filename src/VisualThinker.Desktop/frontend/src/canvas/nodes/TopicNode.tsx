@@ -1,5 +1,5 @@
-import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { memo, useRef, useState } from "react";
+import { Handle, Position, useReactFlow, type NodeProps } from "@xyflow/react";
+import { memo, useEffect, useRef, useState } from "react";
 import { mapBounds, mapLayout } from "@/features/mindmap/geometry";
 import { hiddenCount, isInBranch } from "@/features/mindmap/model";
 import type { MindMapItem } from "@/model/types";
@@ -35,6 +35,10 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
   const mapSelected = useUiStore((s) => s.selection.has(mapId));
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
   const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const { getViewport } = useReactFlow();
+  const endDrag = useRef<(() => void) | null>(null);
+  // An unmount mid-drag (board replaced, topic deleted) must not leave window listeners or the drop highlight behind.
+  useEffect(() => () => endDrag.current?.(), []);
   if (!map || map.type !== "mindmap" || !map.topics[topicId]) return null;
 
   const isRoot = topicId === map.rootId;
@@ -50,6 +54,7 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
     if (e.button !== 0 || editing) return;
     selectTopic(mapId, topicId);
     if (isRoot || map.locked) return;
+    const zoom = getViewport().zoom || 1;
     start.current = { x: e.clientX, y: e.clientY, moved: false };
     const move = (ev: PointerEvent) => {
       const s = start.current;
@@ -58,7 +63,7 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
       const dy = ev.clientY - s.y;
       if (!s.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       s.moved = true;
-      setOffset({ x: dx, y: dy });
+      setOffset({ x: dx / zoom, y: dy / zoom }); // the node lives in the zoomed viewport
       const over = topicUnder(ev.clientX, ev.clientY, key);
       const parsed = over ? parseTopicKey(over) : null;
       const target = parsed && parsed.mapId === mapId ? parsed.topicId : null;
@@ -66,19 +71,33 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
       const ok = target !== null && cur?.type === "mindmap" && !isInBranch(cur, topicId, target);
       useUiStore.getState().setTopicDrop({ mapId, dragId: topicId, overId: ok ? target : null });
     };
-    const up = (ev: PointerEvent) => {
+    const finish = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-      const drop = useUiStore.getState().topicDrop;
-      if (ev.type === "pointerup" && start.current?.moved && drop?.overId) moveTopic(mapId, topicId, drop.overId);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", onKey);
+      endDrag.current = null;
+      const moved = start.current?.moved;
       start.current = null;
       setOffset(null);
-      useUiStore.getState().setTopicDrop(null);
+      // After a drag the panel stays away until the selection changes (as after typing in an editor).
+      useUiStore.setState(moved ? { topicDrop: null, toolbarHidden: true } : { topicDrop: null });
     };
+    const up = () => {
+      const drop = useUiStore.getState().topicDrop;
+      const moved = start.current?.moved;
+      finish();
+      if (moved && drop?.overId) moveTopic(mapId, topicId, drop.overId);
+    };
+    const cancel = () => finish();
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") finish();
+    };
+    endDrag.current = finish;
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", onKey);
   };
 
   // The selected map shows its bounding box as a group outline, drawn from the root node (the map is centred on it).
