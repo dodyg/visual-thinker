@@ -226,3 +226,21 @@ test("navigating topics by keyboard hides the format panel until a click selects
   await topic(page, "b").click();
   await expect(panel).toBeVisible();
 });
+
+test("F6 brings back a format panel hidden by keyboard navigation and focuses it", async ({ page }) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await page.keyboard.press("m");
+  await page.mouse.click(box.x + 400, box.y + 300);
+  await page.keyboard.press("Escape");
+  await seed(page, [["a", "root"]]);
+  const panel = page.getByTestId("map-toolbar");
+  await topic(page, "a").click();
+  await page.keyboard.press("ArrowLeft");
+  await expect(panel).toBeHidden();
+  await page.keyboard.press("F6");
+  await expect(panel).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement?.closest('[role="toolbar"]') !== null)).toBe(true);
+  await page.keyboard.press("Escape"); // back to the canvas
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe("canvas");
+});

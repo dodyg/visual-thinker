@@ -1,3 +1,5 @@
+import { useUiStore } from "@/store/uiStore";
+
 // Keyboard navigation between the app's regions (P4-07): the tool palette, the canvas and the floating format bar.
 
 function regions(): HTMLElement[] {
@@ -28,7 +30,23 @@ function regionIndex(list: HTMLElement[]): number {
 }
 
 /** F6 / Shift+F6: moves focus to the next or previous region. Always handled, so the key never leaves the page. */
+const FORMAT_BUTTON = '[role="toolbar"] button, [role="toolbar"] [role="radio"]';
+
+/** Focuses the format bar once it has rendered (it mounts a frame after the store changes). */
+function focusFormatBar(triesLeft = 10): void {
+  const first = document.querySelector<HTMLElement>(FORMAT_BUTTON);
+  if (first) first.focus();
+  else if (triesLeft > 0) requestAnimationFrame(() => focusFormatBar(triesLeft - 1));
+}
+
 export function cycleFocus(direction: 1 | -1): boolean {
+  // A hidden format bar (after keyboard navigation, a drag or closing it) comes back with F6 and takes the focus.
+  const ui = useUiStore.getState();
+  if (ui.toolbarHidden && (ui.selection.size > 0 || ui.topic) && !document.querySelector(FORMAT_BUTTON)) {
+    useUiStore.setState({ toolbarHidden: false });
+    focusFormatBar();
+    return true;
+  }
   const list = regions();
   if (list.length === 0) return true;
   const current = regionIndex(list);
