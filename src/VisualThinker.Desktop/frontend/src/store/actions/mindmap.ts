@@ -4,7 +4,7 @@ import type { Hue, Id, Label, MindMapItem, TopicPattern, TopicShape, TopicText }
 import { getMeasurer } from "@/canvas/measurer";
 import { mapLayout } from "@/features/mindmap/geometry";
 import { navigateTopic, selectionAfterRemoval, type ArrowKey } from "@/features/mindmap/keyboard";
-import { addChild, addSibling, removeBranch, reparent, toggleCollapse } from "@/features/mindmap/model";
+import { addChild, addSibling, children, removeBranch, reparent, toggleCollapse } from "@/features/mindmap/model";
 import { deleteItems } from "./items";
 import { useBoardStore } from "../boardStore";
 import { topicKey, useUiStore } from "../uiStore";
@@ -127,6 +127,17 @@ export function moveTopic(mapId: Id, topicId: Id, newParentId: Id): boolean {
   return updateMap(mapId, "Move topic", (m) => {
     const count = Object.values(m.topics).filter((t) => t.parentId === newParentId).length;
     return reparent(m, topicId, newParentId, count);
+  });
+}
+
+/** Moves a topic with its branch next to `targetId` (same parent), before or after it. False when refused. */
+export function moveTopicBeside(mapId: Id, topicId: Id, targetId: Id, where: "before" | "after"): boolean {
+  return updateMap(mapId, "Reorder topic", (m) => {
+    const parentId = m.topics[targetId]?.parentId;
+    if (!parentId) return null; // the root has no siblings
+    const others = children(m, parentId).filter((t) => t.id !== topicId);
+    const at = others.findIndex((t) => t.id === targetId) + (where === "after" ? 1 : 0);
+    return reparent(m, topicId, parentId, at);
   });
 }
 

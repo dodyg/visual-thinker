@@ -56,7 +56,8 @@ export interface UiStore {
   /** Link mode: the topic a cross-link is being drawn from; the next topic or shape clicked is its other end. */
   linkFrom: { mapId: Id; topicId: Id } | null;
   /** While a topic is dragged to re-parent it: the topic under the pointer (a drop target), if valid. */
-  topicDrop: { mapId: Id; dragId: Id; overId: Id | null } | null;
+  /** A topic drag: dropping over `overId` makes the dragged topic its child, or its sibling just before/after it. */
+  topicDrop: { mapId: Id; dragId: Id; overId: Id | null; place: "child" | "before" | "after" } | null;
   /** Item being edited; a mind map topic is "mapId:topicId" (see topicKey). */
   editing: Id | null;
   /** Group whose members can be selected one by one (entered by double-click). */

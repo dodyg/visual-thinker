@@ -5,7 +5,7 @@ import { hiddenCount, isInBranch } from "@/features/mindmap/model";
 import type { MindMapItem } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import type { FlowItemNode } from "@/store/flowAdapter";
-import { editTopic, moveTopic, selectTopic } from "@/store/actions/mindmap";
+import { editTopic, moveTopic, moveTopicBeside, selectTopic } from "@/store/actions/mindmap";
 import { parseTopicKey, topicKey, useUiStore } from "@/store/uiStore";
 import { openLinkAt } from "@/features/richtext/openLink";
 import { badgeSideFor, TopicVisual } from "@/visuals/TopicVisual";
@@ -15,13 +15,17 @@ import { TopicEditor } from "../overlays/TopicEditor";
 const DRAG_THRESHOLD = 4;
 
 /** The topic under the pointer other than `selfKey`, found through the DOM (the dragged node follows the pointer). */
-function topicUnder(x: number, y: number, selfKey: string): string | null {
+function topicUnder(x: number, y: number, selfKey: string): { key: string; rect: DOMRect } | null {
   for (const el of document.elementsFromPoint(x, y)) {
-    const key = el.closest("[data-topic-key]")?.getAttribute("data-topic-key");
-    if (key && key !== selfKey) return key;
+    const node = el.closest("[data-topic-key]");
+    const key = node?.getAttribute("data-topic-key");
+    if (node && key && key !== selfKey) return { key, rect: node.getBoundingClientRect() };
   }
   return null;
 }
+
+/** Outer share of a topic (along the siblings' axis) where a drop becomes a sibling instead of a child. */
+const EDGE_BAND = 0.3;
 
 export const TopicNode = memo(function TopicNode({ data, width, height, selected }: NodeProps<FlowItemNode>) {
   const mapId = data.itemId;
@@ -31,7 +35,10 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
   const theme = useUiStore((s) => s.theme);
   useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const editing = useUiStore((s) => s.editing === key);
-  const dropTarget = useUiStore((s) => s.topicDrop?.overId === topicId && s.topicDrop.mapId === mapId);
+  const dropPlace = useUiStore((s) =>
+    s.topicDrop?.overId === topicId && s.topicDrop.mapId === mapId ? s.topicDrop.place : null,
+  );
+  const dropTarget = dropPlace === "child";
   const mapSelected = useUiStore((s) => s.selection.has(mapId));
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
   const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -65,11 +72,21 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
       s.moved = true;
       setOffset({ x: dx / zoom, y: dy / zoom }); // the node lives in the zoomed viewport
       const over = topicUnder(ev.clientX, ev.clientY, key);
-      const parsed = over ? parseTopicKey(over) : null;
+      const parsed = over ? parseTopicKey(over.key) : null;
       const target = parsed && parsed.mapId === mapId ? parsed.topicId : null;
       const cur = useBoardStore.getState().doc.items[mapId];
       const ok = target !== null && cur?.type === "mindmap" && !isInBranch(cur, topicId, target);
-      useUiStore.getState().setTopicDrop({ mapId, dragId: topicId, overId: ok ? target : null });
+      // Near a non-root topic's edge the drop is beside it (reorders siblings); in its middle it nests under it.
+      let place: "child" | "before" | "after" = "child";
+      if (ok && over && target !== cur.rootId) {
+        const vertical = cur.layout === "down"; // siblings spread left-to-right instead of top-to-bottom
+        const frac = vertical
+          ? (ev.clientX - over.rect.left) / over.rect.width
+          : (ev.clientY - over.rect.top) / over.rect.height;
+        if (frac < EDGE_BAND) place = "before";
+        else if (frac > 1 - EDGE_BAND) place = "after";
+      }
+      useUiStore.getState().setTopicDrop({ mapId, dragId: topicId, overId: ok ? target : null, place });
     };
     const finish = () => {
       window.removeEventListener("pointermove", move);
@@ -87,7 +104,10 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
       const drop = useUiStore.getState().topicDrop;
       const moved = start.current?.moved;
       finish();
-      if (moved && drop?.overId) moveTopic(mapId, topicId, drop.overId);
+      if (moved && drop?.overId) {
+        if (drop.place === "child") moveTopic(mapId, topicId, drop.overId);
+        else moveTopicBeside(mapId, topicId, drop.overId, drop.place);
+      }
     };
     const cancel = () => finish();
     const onKey = (ev: KeyboardEvent) => {
@@ -150,6 +170,18 @@ export const TopicNode = memo(function TopicNode({ data, width, height, selected
           hidden={hidden}
           badgeSide={rect ? badgeSideFor(map, rect) : "right"}
         />
+        {dropPlace && dropPlace !== "child" && (
+          <line
+            {...(map.layout === "down"
+              ? { x1: dropPlace === "before" ? -6 : w + 6, x2: dropPlace === "before" ? -6 : w + 6, y1: -3, y2: h + 3 }
+              : { y1: dropPlace === "before" ? -6 : h + 6, y2: dropPlace === "before" ? -6 : h + 6, x1: -3, x2: w + 3 })}
+            stroke="#16a34a"
+            strokeWidth={3}
+            strokeLinecap="round"
+            data-testid="topic-drop-line"
+            data-place={dropPlace}
+          />
+        )}
         {(selected || dropTarget) && (
           <rect
             x={-3}

@@ -160,3 +160,49 @@ test("dragging a topic onto another re-parents it; refused and empty drops snap 
   await page.keyboard.press("Control+z");
   await expect.poll(parentOf.bind(null, "c")).toBe(mapRoot);
 });
+
+test("dragging a topic onto the edge of a sibling reorders it instead of nesting", async ({ page }) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await page.keyboard.press("m");
+  await page.mouse.click(box.x + 400, box.y + 300);
+  await page.keyboard.press("Escape");
+  await seed(page, [
+    ["a", "root"],
+    ["b", "root"],
+    ["c", "root"],
+  ]);
+  const order = async () => {
+    const m = (await theMap(page))!;
+    return Object.values(m.topics)
+      .filter((t) => t.parentId === m.rootId)
+      .sort((x, y) => x.order - y.order)
+      .map((t) => t.id);
+  };
+  const before = await order();
+  expect(before).toEqual(["a", "b", "c"]);
+
+  // c onto the top edge of a: a drop line shows, and c lands first.
+  const a = (await topic(page, "a").boundingBox())!;
+  let up = await drag(page, "c", { x: a.x + a.width / 2, y: a.y + 2 });
+  await expect(page.getByTestId("topic-drop-line")).toHaveAttribute("data-place", "before");
+  await expect(page.getByTestId("topic-drop-target")).toHaveCount(0);
+  await up();
+  expect(await order()).toEqual(["c", "a", "b"]);
+
+  // a onto the bottom edge of b: a lands after b, still a child of the root.
+  await expect(async () => {
+    const first = await topic(page, "b").boundingBox();
+    await page.waitForTimeout(100);
+    expect(await topic(page, "b").boundingBox()).toEqual(first); // the relayout has settled
+  }).toPass();
+  const b = (await topic(page, "b").boundingBox())!;
+  up = await drag(page, "a", { x: b.x + b.width / 2, y: b.y + b.height - 2 });
+  await expect(page.getByTestId("topic-drop-line")).toHaveAttribute("data-place", "after");
+  await up();
+  expect(await order()).toEqual(["c", "b", "a"]);
+
+  // One undo puts the last move back.
+  await page.keyboard.press("Control+z");
+  await expect.poll(order).toEqual(["c", "a", "b"]);
+});
