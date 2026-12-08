@@ -108,9 +108,22 @@ export function reconnectEnd(id: Id, end: "source" | "target", to: EndRef): bool
   if (cur.itemId === next.itemId && cur.side === next.side) return false;
   useBoardStore.getState().apply("Reconnect", (d) => {
     const item = d.items[id];
-    if (item?.type === "connector") item[end] = next;
+    if (item?.type === "connector") {
+      item[end] = next;
+      delete item.bend; // the dragged route was for the old ends
+    }
   });
   return true;
+}
+
+/** Bends a connector's route through `bend` (or back to the automatic route when undefined); ends stay attached. */
+export function setConnectorBend(id: Id, bend: Point | undefined): void {
+  useBoardStore.getState().apply("Bend connector", (d) => {
+    const item = d.items[id];
+    if (item?.type !== "connector") return;
+    if (bend) item.bend = { x: bend.x, y: bend.y };
+    else delete item.bend;
+  });
 }
 
 /** Changes the look of connectors (one undo step). */
@@ -119,7 +132,9 @@ export function updateConnectors(ids: Iterable<Id>, patch: ConnectorStyle): void
   useBoardStore.getState().apply("Change connector", (d) => {
     for (const id of list) {
       const item = d.items[id];
-      if (item?.type === "connector") Object.assign(item, patch);
+      if (item?.type !== "connector") continue;
+      Object.assign(item, patch);
+      if (patch.routing) delete item.bend; // a bend only suits the routing it was dragged for
     }
   });
 }

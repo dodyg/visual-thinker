@@ -55,16 +55,18 @@ export interface ConnectorLayout {
   endMarker: MarkerShape | null;
 }
 
-type EndSpec = Pick<ConnectorItem, "routing" | "start" | "end" | "strokeWidth"> & {
+type EndSpec = Pick<ConnectorItem, "routing" | "start" | "end" | "strokeWidth" | "bend"> & {
   source: { side?: Side };
   target: { side?: Side };
 };
 
-function elbowRoute(src: Rect, tgt: Rect, sides: [Side, Side], obstacles: Rect[]) {
+function elbowRoute(src: Rect, tgt: Rect, sides: [Side, Side], obstacles: Rect[], bend?: Point) {
   const [a, b] = sides;
   const from = anchorPoint(src, a);
   const to = anchorPoint(tgt, b);
-  const initial = elbowPoints(from, a, to, b);
+  const initial = elbowPoints(from, a, to, b, bend);
+  // A route the user dragged is kept wherever it clears the two joined shapes; other items do not push it away.
+  if (bend && !blocks(initial, src) && !blocks(initial, tgt)) return { points: initial, radius: ELBOW_RADIUS };
   const stub = (p: Point, side: Side, length: number) => {
     const dir = outward(side);
     return { x: p.x + dir.x * length, y: p.y + dir.y * length };
@@ -100,7 +102,8 @@ export function layoutConnector(c: EndSpec, src: Rect, tgt: Rect, obstacles: Rec
   if (c.source.side) pinned.source = c.source.side;
   if (c.target.side) pinned.target = c.target.side;
   let sides = autoSides(src, tgt, pinned);
-  let route = c.routing === "elbow" ? elbowRoute(src, tgt, sides, obstacles) : null;
+  let route = c.routing === "elbow" ? elbowRoute(src, tgt, sides, obstacles, c.bend) : null;
+  if (!route && c.routing === "elbow" && c.bend) route = elbowRoute(src, tgt, sides, obstacles);
   if (!route && c.routing === "elbow") {
     // A nearby box can cover an automatic port. Try other ports, keeping any explicitly pinned side.
     const all: Side[] = ["right", "left", "bottom", "top"];
@@ -122,7 +125,7 @@ export function layoutConnector(c: EndSpec, src: Rect, tgt: Rect, obstacles: Rec
   const to = anchorPoint(tgt, toSide);
   const full = route
     ? roundedElbow(route.points, route.radius)
-    : connectorPath(c.routing, from, fromSide, to, toSide);
+    : connectorPath(c.routing, from, fromSide, to, toSide, c.bend);
 
   const startTan = full.tangentAt(0);
   const endTan = full.tangentAt(1);
@@ -144,6 +147,7 @@ export function layoutConnector(c: EndSpec, src: Rect, tgt: Rect, obstacles: Rec
             fromSide,
             { x: to.x - endTan.x * i1, y: to.y - endTan.y * i1 },
             toSide,
+            c.bend,
           );
   // The rounded orthogonal route stays inside the bounds of its vertices, even on very long detours.
   let elbowBounds: Rect | undefined;

@@ -133,6 +133,8 @@ export interface ConnectorItem {
   strokeWidth: 1 | 2 | 3 | 4;
   strokeStyle: "solid" | "dashed" | "dotted";
   label?: { text: Label; t: number /* 0..1 along path, default 0.5 */ };
+  /** A point the route is bent through (set by dragging the line); both ends stay attached. Unset = automatic route. */
+  bend?: { x: number; y: number };
 }
 
 export interface Topic {

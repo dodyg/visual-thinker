@@ -241,6 +241,7 @@
   "map.patternShort": "النمط",
   "map.iconShort": "أيقونة",
   "conn.unpin": "جوانب تلقائية",
+  "conn.resetRoute": "إعادة ضبط المسار",
   "marker.none": "بلا",
   "marker.arrow": "سهم",
   "marker.triangle": "مثلث",

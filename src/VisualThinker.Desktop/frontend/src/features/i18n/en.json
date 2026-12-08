@@ -241,6 +241,7 @@
   "map.patternShort": "Pattern",
   "map.iconShort": "Icon",
   "conn.unpin": "Auto sides",
+  "conn.resetRoute": "Reset route",
   "marker.none": "None",
   "marker.arrow": "Arrow",
   "marker.triangle": "Triangle",
