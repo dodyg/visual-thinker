@@ -86,7 +86,8 @@ describe("rich text in sticky notes", () => {
     document.execCommand = exec as typeof document.execCommand;
     fireEvent.paste(screen.getByTestId("text-editor"), {
       clipboardData: {
-        getData: (type: string) => (type === "text/html" ? '<b>x</b><script>1</script><a href="javascript:alert(1)">y</a>' : ""),
+        getData: (type: string) =>
+          type === "text/html" ? '<b>x</b><script>1</script><a href="javascript:alert(1)">y</a>' : "",
       },
     });
     expect(exec).toHaveBeenCalledWith("insertHTML", false, "<b>x</b>y");

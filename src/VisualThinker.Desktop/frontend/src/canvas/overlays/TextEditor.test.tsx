@@ -110,9 +110,14 @@ describe("TextEditor", () => {
     const id = addShape("rectangle", 0, 0);
     open(id);
     const editor = screen.getByTestId("text-editor");
-    editor.innerHTML = "hi <b>there</b> <a href=\"https://a.io/\">link</a>";
+    editor.innerHTML = 'hi <b>there</b> <a href="https://a.io/">link</a>';
     fireEvent.input(editor);
-    expect(get(id).label).toEqual([{ t: "hi " }, { t: "there", b: true }, { t: " " }, { t: "link", href: "https://a.io/" }]);
+    expect(get(id).label).toEqual([
+      { t: "hi " },
+      { t: "there", b: true },
+      { t: " " },
+      { t: "link", href: "https://a.io/" },
+    ]);
     fireEvent.keyDown(editor, { key: "k", ctrlKey: true });
     expect(screen.getByTestId("link-input")).toBeTruthy();
     fireEvent.keyDown(screen.getByTestId("link-input"), { key: "Escape" });

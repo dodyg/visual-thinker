@@ -74,7 +74,9 @@ export function ItemContextMenu({ children }: { children: ReactNode }) {
               {t("map.menuAddSibling")}
             </ContextMenuItem>
             <ContextMenuItem
-              onSelect={() => useUiStore.getState().setLinkFrom({ mapId: topic.mapId, topicId: topic.topicId })}
+              onSelect={() =>
+                useUiStore.getState().setLinkFrom({ mapId: topic.mapId, topicId: topic.topicId })
+              }
               data-testid="topic-link"
             >
               {t("map.link")}
