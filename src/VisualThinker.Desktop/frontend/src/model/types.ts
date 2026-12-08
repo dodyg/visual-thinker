@@ -29,7 +29,13 @@ export type Hue =
   | "peach"
   | "violet"
   | "plum"
-  | "steel";
+  | "steel"
+  | "crimson"
+  | "amber"
+  | "emerald"
+  | "ocean"
+  | "orchid"
+  | "ember";
 export type Shade = "soft" | "base" | "strong";
 export type StickyColor = "butter" | "peach" | "blush" | "lilac" | "sky" | "mint" | "pistachio" | "paper";
 /** 'sky.soft' | '#A1B2C3' (custom) | 'none' */
