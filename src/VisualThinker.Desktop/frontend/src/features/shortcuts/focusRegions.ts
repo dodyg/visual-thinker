@@ -60,10 +60,14 @@ export function focusCanvas(): void {
   document.getElementById("canvas")?.focus();
 }
 
-/** Escape inside the palette or the format bar hands focus back to the canvas. Returns true when it did. */
+/**
+ * Escape inside the palette or the format bar hands focus back to the canvas. From the format bar it also closes the
+ * bar, but the selection stays so the item keeps focus (F6 brings the bar back). Returns true when it did.
+ */
 export function escapeToCanvas(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   if (!target.closest('[data-testid="tool-palette"], [role="toolbar"]')) return false;
+  if (target.closest('[role="toolbar"]')) useUiStore.setState({ toolbarHidden: true });
   document.getElementById("canvas")?.focus();
   return true;
 }

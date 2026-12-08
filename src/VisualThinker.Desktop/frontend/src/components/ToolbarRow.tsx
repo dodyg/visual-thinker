@@ -27,7 +27,14 @@ export function PanelSizeToggle({ className }: { className?: string }) {
       aria-expanded={expanded}
       title={label}
       data-testid="format-expand"
-      onClick={() => useUiStore.getState().setFormatExpanded(!expanded)}
+      onClick={() => {
+        useUiStore.getState().setFormatExpanded(!expanded);
+        // The compact and full panels are different elements, so the clicked button unmounts and focus would fall to
+        // the page; hand it to the new toggle so Escape still counts as "inside the panel".
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLElement>('[data-testid="format-expand"]')?.focus(),
+        );
+      }}
     >
       {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
     </Button>

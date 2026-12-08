@@ -78,12 +78,16 @@ test("F6 cycles focus between the tool palette, the canvas and the format bar; E
   expect(await where()).toBe("palette");
   await page.keyboard.press("Escape");
   expect(await where()).toBe("canvas");
-  // Escape from the format bar keeps the selection (and so the bar); a second Escape on the canvas deselects.
+  // Escape from the format bar closes the bar but keeps the selection and canvas focus; F6 brings the bar back.
   await page.keyboard.press("F6");
   expect(await where()).toBe("format");
   await page.keyboard.press("Escape");
   expect(await where()).toBe("canvas");
+  await expect(page.getByTestId("floating-toolbar")).toBeHidden();
+  await page.keyboard.press("F6");
+  expect(await where()).toBe("format");
   await expect(page.getByTestId("floating-toolbar")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("floating-toolbar")).toBeHidden();
 });

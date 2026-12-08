@@ -48,3 +48,17 @@ test("shape panel is compact by default", async ({ page }) => {
   await page.getByTestId("format-expand").click();
   await expect(page.getByTestId("stroke-width")).toBeVisible();
 });
+
+test("Escape after expanding the mind map panel closes it and keeps the topic selected", async ({ page }) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await page.keyboard.press("m");
+  await page.mouse.click(box.x + 400, box.y + 300);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("format-expand").click();
+  await expect(page.getByTestId("map-layout")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("map-toolbar")).toBeHidden();
+  await expect(page.getByTestId("topic-selected")).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe("canvas");
+});
