@@ -269,6 +269,7 @@ function Canvas() {
       <ReactFlow
         className={connecting ? "connector-mode" : undefined}
         nodes={nodes}
+        elevateNodesOnSelect={false}
         edges={edges}
         edgeTypes={edgeTypes}
         onConnect={onConnect}
