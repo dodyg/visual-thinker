@@ -233,5 +233,7 @@ export function navigateSelected(key: ArrowKey): boolean {
   const to = navigateTopic(map, mapLayout(map, getMeasurer()), topic.topicId, key);
   // Arrows never nudge a map while one of its topics is selected, even when there is nowhere to go.
   if (to) useUiStore.getState().setTopic({ mapId: topic.mapId, topicId: to });
+  // Keyboard navigation keeps the format panel away until the selection is changed another way (click, marquee).
+  useUiStore.setState({ toolbarHidden: true });
   return true;
 }

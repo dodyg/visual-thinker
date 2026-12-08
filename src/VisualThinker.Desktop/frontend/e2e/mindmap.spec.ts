@@ -206,3 +206,23 @@ test("dragging a topic onto the edge of a sibling reorders it instead of nesting
   await page.keyboard.press("Control+z");
   await expect.poll(order).toEqual(["c", "a", "b"]);
 });
+
+test("navigating topics by keyboard hides the format panel until a click selects again", async ({ page }) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await page.keyboard.press("m");
+  await page.mouse.click(box.x + 400, box.y + 300);
+  await page.keyboard.press("Escape");
+  await seed(page, [
+    ["a", "root"],
+    ["b", "root"],
+  ]);
+  const panel = page.getByTestId("map-toolbar");
+  await topic(page, "a").click();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  await expect(panel).toBeHidden();
+  await topic(page, "b").click();
+  await expect(panel).toBeVisible();
+});
