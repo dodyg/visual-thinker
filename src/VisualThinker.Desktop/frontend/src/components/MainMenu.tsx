@@ -244,6 +244,15 @@ export function MainMenu() {
           </MenubarSub>
         </MenubarContent>
       </MenubarMenu>
+      <MenubarMenu>
+        <MenubarTrigger data-testid="menu-help">{t("menu.help")}</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem onSelect={() => useUiStore.getState().setShortcutsOpen(true)}>{t("sc.cheatSheet")}</MenubarItem>
+          <MenubarItem onSelect={() => useUiStore.getState().setAboutOpen(true)} data-testid="menu-about">
+            {t("help.about")}
+          </MenubarItem>
+        </MenubarContent>
+      </MenubarMenu>
     </Menubar>
   );
 }

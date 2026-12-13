@@ -92,6 +92,7 @@ export interface UiStore {
   searchOpen: boolean;
   readOnlyUntilEdit: boolean;
   shortcutsOpen: boolean;
+  aboutOpen: boolean;
   /** Recovery copies found at startup (a crashed session left them); null = none to offer. */
   recovered: RecoveredItem[] | null;
   setRecovered(items: RecoveredItem[] | null): void;
@@ -127,6 +128,7 @@ export interface UiStore {
   presentation: { slides: Slide[]; index: number } | null;
   setPresentation(p: UiStore["presentation"]): void;
   setShortcutsOpen(open: boolean): void;
+  setAboutOpen(open: boolean): void;
   setTool(tool: Tool, shapeKind?: ShapeKind): void;
   setSelection(ids: Iterable<Id>): void;
   setEditing(id: Id | null): void;
@@ -181,6 +183,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   searchOpen: false,
   readOnlyUntilEdit: false,
   shortcutsOpen: false,
+  aboutOpen: false,
   tidyDirection: "DOWN",
   recovered: null,
   setRecovered: (recovered) => set({ recovered }),
@@ -209,6 +212,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   presentation: null,
   setPresentation: (presentation) => set({ presentation }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
+  setAboutOpen: (open) => set({ aboutOpen: open }),
   setTool: (tool, shapeKind) =>
     set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind, connectorFrom: null })),
   setSelection: (ids) => {
