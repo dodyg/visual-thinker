@@ -147,31 +147,41 @@ export function buildPresentationHtml(input: PresentationHtmlInput): string {
   ].join("\n");
 }
 
-/** Saves the board's presentation (hidden slides left out) as a standalone HTML file. */
-export async function exportPresentationHtml(api: Api, suggestedName: string): Promise<boolean> {
+/**
+ * The board's presentation (hidden slides left out) as a standalone HTML page. When there is nothing to build, `error`
+ * is the message key to show: no slides (`present.empty`) or an empty board (`export.empty`).
+ */
+export function buildBoardPresentationHtml(title: string): { html: string } | { error: "present.empty" | "export.empty" } {
   const slides = plannedSlides()
     .filter((e) => !e.hidden)
     .map((e) => e.slide);
-  if (slides.length === 0) {
-    toast.info(t("present.empty"));
-    return false;
-  }
+  if (slides.length === 0) return { error: "present.empty" };
   const { doc } = useBoardStore.getState();
   const options = { ...currentOptions(), scope: "board" as const, padding: 0 as const, grid: false, background: "canvas" as const };
   const built = toSvg({ doc, options, selection: new Set(), measurer: getMeasurer(), imageHref: assetDataUri });
-  if (!built) {
-    toast.error(t("export.empty"));
+  if (!built) return { error: "export.empty" };
+  const { language } = useUiStore.getState();
+  return {
+    html: buildPresentationHtml({
+      svg: built.svg,
+      slides,
+      title,
+      background: built.background,
+      dark: options.theme === "dark",
+      rtl: language === "ar",
+    }),
+  };
+}
+
+/** Saves the board's presentation (hidden slides left out) as a standalone HTML file. */
+export async function exportPresentationHtml(api: Api, suggestedName: string): Promise<boolean> {
+  const built = buildBoardPresentationHtml(suggestedName);
+  if ("error" in built) {
+    if (built.error === "present.empty") toast.info(t("present.empty"));
+    else toast.error(t("export.empty"));
     return false;
   }
-  const { language } = useUiStore.getState();
-  const html = buildPresentationHtml({
-    svg: built.svg,
-    slides,
-    title: suggestedName,
-    background: built.background,
-    dark: options.theme === "dark",
-    rtl: language === "ar",
-  });
+  const html = built.html;
   try {
     const res = await api.exporter.exportText({ content: html, suggestedName, extension: "html" });
     if (res.status === "ok") {

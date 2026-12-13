@@ -186,3 +186,23 @@ test("a new link shows in the list at once even when the service list lags, and 
   await waitFor(() => expect(screen.queryByTestId("share-delete-abc")).toBeNull());
   expect(screen.getByTestId("share-delete-old")).toBeTruthy();
 });
+
+test("shares the presentation page when that kind is chosen", async () => {
+  const host = newHost({ signedIn: true });
+  open(host);
+  fireEvent.click(await screen.findByTestId("share-kind-presentation"));
+  fireEvent.click(screen.getByTestId("share-create"));
+  await screen.findByTestId("share-result");
+  const html = String((host.calls.find((c) => c.name === "createShare")!.req as { html: string }).html);
+  expect(html).toContain('id="slides"');
+});
+
+test("a board with nothing to present is not uploaded as a presentation", async () => {
+  useBoardStore.getState().load(defaultDocShape(false));
+  const host = newHost({ signedIn: true });
+  open(host);
+  fireEvent.click(await screen.findByTestId("share-kind-presentation"));
+  fireEvent.click(screen.getByTestId("share-create"));
+  expect((await screen.findByTestId("share-error")).textContent).toContain("nothing on the board to present");
+  expect(host.calls.some((c) => c.name === "createShare")).toBe(false);
+});

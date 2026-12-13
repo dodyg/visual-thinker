@@ -7,7 +7,7 @@ File > **Share online…** (also in the command palette) publishes the board as 
 
 1. First time: enter an email address, then the 8-digit code that arrives by mail. No account, no password. The app
    keeps a sign-in token (30 days) encrypted with Windows DPAPI in `%LOCALAPPDATA%\VisualThinker\share-token.bin`.
-2. Pick how long the link lasts (1, 3, 7, 14 or 30 days) and who can open it (anyone with the link, or a password of
+2. Pick what to share (the diagram viewer, or the presentation with its slides), how long the link lasts (1, 3, 7, 14 or 30 days) and who can open it (anyone with the link, or a password of
    6+ characters), then **Create link**. Copy the link.
 3. The dialog lists the person's active links and can delete them. **Sign out** forgets the token (and revokes it
    on the server when reachable).
@@ -41,7 +41,7 @@ deleted in the current session.
 | Piece | File |
 | --- | --- |
 | Dialog | `frontend/src/features/share/ShareDialog.tsx` |
-| Page HTML (shared with the export) | `buildBoardViewerHtml` in `features/export/exportViewerHtml.ts` |
+| Page HTML (shared with the exports) | `buildBoardViewerHtml` in `features/export/exportViewerHtml.ts`, `buildBoardPresentationHtml` in `features/presentation/exportHtml.ts` |
 | RPC service `share` | `src/VisualThinker.Desktop/Rpc/ShareService.cs` |
 | HTTP client, token store, address check | `src/VisualThinker.Share/` |
 | Tests | `ShareDialog.test.tsx`, `tests/VisualThinker.Share.Tests`, `tests/VisualThinker.Desktop.Tests/ShareServiceTests.cs` |

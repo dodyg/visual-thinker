@@ -436,7 +436,7 @@
   "file.share": "Share online…",
   "cmd.share": "Share diagram online…",
   "share.title": "Share online",
-  "share.description": "Publish the diagram as a web page at a link. The page is a copy: later edits are not shared.",
+  "share.description": "Publish the diagram or its presentation as a web page at a link. The page is a copy: later edits are not shared.",
   "share.offNotice": "Sharing is not set up in this copy of the app.",
   "share.privacy": "Sharing sends this diagram and your email address to the sharing service. Nothing is sent until you press a button here.",
   "share.email": "Your email",
@@ -478,5 +478,8 @@
   "share.error.email_domain_not_allowed": "Sharing is not available for this email domain.",
   "share.error.quota_exceeded": "You have too many active links. Delete one first.",
   "share.error.daily_limit": "Daily limit reached. Try again tomorrow.",
-  "share.error.unsupported": "Sharing needs Windows to keep your sign-in safe."
+  "share.error.unsupported": "Sharing needs Windows to keep your sign-in safe.",
+  "share.what": "Share as",
+  "share.kindDiagram": "Diagram",
+  "share.kindPresentation": "Presentation"
 }

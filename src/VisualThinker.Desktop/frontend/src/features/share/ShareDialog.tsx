@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { buildBoardViewerHtml } from "@/features/export/exportViewerHtml";
+import { buildBoardPresentationHtml } from "@/features/presentation/exportHtml";
 import { translate, useT, type StringKey } from "@/features/i18n/i18n";
 import { useApi, type Api } from "@/rpc/api";
 import { useUiStore } from "@/store/uiStore";
@@ -43,6 +44,8 @@ export function ShareDialog() {
   );
 }
 
+type Kind = "diagram" | "presentation";
+
 type Phase = "loading" | "off" | "email" | "code" | "ready";
 
 function ShareBody() {
@@ -52,6 +55,7 @@ function ShareBody() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [kind, setKind] = useState<Kind>("diagram");
   const [expiry, setExpiry] = useState<Expiry>("7d");
   const [protect, setProtect] = useState(false);
   const [password, setPassword] = useState("");
@@ -126,8 +130,16 @@ function ShareBody() {
   };
 
   const create = async () => {
-    const html = buildBoardViewerHtml(displayName);
-    if (!html) return setError(translate(useUiStore.getState().language, "export.empty"));
+    const lang = useUiStore.getState().language;
+    let html: string | null;
+    if (kind === "presentation") {
+      const built = buildBoardPresentationHtml(displayName);
+      if ("error" in built) return setError(translate(lang, built.error));
+      html = built.html;
+    } else {
+      html = buildBoardViewerHtml(displayName);
+      if (!html) return setError(translate(lang, "export.empty"));
+    }
     let share: Share | null = null;
     const ok = await run(async () => {
       const res = await api.share.createShare({
@@ -241,6 +253,24 @@ function ShareBody() {
 
       {phase === "ready" && (
         <>
+          <div className="flex items-center justify-between gap-3">
+            <Label>{t("share.what")}</Label>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={kind}
+              onValueChange={(v) => v && setKind(v as Kind)}
+              data-testid="share-kind"
+            >
+              <ToggleGroupItem value="diagram" data-testid="share-kind-diagram">
+                {t("share.kindDiagram")}
+              </ToggleGroupItem>
+              <ToggleGroupItem value="presentation" data-testid="share-kind-presentation">
+                {t("share.kindPresentation")}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
           <div className="flex items-center justify-between gap-3">
             <Label>{t("share.expiry")}</Label>
             <ToggleGroup
