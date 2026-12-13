@@ -297,6 +297,34 @@ function curved(from: Point, fromSide: Side, to: Point, toSide: Side): Segment[]
   ];
 }
 
+/** A smooth curve that leaves and enters perpendicular to the sides and passes through `via`. */
+function curvedVia(from: Point, fromSide: Side, via: Point, to: Point, toSide: Side): Segment[] {
+  const o1 = outward(fromSide);
+  const o2 = outward(toSide);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const n = Math.hypot(dx, dy) || 1;
+  const dir = { x: dx / n, y: dy / n }; // direction of travel through the via point
+  const k1 = Math.min(160, Math.max(32, dist(from, via) * 0.4));
+  const k2 = Math.min(160, Math.max(32, dist(via, to) * 0.4));
+  return [
+    {
+      kind: "C",
+      a: from,
+      c1: { x: from.x + o1.x * k1, y: from.y + o1.y * k1 },
+      c2: { x: via.x - dir.x * k1, y: via.y - dir.y * k1 },
+      b: via,
+    },
+    {
+      kind: "C",
+      a: via,
+      c1: { x: via.x + dir.x * k2, y: via.y + dir.y * k2 },
+      c2: { x: to.x + o2.x * k2, y: to.y + o2.y * k2 },
+      b: to,
+    },
+  ];
+}
+
 /** Drops repeated points and the middle point of three collinear ones. */
 function simplify(points: Point[]): Point[] {
   const out: Point[] = [];
@@ -315,7 +343,7 @@ function simplify(points: Point[]): Point[] {
 }
 
 /** Orthogonal route that leaves and enters perpendicular to the sides, with a STUB-long straight run at each end. */
-export function elbowPoints(from: Point, fromSide: Side, to: Point, toSide: Side): Point[] {
+export function elbowPoints(from: Point, fromSide: Side, to: Point, toSide: Side, via?: Point): Point[] {
   const o1 = outward(fromSide);
   const o2 = outward(toSide);
   const s1 = { x: from.x + o1.x * STUB, y: from.y + o1.y * STUB };
@@ -324,11 +352,15 @@ export function elbowPoints(from: Point, fromSide: Side, to: Point, toSide: Side
   const h2 = o2.y === 0;
   const mid: Point[] = [];
   if (h1 && h2) {
-    const mx = (s1.x + s2.x) / 2;
+    const mx = via ? via.x : (s1.x + s2.x) / 2;
     mid.push({ x: mx, y: s1.y }, { x: mx, y: s2.y });
   } else if (!h1 && !h2) {
-    const my = (s1.y + s2.y) / 2;
+    const my = via ? via.y : (s1.y + s2.y) / 2;
     mid.push({ x: s1.x, y: my }, { x: s2.x, y: my });
+  } else if (via) {
+    // One horizontal and one vertical end: an S through the via point.
+    if (h1) mid.push({ x: via.x, y: s1.y }, { x: via.x, y: via.y }, { x: s2.x, y: via.y });
+    else mid.push({ x: s1.x, y: via.y }, { x: via.x, y: via.y }, { x: via.x, y: s2.y });
   } else if (h1) {
     mid.push({ x: s2.x, y: s1.y });
   } else {
@@ -373,14 +405,15 @@ export function connectorPath(
   fromSide: Side,
   to: Point,
   toSide: Side,
+  bend?: Point,
 ): ConnectorPath {
   switch (routing) {
     case "straight":
-      return build(straight(from, to));
+      return build(bend ? [...straight(from, bend), ...straight(bend, to)] : straight(from, to));
     case "curved":
-      return build(curved(from, fromSide, to, toSide));
+      return build(bend ? curvedVia(from, fromSide, bend, to, toSide) : curved(from, fromSide, to, toSide));
     case "elbow": {
-      const points = elbowPoints(from, fromSide, to, toSide);
+      const points = elbowPoints(from, fromSide, to, toSide, bend);
       return build(points.length < 2 ? straight(from, to) : rounded(points, ELBOW_RADIUS));
     }
   }

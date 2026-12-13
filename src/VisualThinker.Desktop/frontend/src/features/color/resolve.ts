@@ -1,8 +1,11 @@
 // Principle P-4: the model stores palette references; visuals receive resolved hex values for the current theme.
 import type { ColorRef, Hue, Shade } from "@/model/types";
-import { contrastRatio, mix } from "./contrast";
+import { contrastRatio, luminance, mix } from "./contrast";
 import { darkenForContrast } from "./customColor";
 import { DARK_FILL_ALPHA, HUE_TABLE, NEUTRALS, type Theme } from "./palette";
+
+/** Fills darker than this (relative luminance) take white text. */
+const DARK_FILL_LUMINANCE = 0.18; // white on this is still 4.5:1
 
 export type ColorRole = "fill" | "stroke" | "text";
 
@@ -45,9 +48,11 @@ export function resolveTextColor(fill: ColorRef, explicit: ColorRef | undefined,
   if (theme === "dark") return NEUTRALS.dark.text;
   const p = parse(fill);
   if (!p) return NEUTRALS.light.text;
+  const fillHex = "hex" in p ? p.hex : HUE_TABLE[p.hue][p.shade];
+  // A dark fill of any kind (Base, Strong, custom) gets light text.
+  if (luminance(fillHex) < DARK_FILL_LUMINANCE) return "#FFFFFF";
   // A solid (Base) fill: whichever of the neutral text colour and white reads better on it.
   if (!("hex" in p) && p.shade === "base") {
-    const fillHex = HUE_TABLE[p.hue].base;
     return contrastRatio("#FFFFFF", fillHex) > contrastRatio(NEUTRALS.light.text, fillHex)
       ? "#FFFFFF"
       : NEUTRALS.light.text;

@@ -37,6 +37,12 @@ export const HUE_TABLE: Record<Hue, Record<Shade, string>> = {
   violet: { soft: "#EEE6FB", base: "#7B4FD6", strong: "#4D2A99" },
   plum: { soft: "#F3E4F0", base: "#B05AA0", strong: "#5E1F53" },
   steel: { soft: "#E6EEF3", base: "#5B88A5", strong: "#2F5870" },
+  crimson: { soft: "#FCE4E8", base: "#DC143C", strong: "#9B1030" },
+  amber: { soft: "#FFF3D6", base: "#FFB000", strong: "#8A5A00" },
+  emerald: { soft: "#DDF7E8", base: "#10B981", strong: "#0B6B4A" },
+  ocean: { soft: "#DCEFF8", base: "#0E7CA8", strong: "#0A4A6B" },
+  orchid: { soft: "#F7E6F6", base: "#DA70D6", strong: "#8A2F86" },
+  ember: { soft: "#FFE9E0", base: "#E8501D", strong: "#9C2E0A" },
 };
 
 /** Colours the picker offers, in its grid order (all of them). */
@@ -71,6 +77,12 @@ export const HUE_ORDER: readonly Hue[] = [
   "violet",
   "plum",
   "steel",
+  "crimson",
+  "amber",
+  "emerald",
+  "ocean",
+  "orchid",
+  "ember",
 ];
 
 export const STICKY_TABLE: Record<StickyColor, string> = {

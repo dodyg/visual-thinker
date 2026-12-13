@@ -76,6 +76,12 @@ const HUES: readonly Hue[] = [
   "violet",
   "plum",
   "steel",
+  "crimson",
+  "amber",
+  "emerald",
+  "ocean",
+  "orchid",
+  "ember",
 ];
 const STICKY: readonly StickyColor[] = [
   "butter",
@@ -289,6 +295,8 @@ function connector(r: Rec, id: string): ConnectorItem | null {
   };
   if (typeof r.groupId === "string") out.groupId = r.groupId;
   if (isRec(r.label)) out.label = { text: label(r.label.text), t: clamp(r.label.t, 0, 1, 0.5) };
+  if (isRec(r.bend) && Number.isFinite(r.bend.x) && Number.isFinite(r.bend.y))
+    out.bend = { x: clamp(r.bend.x, -1e6, 1e6, 0), y: clamp(r.bend.y, -1e6, 1e6, 0) };
   return out;
 }
 

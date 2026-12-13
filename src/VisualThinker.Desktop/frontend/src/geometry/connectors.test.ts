@@ -273,3 +273,29 @@ describe("nearestT", () => {
     expect(p.nearestT({ x: 9, y: 9 })).toBe(0);
   });
 });
+
+describe("bent routes", () => {
+  const from = { x: 0, y: 0 };
+  const to = { x: 200, y: 100 };
+  const via = { x: 60, y: -80 };
+
+  test.each(["straight", "curved"] as const)(
+    "a %s route passes through the bend and keeps both ends",
+    (routing) => {
+      const p = connectorPath(routing, from, "right", to, "left", via);
+      expect(p.labelPoint(0)).toEqual(from);
+      const end = p.labelPoint(1);
+      expect(end.x).toBeCloseTo(to.x);
+      expect(end.y).toBeCloseTo(to.y);
+      const near = p.labelPoint(p.nearestT(via));
+      expect(Math.hypot(near.x - via.x, near.y - via.y)).toBeLessThan(1);
+    },
+  );
+
+  test("an elbow route moves its middle run to the bend", () => {
+    const pts = elbowPoints(from, "right", to, "left", via);
+    expect(pts.some((q) => q.x === via.x)).toBe(true);
+    expect(pts[0]).toEqual(from);
+    expect(pts.at(-1)).toEqual(to);
+  });
+});

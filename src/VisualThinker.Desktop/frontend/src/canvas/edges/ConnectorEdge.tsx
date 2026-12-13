@@ -27,6 +27,7 @@ import {
   reconnectEnd,
   removeEmptyLabel,
   setConnectorLabel,
+  setConnectorBend,
   setConnectorLabelT,
   unpinEnd,
   updateConnectors,
@@ -259,6 +260,16 @@ function ConnectorToolbarContent({ c }: { c: ConnectorItem }) {
             { value: "elbow", content: "⌐", label: t("conn.elbow") },
           ]}
         />
+        {c.bend && (
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground ms-2 text-xs underline"
+            data-testid="conn-reset-route"
+            onClick={() => setConnectorBend(c.id, undefined)}
+          >
+            {t("conn.resetRoute")}
+          </button>
+        )}
       </div>
       <RowLabel>{t("conn.rowEnds")}</RowLabel>
       <div className="flex items-center gap-2">
@@ -327,15 +338,18 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
   useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const [drag, setDrag] = useState<DragState | null>(null);
   const [labelT, setLabelT] = useState<number | null>(null); // while the label is being dragged
+  const [bendDrag, setBendDrag] = useState<Point | null>(null); // while the route is being dragged
+  const bendStart = useRef<{ x: number; y: number } | null>(null); // pointer-down position, until the drag starts
   const editing = useUiStore((s) => s.editing === id);
   const { screenToFlowPosition, getViewport } = useReactFlow();
 
   const rest = useMemo(() => {
-    if (c && routingItems) return layoutInDoc({ items: routingItems }, c);
-    const src = c ? endRect(srcItem, c.source) : null;
-    const tgt = c ? endRect(tgtItem, c.target) : null;
-    return c && src && tgt ? layoutConnector(c, src, tgt) : null;
-  }, [c, srcItem, tgtItem, routingItems]);
+    const shown = c && bendDrag ? { ...c, bend: bendDrag } : c;
+    if (shown && routingItems) return layoutInDoc({ items: routingItems }, shown);
+    const src = shown ? endRect(srcItem, shown.source) : null;
+    const tgt = shown ? endRect(tgtItem, shown.target) : null;
+    return shown && src && tgt ? layoutConnector(shown, src, tgt) : null;
+  }, [c, srcItem, tgtItem, routingItems, bendDrag]);
 
   if (!c) return null;
   const layout = drag ? (previewLayout(c, drag) ?? rest) : rest;
@@ -380,8 +394,32 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
         fill="none"
         stroke="transparent"
         strokeWidth={HIT_WIDTH}
-        style={{ pointerEvents: "stroke" }}
+        className="nopan"
+        style={{ pointerEvents: "stroke", cursor: bendDrag ? "grabbing" : undefined }}
         data-testid={`connector-hit-${id}`}
+        // Dragging the line bends its route through the pointer; both ends stay attached. A plain click still selects.
+        onPointerDown={(e) => {
+          if (e.button !== 0 || editing) return;
+          bendStart.current = { x: e.clientX, y: e.clientY };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const start = bendStart.current;
+          if (!start || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          if (!bendDrag && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 4) return;
+          if (!bendDrag) useBoardStore.getState().beginGesture();
+          setBendDrag(screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+        }}
+        onPointerUp={(e) => {
+          if (!bendStart.current) return;
+          bendStart.current = null;
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+          if (!bendDrag) return;
+          const bend = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+          setBendDrag(null);
+          setConnectorBend(id, bend);
+          useBoardStore.getState().endGesture("Bend connector");
+        }}
       />
       {selected && c.label && !editing && labelRect && (
         // Grab the label of the selected connector to slide it along the route.

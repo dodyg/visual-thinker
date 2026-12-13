@@ -119,6 +119,9 @@ export function MainMenu() {
           <MenubarItem onSelect={() => void exportViewerHtml(api, displayName)} data-testid="menu-export-viewer">
             {t("file.exportViewer")}
           </MenubarItem>
+          <MenubarItem onSelect={() => useUiStore.getState().setShareOpen(true)} data-testid="menu-share">
+            {t("file.share")}
+          </MenubarItem>
           <MenubarItem
             onSelect={() => void exportPresentationHtml(api, displayName)}
             data-testid="menu-export-presentation"
@@ -239,6 +242,15 @@ export function MainMenu() {
               </MenubarRadioGroup>
             </MenubarSubContent>
           </MenubarSub>
+        </MenubarContent>
+      </MenubarMenu>
+      <MenubarMenu>
+        <MenubarTrigger data-testid="menu-help">{t("menu.help")}</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem onSelect={() => useUiStore.getState().setShortcutsOpen(true)}>{t("sc.cheatSheet")}</MenubarItem>
+          <MenubarItem onSelect={() => useUiStore.getState().setAboutOpen(true)} data-testid="menu-about">
+            {t("help.about")}
+          </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
     </Menubar>

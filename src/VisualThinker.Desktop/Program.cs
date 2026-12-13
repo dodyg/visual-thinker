@@ -97,6 +97,7 @@ internal static class Program
                 services.Launch.UsePublisher(path => openRequested.PublishAsync(new OpenRequestedEvent(path)).AsTask());
                 rpc.AddSettingsService(new SettingsService(services.Settings, services.Agent));
                 rpc.AddExporterService(new ExporterService(services.Renderer, services.Shell, services.Log));
+                rpc.AddShareService(services.Share);
                 rpc.AddAppService(new AppService(services.Log, services.Shell));
                 rpc.AddAgentService(new AgentService(services.Agent));
                 var commandRequested = rpc.AddAgentEventsCommandRequestedEvent();
@@ -158,5 +159,16 @@ internal static class Program
 [JsonSerializable(typeof(ExportResponse))]
 [JsonSerializable(typeof(CopyPngRequest))]
 [JsonSerializable(typeof(CopyPngResponse))]
+[JsonSerializable(typeof(ShareStatusRequest))]
+[JsonSerializable(typeof(ShareStatusResponse))]
+[JsonSerializable(typeof(StartSignInRequest))]
+[JsonSerializable(typeof(VerifySignInRequest))]
+[JsonSerializable(typeof(SignOutRequest))]
+[JsonSerializable(typeof(ShareAckResponse))]
+[JsonSerializable(typeof(CreateShareRequest))]
+[JsonSerializable(typeof(CreateShareResponse))]
+[JsonSerializable(typeof(ListSharesRequest))]
+[JsonSerializable(typeof(ListSharesResponse))]
+[JsonSerializable(typeof(DeleteShareRequest))]
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 internal sealed partial class AppJsonContext : JsonSerializerContext;

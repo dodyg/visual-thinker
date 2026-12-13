@@ -38,6 +38,11 @@ export const stubState = {
       | { boardId: string; displayName: string; savedUtc: string; originalPath: string | null; json: string }[]
       | undefined) ?? []
   ).slice(),
+  share: {
+    signedIn: false,
+    items: [] as { id: string; url: string; title: string; createdUtc: string; expiresUtc: string; protected: boolean }[],
+    created: [] as Record<string, unknown>[],
+  },
   /** Images the fake host holds for the open board: asset id to PNG base64. */
   assets: new Map<string, string>(),
 };
@@ -179,6 +184,39 @@ export const stubCommands: Record<string, Handler> = {
       stubState.exportError = null;
       return { status: "error", error: { code, message: "Copy failed." } };
     }
+    return { status: "ok", error: null };
+  }) as Handler,
+  // Sharing: any email and any 8-digit code sign in; links are kept in memory.
+  "share.getStatus": () => ({ configured: true, signedIn: stubState.share.signedIn }),
+  "share.startSignIn": () => ({ status: "ok", error: null }),
+  "share.verifySignIn": ((req: { code: string }) => {
+    if (req.code.replace(/\D/g, "").length !== 8)
+      return { status: "error", error: { code: "share:invalid_code", message: "Wrong code." } };
+    stubState.share.signedIn = true;
+    return { status: "ok", error: null };
+  }) as Handler,
+  "share.signOut": () => {
+    stubState.share.signedIn = false;
+    return { status: "ok", error: null };
+  },
+  "share.createShare": ((req: { html: string; expiresIn: string; title: string | null; password: string | null }) => {
+    const id = Math.random().toString(36).slice(2, 12).padEnd(22, "x");
+    const days = Number.parseInt(req.expiresIn, 10);
+    const share = {
+      id,
+      url: `https://share.example.com/s/${id}`,
+      title: req.title ?? "",
+      createdUtc: new Date().toISOString(),
+      expiresUtc: new Date(Date.now() + days * 86_400_000).toISOString(),
+      protected: !!req.password,
+    };
+    stubState.share.items.unshift(share);
+    stubState.share.created.push(req);
+    return { status: "ok", share, error: null };
+  }) as Handler,
+  "share.listShares": () => ({ status: "ok", shares: stubState.share.items, error: null }),
+  "share.deleteShare": ((req: { id: string }) => {
+    stubState.share.items = stubState.share.items.filter((i) => i.id !== req.id);
     return { status: "ok", error: null };
   }) as Handler,
   "settings.getSettings": () => ({ settings: stubState.settings }),
