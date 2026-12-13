@@ -84,6 +84,7 @@ export function buildCommands(api: Api, t: T, displayName: string): Command[] {
     { id: "file.exportOpml", title: t("cmd.exportOpml"), group: group.file, enabled: hasMap, run: () => void exportMindMap(api, "opml", displayName) },
     { id: "file.exportMm", title: t("cmd.exportMm"), group: group.file, keywords: "freemind", enabled: hasMap, run: () => void exportMindMap(api, "mm", displayName) },
     { id: "file.exportViewer", title: t("cmd.exportViewer"), group: group.file, keywords: "html web page viewer zoom pan minimap", run: () => void exportViewerHtml(api, displayName) },
+    { id: "file.share", title: t("cmd.share"), group: group.file, keywords: "publish link online web password email", run: () => useUiStore.getState().setShareOpen(true) },
     { id: "file.exportPresentation", title: t("cmd.exportPresentation"), group: group.file, keywords: "html slides slideshow", run: () => void exportPresentationHtml(api, displayName) },
 
     // Present

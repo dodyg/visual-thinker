@@ -5,6 +5,8 @@ using VisualThinker.Core.Paths;
 using VisualThinker.Core.Recovery;
 using VisualThinker.Core.Rendering;
 using VisualThinker.Core.Settings;
+using VisualThinker.Desktop.Rpc;
+using VisualThinker.Share;
 
 namespace VisualThinker.Desktop.Composition;
 
@@ -37,6 +39,8 @@ public sealed class AppServices
     public required PngRenderer Renderer { get; init; }
 
     public required AgentBroker Agent { get; init; }
+
+    public required ShareService Share { get; init; }
 
     public ImageImporter Images { get; init; } = new();
 
@@ -80,6 +84,11 @@ public static class AppComposition
             Launch = new LaunchRouter(log),
             Renderer = renderer,
             Agent = new AgentBroker(renderer, log) { Enabled = settings.LoadAsync().GetAwaiter().GetResult().AgentAccess },
+            Share = new ShareService(
+                ShareEndpoint.Resolve(Environment.GetEnvironmentVariable(ShareEndpoint.EnvironmentVariable)),
+                new TokenStore(Path.Combine(paths.Root, "share-token.bin")),
+                uri => new ShareClient(uri),
+                log),
             Startup = new StartupFile(startup is null ? null : Path.GetFullPath(startup)),
         };
     }

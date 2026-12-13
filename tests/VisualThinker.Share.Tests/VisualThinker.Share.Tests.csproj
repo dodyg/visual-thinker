@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <ProjectReference Include="..\..\src\VisualThinker.Share\VisualThinker.Share.csproj" />
+    <!-- Tests of the network client fake the HTTP handler, which the app-wide ban forbids. -->
+    <AdditionalFiles Remove="$(MSBuildThisFileDirectory)..\..\BannedSymbols.txt" />
+  </ItemGroup>
+</Project>

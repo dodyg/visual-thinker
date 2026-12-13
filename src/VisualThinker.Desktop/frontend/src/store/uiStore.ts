@@ -111,6 +111,8 @@ export interface UiStore {
   setLinkFrom(l: UiStore["linkFrom"]): void;
   exportOpen: boolean;
   setExportOpen(open: boolean): void;
+  shareOpen: boolean;
+  setShareOpen(open: boolean): void;
   importOpen: boolean;
   setImportOpen(open: boolean): void;
   /** "Save changes?" prompt shown by File > New when the current board has unsaved work. */
@@ -194,6 +196,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   setLinkFrom: (linkFrom) => set({ linkFrom }),
   exportOpen: false,
   setExportOpen: (open) => set({ exportOpen: open }),
+  shareOpen: false,
+  setShareOpen: (open) => set({ shareOpen: open }),
   importOpen: false,
   setImportOpen: (open) => set({ importOpen: open }),
   newConfirmOpen: false,

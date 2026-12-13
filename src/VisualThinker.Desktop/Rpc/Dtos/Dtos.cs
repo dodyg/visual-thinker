@@ -130,3 +130,31 @@ public sealed record CopyPngRequest(string? Svg, string? PngBase64, int WidthPx,
 public sealed record CopyPngResponse(string Status, ErrorDto? Error);
 
 public sealed record OpenRequestedEvent(string Path);
+
+// ---- share service ---------------------------------------------------------------------------------------------
+
+public sealed record ShareStatusRequest;
+
+/// <summary><c>Configured</c> is false until a sharing server address is set; <c>SignedIn</c> is a local check (no network).</summary>
+public sealed record ShareStatusResponse(bool Configured, bool SignedIn);
+
+public sealed record StartSignInRequest(string Email);
+
+public sealed record VerifySignInRequest(string Email, string Code);
+
+public sealed record SignOutRequest;
+
+public sealed record ShareAckResponse(string Status, ErrorDto? Error);
+
+/// <summary><c>ExpiresIn</c> is one of <c>1d 3d 7d 14d 30d</c>; <c>Password</c> null means public.</summary>
+public sealed record CreateShareRequest(string Html, string ExpiresIn, string? Title, string? Password);
+
+public sealed record ShareDto(string Id, string Url, string Title, string CreatedUtc, string ExpiresUtc, bool Protected);
+
+public sealed record CreateShareResponse(string Status, ShareDto? Share, ErrorDto? Error);
+
+public sealed record ListSharesRequest;
+
+public sealed record ListSharesResponse(string Status, IReadOnlyList<ShareDto> Shares, ErrorDto? Error);
+
+public sealed record DeleteShareRequest(string Id);

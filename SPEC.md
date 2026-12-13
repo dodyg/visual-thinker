@@ -322,7 +322,7 @@ The SVG produced in step 1 also backs the Save SVG and Copy SVG buttons in the e
 
 | Area | Requirement |
 | --- | --- |
-| Offline | Zero network requests at runtime: no telemetry, update checks, fonts or CDN assets unless the user opts in to update checks |
+| Offline | Zero network requests at runtime: no telemetry, update checks, fonts or CDN assets unless the user opts in to update checks. The one exception is File > Share online, which talks to the sharing service only when the user presses a button in its dialog (see docs/SHARING.md) |
 | Startup | Cold start to an empty board in under 2 seconds on a mid-range laptop |
 | Canvas performance | 60 fps pan and zoom with 1,000 items; usable (30 fps or better) with 3,000 items |
 | Input latency | Typing and dragging respond within 16 ms |

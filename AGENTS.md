@@ -15,3 +15,7 @@ wins. The frontend uses vitest and Playwright, not TUnit.
 ## Implementation plan
 
 Build work follows `docs/IMPLEMENTATION_PLAN.md`; read its §0 before starting any task.
+
+## Cloudflare
+When interacting with Cloudflare, use the `cf` CLI unless the project has a
+Wrangler configuration file.

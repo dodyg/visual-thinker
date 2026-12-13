@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <ProjectReference Include="..\VisualThinker.Core\VisualThinker.Core.csproj" />
+    <!--
+      The one assembly that may use the network, and only because the user pressed Share (spec section 12).
+      Core and Desktop keep the HttpClient ban; they reach the network only through IShareClient.
+    -->
+    <AdditionalFiles Remove="$(MSBuildThisFileDirectory)..\..\BannedSymbols.txt" />
+  </ItemGroup>
+</Project>

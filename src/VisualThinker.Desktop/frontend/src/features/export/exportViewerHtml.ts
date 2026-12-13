@@ -161,22 +161,28 @@ export function buildViewerHtml(input: ViewerHtmlInput): string {
   ].join("\n");
 }
 
-/** Saves the whole board as a standalone HTML viewer with zoom, pan and a mini map. */
-export async function exportViewerHtml(api: Api, suggestedName: string): Promise<boolean> {
+/** The whole board as a standalone HTML viewer page, or null when the board is empty. */
+export function buildBoardViewerHtml(title: string): string | null {
   const { doc } = useBoardStore.getState();
   const options = { ...currentOptions(), scope: "board" as const, padding: 0 as const, grid: false, background: "canvas" as const };
   const built = toSvg({ doc, options, selection: new Set(), measurer: getMeasurer(), imageHref: assetDataUri });
-  if (!built) {
-    toast.error(t("export.empty"));
-    return false;
-  }
-  const html = buildViewerHtml({
+  if (!built) return null;
+  return buildViewerHtml({
     svg: built.svg,
-    title: suggestedName,
+    title,
     background: built.background,
     dark: options.theme === "dark",
     rtl: useUiStore.getState().language === "ar",
   });
+}
+
+/** Saves the whole board as a standalone HTML viewer with zoom, pan and a mini map. */
+export async function exportViewerHtml(api: Api, suggestedName: string): Promise<boolean> {
+  const html = buildBoardViewerHtml(suggestedName);
+  if (!html) {
+    toast.error(t("export.empty"));
+    return false;
+  }
   try {
     const res = await api.exporter.exportText({ content: html, suggestedName, extension: "html" });
     if (res.status === "ok") {

@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "visual-thinker-share",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "kv_namespaces": [{ "binding": "KV", "id": "9c241f2fab484d2c9a5986b586fb7b7c" }],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "visual-thinker-shares" }],
+  // Sends the sign-in codes. The sending domain must be onboarded under Email Service.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["noreply@visual-thinker.dabd.xyz"] }],
+  // Per-IP throttles (Workers Rate Limiting binding; limits are per Cloudflare location).
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_VIEW", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "vars": {
+    "PUBLIC_BASE_URL": "https://visual-thinker-share.dodyg.workers.dev",
+    "MAIL_FROM": "Visual Thinker <noreply@visual-thinker.dabd.xyz>",
+    "ALLOWED_EMAIL_DOMAINS": "",
+    "MAX_UPLOAD_BYTES": "10485760",
+    "MAX_ACTIVE_SHARES": "50",
+    "MAX_SHARES_PER_DAY": "20"
+  }
+  // Secrets (wrangler secret put): SERVER_SECRET
+}

@@ -5,6 +5,7 @@ import { NewBoardDialog } from "@/components/NewBoardDialog";
 import { RecoveryDialog } from "@/components/RecoveryDialog";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { ExportDialog } from "@/features/export/ExportDialog";
+import { ShareDialog } from "@/features/share/ShareDialog";
 import { ImportDialog } from "@/features/interchange/ImportDialog";
 import { MainMenu } from "@/components/MainMenu";
 import { Toolbar } from "@/components/Toolbar";
@@ -41,6 +42,7 @@ export function App() {
           <NewBoardDialog />
           <ShapePicker />
           <ExportDialog />
+          <ShareDialog />
           <CommandPalette />
           <SlidesPanel />
           <ImportDialog />
