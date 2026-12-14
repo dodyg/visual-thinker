@@ -1,5 +1,5 @@
 import { OPPOSITE_SIDE } from "@/geometry/connectorLayout";
-import { planQuickAdd } from "@/features/flowchart/quickAdd";
+import { OVERLAP_MARGIN, planQuickAdd } from "@/features/flowchart/quickAdd";
 import { translate } from "@/features/i18n/i18n";
 import { newId } from "@/model/ids";
 import type { Id, ShapeItem, Side } from "@/model/types";
@@ -20,7 +20,33 @@ export function quickAddFrom(fromId: Id, side: Side): Id | null {
   const { doc } = board;
   const src = doc.items[fromId];
   if (src?.type !== "shape") return null;
-  const at = planQuickAdd(doc, fromId, side);
+  // Continue the spacing of an aligned connected pair, including after a manual move.
+  const gaps: number[] = [];
+  for (const edge of Object.values(doc.items)) {
+    if (edge.type !== "connector") continue;
+    const other =
+      edge.source.itemId === fromId
+        ? doc.items[edge.target.itemId]
+        : edge.target.itemId === fromId
+          ? doc.items[edge.source.itemId]
+          : undefined;
+    if (other?.type !== "shape") continue;
+    const horizontal = side === "left" || side === "right";
+    const offset = horizontal
+      ? src.y + src.h / 2 - other.y - other.h / 2
+      : src.x + src.w / 2 - other.x - other.w / 2;
+    if (Math.abs(offset) > 1) continue;
+    const gap =
+      side === "right"
+        ? src.x - other.x - other.w
+        : side === "left"
+          ? other.x - src.x - src.w
+          : side === "bottom"
+            ? src.y - other.y - other.h
+            : other.y - src.y - src.h;
+    if (gap >= OVERLAP_MARGIN) gaps.push(gap);
+  }
+  const at = planQuickAdd(doc, fromId, side, gaps.length ? Math.min(...gaps) : undefined);
   if (!at) return null;
 
   const leaving = doc.order.filter((id) => {

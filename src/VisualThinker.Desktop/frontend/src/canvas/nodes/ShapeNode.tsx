@@ -77,7 +77,6 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
   useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const editing = useUiStore((s) => s.editing === id);
   const connectorTool = useUiStore((s) => s.tool === "connector");
-  const onlyThisSelected = useUiStore((s) => s.selection.size === 1 && s.selection.has(id));
   const preview = useUiStore((s) => (s.colorPreview?.ids.includes(id) ? s.colorPreview : null));
   const [hover, setHover] = useState(false);
   const shift = useShiftHeld();
@@ -125,7 +124,7 @@ export const ShapeNode = memo(function ShapeNode({ id, selected }: NodeProps<Flo
         <ShapeVisual item={shown} theme={theme} measurer={getMeasurer()} hideText={editing} />
       </svg>
       {editing && <TextEditor item={item} />}
-      {selected && onlyThisSelected && hover && !editing && !item.locked && <QuickAddArrows id={item.id} />}
+      {hover && !item.locked && !item.groupId && <QuickAddArrows id={item.id} />}
       {SIDES.map(([position, side]) => (
         <Handle
           key={side}

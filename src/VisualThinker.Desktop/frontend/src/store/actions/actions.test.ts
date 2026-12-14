@@ -73,7 +73,7 @@ describe("styles", () => {
     setShapeKind([id], "rectangle");
     expect(get(id).style).toMatchObject({ fill: "sky.soft", stroke: "sky.strong" });
     setShapeKind([id], "circle");
-    expect(get(id)).toMatchObject({ w: 80, h: 80 });
+    expect(get(id)).toMatchObject({ x: -40, y: -40, w: 80, h: 80 });
   });
 
   test("small shapes keep their size when switching kind", () => {

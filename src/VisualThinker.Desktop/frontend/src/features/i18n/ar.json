@@ -37,6 +37,7 @@
   "shape.document": "مستند",
   "shape.smallCircle": "دائرة صغيرة",
   "fmt.color": "اللون",
+  "fmt.replaceShape": "استبدال الشكل",
   "fmt.shape": "الشكل",
   "fmt.strokeWidth": "سمك الحدود",
   "fmt.strokeStyle": "نمط الحدود",

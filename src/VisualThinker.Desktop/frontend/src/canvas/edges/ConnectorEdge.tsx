@@ -450,10 +450,18 @@ export const ConnectorEdge = memo(function ConnectorEdge({ id, selected }: EdgeP
         />
       )}
       {selected && (
-        <>
-          <EndHandle at={layout.from} end="source" connectorId={id} onDrag={setDrag} />
-          <EndHandle at={layout.to} end="target" connectorId={id} onDrag={setDrag} />
-        </>
+        <EdgeLabelRenderer>
+          {/* Endpoints sit on node borders. Keep them above the hover controls and connection handles. */}
+          <svg
+            className="nodrag nopan"
+            width={1}
+            height={1}
+            style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}
+          >
+            <EndHandle at={layout.from} end="source" connectorId={id} onDrag={setDrag} />
+            <EndHandle at={layout.to} end="target" connectorId={id} onDrag={setDrag} />
+          </svg>
+        </EdgeLabelRenderer>
       )}
       {editing && <LabelEditor c={c} layout={layout} />}
       <EdgeToolbar

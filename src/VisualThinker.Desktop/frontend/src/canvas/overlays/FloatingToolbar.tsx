@@ -20,22 +20,7 @@ import type { ColorRef, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/mo
 import { useBoardStore } from "@/store/boardStore";
 import { setCornerRadius, setShapeKind, updateStyle, updateTextStyle } from "@/store/actions/styles";
 import { useUiStore } from "@/store/uiStore";
-
-const KINDS: ShapeKind[] = [
-  "rectangle",
-  "roundedRectangle",
-  "ellipse",
-  "circle",
-  "diamond",
-  "triangle",
-  "hexagon",
-  "parallelogram",
-  "cylinder",
-  "text",
-  "pill",
-  "document",
-  "smallCircle",
-];
+import { REPLACEMENT_KINDS } from "@/model/defaults";
 
 const CORNER_STEPS = ["0", "4", "8", "16", "24", "32", "999"] as const;
 
@@ -247,7 +232,7 @@ export function FloatingToolbar() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {KINDS.map((k) => (
+              {REPLACEMENT_KINDS.map((k) => (
                 <SelectItem key={k} value={k}>
                   <ShapeIcon kind={k} className="text-muted-foreground" />
                   {t(`shape.${k}` as StringKey)}

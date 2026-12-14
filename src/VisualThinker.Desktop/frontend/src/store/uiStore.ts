@@ -1,3 +1,4 @@
+import type { Insertion } from "@/features/flowchart/insertion";
 import { create } from "zustand";
 import type { Guide } from "@/geometry/snapping";
 import type { GapMarker } from "@/geometry/spacing";
@@ -75,6 +76,7 @@ export interface UiStore {
   /** Alignment guides and equal-spacing markers shown while dragging. */
   guides: Guide[];
   gapMarkers: GapMarker[];
+  insertion: Insertion | null;
   theme: Theme;
   /** The stored preference: light, dark or system (follows the OS). `theme` is what it resolves to. */
   themeSetting: string;
@@ -170,6 +172,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   },
   guides: [],
   gapMarkers: [],
+  insertion: null,
   theme: "light",
   themeSetting: "system",
   agentAccess: true,

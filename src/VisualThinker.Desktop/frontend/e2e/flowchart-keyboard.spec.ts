@@ -189,3 +189,60 @@ test("Tab and Shift+Tab move between connected shapes; with no connection Tab do
   await page.keyboard.press("Tab");
   expect(await selectedId(page)).toBe(b);
 });
+
+test("hover without selection, insert into a tight connector, undo and replace in place", async ({
+  page,
+}) => {
+  await start(page);
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  async function place(x: number, y: number) {
+    await page.getByTestId("tool-rectangle").click();
+    await page.mouse.click(box.x + x, box.y + y);
+    await page.keyboard.press("Escape");
+    await page.mouse.click(box.x + 900, box.y + 450);
+  }
+  await place(300, 210);
+  const first = (await shapes(page))[0]!;
+  const node = page.getByTestId(`shape-${first.id}`);
+  await node.hover();
+  expect(await selectedId(page)).toBeUndefined();
+  await page.getByTestId("quick-add-right").click();
+  await expect(page.getByTestId("text-editor")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await place(300, 480);
+  const [a, b, c] = (await shapes(page)) as [Shape, Shape, Shape];
+  const startBox = (await page.getByTestId(`shape-${c.id}`).boundingBox())!;
+  const anchor = (await node.boundingBox())!;
+  const x = anchor.x + anchor.width + (b.x - a.x - a.w) / 2;
+  const y = anchor.y + anchor.height / 2;
+  await page.mouse.move(startBox.x + startBox.width / 2, startBox.y + startBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(startBox.x + startBox.width / 2 + 2, startBox.y + startBox.height / 2 + 2, {
+    steps: 2,
+  });
+  await page.mouse.move(anchor.x + anchor.width / 2, y + 170, { steps: 6 });
+  await expect(page.getByTestId("gap-distance").first()).toHaveText(/px/);
+  await page.mouse.move(x, y, { steps: 10 });
+  await expect(page.getByTestId("insert-preview")).toBeAttached();
+  await page.keyboard.down("Alt");
+  await page.mouse.move(x + 1, y);
+  await expect(page.getByTestId("insert-preview")).toHaveCount(0);
+  await page.keyboard.up("Alt");
+  await page.mouse.move(x, y);
+  await expect(page.getByTestId("insert-preview")).toBeAttached();
+  await page.mouse.up();
+  await expect(page.getByTestId("insert-preview")).toHaveCount(0);
+  expect((await conns(page)).map((e) => [e.source.itemId, e.target.itemId])).toEqual([
+    [a.id, c.id],
+    [c.id, b.id],
+  ]);
+  await page.keyboard.press("Control+z");
+  expect(await shapes(page)).toEqual([a, b, c]);
+  const original = await conns(page);
+  expect(original).toHaveLength(1);
+  await node.click({ button: "right" });
+  await page.getByTestId("replace-shape").hover();
+  await page.getByTestId("replace-diamond").click();
+  expect((await shapes(page))[0]).toEqual({ ...a, kind: "diamond" });
+  expect(await conns(page)).toEqual(original);
+});

@@ -37,6 +37,7 @@
   "shape.document": "Document",
   "shape.smallCircle": "Small circle",
   "fmt.color": "Colour",
+  "fmt.replaceShape": "Replace shape",
   "fmt.shape": "Shape",
   "fmt.strokeWidth": "Stroke width",
   "fmt.strokeStyle": "Stroke style",

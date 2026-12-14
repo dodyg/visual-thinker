@@ -76,6 +76,8 @@ export function setShapeKind(ids: Iterable<Id>, kind: ShapeKind, m = getMeasurer
       s.kind = kind;
       if (kind === "circle" || kind === "smallCircle") {
         const side = Math.min(s.w, s.h);
+        s.x += (s.w - side) / 2;
+        s.y += (s.h - side) / 2;
         s.w = side;
         s.h = side;
       } else if (s.w < 24 || s.h < 24) {

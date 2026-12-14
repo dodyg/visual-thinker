@@ -1,3 +1,6 @@
+import { ShapeIcon } from "@/components/ShapeIcon";
+import { REPLACEMENT_KINDS } from "@/model/defaults";
+import { setShapeKind } from "@/store/actions/styles";
 import { useState, type ReactNode } from "react";
 import {
   ContextMenu,
@@ -83,6 +86,22 @@ export function ItemContextMenu({ children }: { children: ReactNode }) {
             </ContextMenuItem>
             <ContextMenuSeparator />
           </>
+        )}
+        {ids.length > 0 && ids.every((id) => {
+          const item = items[id];
+          return item?.type === "shape" && !item.locked;
+        }) && (
+          <ContextMenuSub>
+            <ContextMenuSubTrigger data-testid="replace-shape">{t("fmt.replaceShape")}</ContextMenuSubTrigger>
+            <ContextMenuSubContent className="max-h-[75vh] overflow-y-auto">
+              {REPLACEMENT_KINDS.map((kind) => (
+                <ContextMenuItem key={kind} data-testid={`replace-${kind}`} onSelect={() => setShapeKind(ids, kind)}>
+                  <ShapeIcon kind={kind} className="text-muted-foreground" />
+                  {t(`shape.${kind}` as StringKey)}
+                </ContextMenuItem>
+              ))}
+            </ContextMenuSubContent>
+          </ContextMenuSub>
         )}
         <ContextMenuSub>
           <ContextMenuSubTrigger data-testid="arrange-menu">{t("fmt.arrange")}</ContextMenuSubTrigger>
