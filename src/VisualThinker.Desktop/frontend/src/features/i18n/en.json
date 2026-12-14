@@ -524,6 +524,8 @@
   "share.mine": "Your shared links",
   "share.none": "No active links.",
   "share.delete": "Delete",
+  "share.update": "Update",
+  "share.updated": "Link updated",
   "share.deleted": "Link deleted",
   "share.signOut": "Sign out",
   "share.signedIn": "Signed in",

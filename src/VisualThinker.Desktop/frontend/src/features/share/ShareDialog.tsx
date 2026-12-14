@@ -129,17 +129,25 @@ function ShareBody() {
     }
   };
 
-  const create = async () => {
+  /** Builds the page for the chosen "Share as" kind, or sets the error and returns null. */
+  const build = (): string | null => {
     const lang = useUiStore.getState().language;
-    let html: string | null;
     if (kind === "presentation") {
       const built = buildBoardPresentationHtml(displayName);
-      if ("error" in built) return setError(translate(lang, built.error));
-      html = built.html;
-    } else {
-      html = buildBoardViewerHtml(displayName);
-      if (!html) return setError(translate(lang, "export.empty"));
+      if ("error" in built) {
+        setError(translate(lang, built.error));
+        return null;
+      }
+      return built.html;
     }
+    const html = buildBoardViewerHtml(displayName);
+    if (!html) setError(translate(lang, "export.empty"));
+    return html;
+  };
+
+  const create = async () => {
+    const html = build();
+    if (!html) return;
     let share: Share | null = null;
     const ok = await run(async () => {
       const res = await api.share.createShare({
@@ -165,6 +173,13 @@ function ShareBody() {
     } catch {
       toast.error(t("share.copyFailed"));
     }
+  };
+
+  /** Replaces the page behind an existing link with the current board; the link, expiry and password stay. */
+  const update = async (id: string) => {
+    const html = build();
+    if (!html) return;
+    if (await run(() => api.share.updateShare({ id, html, title: displayName }))) toast.success(t("share.updated"));
   };
 
   const remove = async (id: string) => {
@@ -360,6 +375,15 @@ function ShareBody() {
                     <span className="flex shrink-0 gap-1">
                       <Button size="sm" variant="ghost" onClick={() => void copy(s.url)}>
                         {t("share.copy")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => void update(s.id)}
+                        data-testid={`share-update-${s.id}`}
+                      >
+                        {t("share.update")}
                       </Button>
                       <Button
                         size="sm"

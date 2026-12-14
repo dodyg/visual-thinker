@@ -12,12 +12,14 @@ File > **Share online…** (also in the command palette) publishes the board as 
 3. The dialog lists the person's active links and can delete them. **Sign out** forgets the token (and revokes it
    on the server when reachable).
 
-The shared page is a snapshot. Editing the board later does not change it.
+The shared page is a snapshot. Editing the board later does not change it until you press **Update** next to the
+link in the list: that replaces the page with the current board (using whichever of *Diagram* / *Presentation* is
+selected under *Share as*) and keeps the same link, expiry and password.
 
 Presentation HTML, whether exported or shared, omits hidden items and their attached connectors from the page,
 including the overview. Hiding a mind map removes the entire map, even if individual branch slides are enabled.
 Hiding a branch removes its descendants too. Hiding the overview only skips that view. The diagram viewer
-still shares the entire board. To replace a previously shared snapshot, delete its link and create a new one.
+still shares the entire board. To refresh a previously shared snapshot, use **Update** on its link.
 
 ## Presentation slides
 

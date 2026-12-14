@@ -54,6 +54,7 @@ function fakeApi(host: Host): Api {
       return { status: "ok", share: s, error: null };
     },
     listShares: async () => ({ status: "ok", shares: host.items, error: null }),
+    updateShare: async (req: unknown) => (note("updateShare", req), { status: "ok", error: null }),
     deleteShare: async (req: { id: string }) => {
       note("deleteShare", req);
       host.items = host.items.filter((i) => i.id !== req.id);
@@ -149,6 +150,16 @@ test("lists existing links and deletes one", async () => {
   fireEvent.click(await screen.findByTestId("share-delete-abc"));
   await waitFor(() => expect(screen.getByTestId("share-none")).toBeTruthy());
   expect(host.calls.some((c) => c.name === "deleteShare")).toBe(true);
+});
+
+test("update sends the current board to an existing link", async () => {
+  const host = newHost({ signedIn: true, items: [made] });
+  open(host);
+  fireEvent.click(await screen.findByTestId("share-update-abc"));
+  await waitFor(() => expect(host.calls.some((c) => c.name === "updateShare")).toBe(true));
+  const req = host.calls.find((c) => c.name === "updateShare")!.req as { id: string; html: string };
+  expect(req.id).toBe("abc");
+  expect(req.html).toContain("<svg");
 });
 
 test("an empty board is not uploaded", async () => {

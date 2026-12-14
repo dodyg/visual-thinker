@@ -142,6 +142,51 @@ export async function list(request: Request, env: Env): Promise<Response> {
   return json({ shares });
 }
 
+/** PUT /v1/shares/:id - replaces the page; the link, expiry and password stay as they were. */
+export async function update(request: Request, env: Env, id: string): Promise<Response> {
+  await throttle(env.RL_API, clientIp(request));
+  const { uid } = await requireSession(request, env);
+  const l = limits(env);
+  const body = await readJson(request, l.maxUploadBytes);
+  const { html, title } = body;
+  if (typeof html !== "string" || !html) throw new HttpError(400, "bad_html", "`html` is required.");
+  if (title !== undefined && title !== null && (typeof title !== "string" || title.length > 120))
+    throw new HttpError(400, "bad_title", "title must be a string of at most 120 characters.");
+  const bytes = new TextEncoder().encode(html);
+  if (bytes.byteLength > l.maxUploadBytes)
+    throw new HttpError(413, "too_large", "That file is too large to share.");
+  if (!/^﻿?\s*<!doctype html/i.test(html) || !html.includes("<svg"))
+    throw new HttpError(422, "not_an_export", "Only Visual Thinker HTML exports can be shared.");
+
+  const rec = ID.test(id) ? await env.KV.get<ShareRecord>(`share:${id}`, "json") : null;
+  // Someone else's share looks exactly like a missing one.
+  if (!rec || rec.uid !== uid || rec.expiresAt <= Date.now())
+    throw new HttpError(404, "not_found", "No such share.");
+
+  await env.BUCKET.put(objectKey(rec.tier, id), bytes, {
+    httpMetadata: { contentType: "text/html; charset=utf-8" },
+  });
+  rec.size = bytes.byteLength;
+  if (typeof title === "string") rec.title = title.trim();
+  const ttl = Math.max(60, Math.ceil((rec.expiresAt - Date.now()) / 1000)) + 60;
+  const meta: ShareMeta = {
+    title: rec.title,
+    tier: rec.tier,
+    createdAt: rec.createdAt,
+    expiresAt: rec.expiresAt,
+    size: rec.size,
+    protected: !!rec.pw,
+  };
+  await env.KV.put(`share:${id}`, JSON.stringify(rec), { expirationTtl: ttl });
+  await env.KV.put(`own:${uid}:${id}`, "", { expirationTtl: ttl, metadata: meta });
+  return json({
+    id,
+    url: `${env.PUBLIC_BASE_URL.replace(/\/+$/, "")}/s/${id}`,
+    expiresAt: new Date(rec.expiresAt).toISOString(),
+    protected: meta.protected,
+  });
+}
+
 /** DELETE /v1/shares/:id */
 export async function remove(request: Request, env: Env, id: string): Promise<Response> {
   await throttle(env.RL_API, clientIp(request));

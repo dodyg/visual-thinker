@@ -524,6 +524,8 @@
   "share.mine": "روابطك المشاركة",
   "share.none": "لا توجد روابط نشطة.",
   "share.delete": "حذف",
+  "share.update": "تحديث",
+  "share.updated": "تم تحديث الرابط",
   "share.deleted": "تم حذف الرابط",
   "share.signOut": "تسجيل الخروج",
   "share.signedIn": "تم تسجيل الدخول",

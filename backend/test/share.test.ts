@@ -247,6 +247,27 @@ describe("password protected shares", () => {
     expect(text).not.toContain("hunter22");
   });
 
+  it("update replaces the page and keeps the link, expiry and password", async () => {
+    const { id, h } = await protectedShare();
+    const NEW = "<!doctype html><svg>v2</svg>";
+    const bob = bearer((await signIn()).token);
+    const put = (headers: Record<string, string>, body: unknown) =>
+      call(`/v1/shares/${id}`, {
+        method: "PUT",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    expect((await put(bob, { html: NEW })).status).toBe(404);
+    expect((await put(h, { html: "nope" })).status).toBe(422);
+    const res = await put(h, { html: NEW });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { protected: boolean }).protected).toBe(true);
+    expect((await call(`/s/${id}`)).status).toBe(401);
+    const ok = await unlock(id, "hunter22");
+    const page = await call(`/s/${id}`, { headers: { cookie: ok.headers.get("set-cookie")!.split(";")[0]! } });
+    expect(await page.text()).toBe(NEW);
+  });
+
   it("unlocks with the right password via a scoped cookie", async () => {
     const { id } = await protectedShare();
     expect((await unlock(id, "wrong-one")).status).toBe(401);
