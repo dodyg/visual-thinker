@@ -1,4 +1,4 @@
-import { shapePath } from "@/geometry/shapes";
+import { itemGeometry } from "@/geometry/shapes";
 import type { Measurer } from "@/geometry/text";
 import { DEFAULT_SIZES } from "@/model/defaults";
 import { generateShades } from "@/features/color/customColor";
@@ -66,6 +66,10 @@ export function setShapeKind(ids: Iterable<Id>, kind: ShapeKind, m = getMeasurer
   eachShape(
     ids,
     (s) => {
+      if (s.symbol) {
+        delete s.symbol;
+        if (s.style.stroke === "none" && s.style.fill === "none") s.style.stroke = "sky.strong";
+      }
       if (kind === "text") {
         s.style.fill = "none";
         s.style.stroke = "none";
@@ -109,5 +113,5 @@ export function setCornerRadius(
 
 /** Text box of a shape right now, for editors that need to place themselves. */
 export function textBoxOf(item: ShapeItem) {
-  return shapePath(item.kind, item.w, item.h, item.style.cornerRadius).textBox;
+  return itemGeometry(item).textBox;
 }

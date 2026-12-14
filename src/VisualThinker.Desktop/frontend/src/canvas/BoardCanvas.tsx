@@ -1,3 +1,5 @@
+import { useApi } from "@/rpc/api";
+import { LIBRARY_DRAG, useLibrary } from "@/features/library/library";
 import { BoardSearch } from "@/features/search/BoardSearch";
 import { useT } from "@/features/i18n/i18n";
 import {
@@ -105,14 +107,26 @@ function Canvas() {
   // Image files dropped on the canvas are sent to the host to be re-encoded, then placed at the drop point (several
   // files fan out so they do not sit on top of each other). Native file drops on Windows arrive differently; see the
   // plan, section 10.
+  const api = useApi();
   const onDragOver = useCallback((e: React.DragEvent) => {
-    if ([...e.dataTransfer.items].some((i) => i.kind === "file")) {
+    if (
+      e.dataTransfer.types.includes(LIBRARY_DRAG) ||
+      [...e.dataTransfer.items].some((i) => i.kind === "file")
+    ) {
       e.preventDefault();
       e.dataTransfer.dropEffect = "copy";
     }
   }, []);
   const onDrop = useCallback(
     (e: React.DragEvent) => {
+      const component = e.dataTransfer.getData(LIBRARY_DRAG);
+      if (component) {
+        e.preventDefault();
+        void useLibrary
+          .getState()
+          .insert(component, api, screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+        return;
+      }
       const files = [...e.dataTransfer.files].filter(isImageFile);
       if (files.length === 0) return;
       e.preventDefault();
@@ -128,7 +142,7 @@ function Canvas() {
         }
       })();
     },
-    [screenToFlowPosition],
+    [screenToFlowPosition, api],
   );
 
   // Dragging from a side handle onto another shape creates a connector, pinned to the sides the handles stood for.
@@ -226,6 +240,7 @@ function Canvas() {
       }
       const p = screenToFlowPosition({ x: e.clientX, y: e.clientY });
       const id = addShape(ui.tool === "text" ? "text" : ui.shapeKind, snap(p.x), snap(p.y));
+      if (ui.tool === "shape") useLibrary.getState().remember("basic-" + ui.shapeKind);
       ui.setSelection([id]);
       ui.setEditing(id);
       ui.setTool("select");

@@ -59,6 +59,7 @@ export function quickAddFrom(fromId: Id, side: Side): Id | null {
     id,
     type: "shape",
     kind: src.kind,
+    ...(src.symbol && { symbol: src.symbol }),
     x: at.x,
     y: at.y,
     w: src.w,

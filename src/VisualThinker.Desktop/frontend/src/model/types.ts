@@ -97,6 +97,8 @@ interface ItemBase {
 export interface ShapeItem extends ItemBase {
   type: "shape";
   kind: ShapeKind;
+  /** Stable identifier in the bundled architecture symbol catalog. */
+  symbol?: string;
   w: number;
   h: number;
   style: ShapeStyle;

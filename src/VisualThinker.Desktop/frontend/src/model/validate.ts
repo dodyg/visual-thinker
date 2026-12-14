@@ -1,3 +1,4 @@
+import { symbolById } from "@/features/library/symbols";
 // Hand-written validation for board documents (no schema library).
 // Rules: unknown fields are DROPPED (we rebuild every object from known fields); unknown item types are dropped
 // with a warning; connectors whose ends reference missing items are dropped; numbers are clamped
@@ -198,6 +199,7 @@ function shape(r: Rec, id: string): ShapeItem {
     ...base(r, id),
     type: "shape",
     kind: pick(r.kind, SHAPE_KINDS, "rectangle"),
+    ...(typeof r.symbol === "string" && symbolById.has(r.symbol) ? { symbol: r.symbol } : {}),
     w: size(r.w, 160),
     h: size(r.h, 80),
     style: shapeStyle(r.style),

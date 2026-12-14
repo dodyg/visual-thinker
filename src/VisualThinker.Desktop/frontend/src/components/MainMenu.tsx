@@ -1,3 +1,4 @@
+import { useLibrary } from "@/features/library/library";
 import { exportPresentationPdf } from "@/features/presentation/exportPdf";
 import { useState } from "react";
 import {
@@ -185,6 +186,9 @@ export function MainMenu() {
           <MenubarItem onSelect={() => useUiStore.getState().setCommandPaletteOpen(true)} data-testid="menu-palette">
             {t("menu.palette")}
             <MenubarShortcut>Ctrl+K</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => useLibrary.getState().show()} data-testid="menu-library">
+            {t("library.title")}
           </MenubarItem>
           <MenubarItem onSelect={() => void startPresentation()} data-testid="menu-present">
             {t("present.start")}

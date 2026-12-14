@@ -88,6 +88,10 @@ export function remapFragment(
       else delete item.groupId;
     }
     if (item.type === "connector") {
+      if (item.bend) {
+        item.bend.x += dx;
+        item.bend.y += dy;
+      }
       item.source.itemId = idMap.get(item.source.itemId) ?? item.source.itemId;
       item.target.itemId = idMap.get(item.target.itemId) ?? item.target.itemId;
     } else {

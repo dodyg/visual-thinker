@@ -1,5 +1,5 @@
 import type { ShapeItem } from "@/model/types";
-import { shapePath } from "./shapes";
+import { itemGeometry } from "./shapes";
 import { layoutText, type Measurer } from "./text";
 
 /** Total horizontal text padding (6 px each side), spec section 9. */
@@ -13,7 +13,7 @@ export const MIN_SIZE = 24;
  * plus padding. Shapes never shrink below MIN_SIZE.
  */
 export function neededHeight(item: ShapeItem, m: Measurer): number {
-  const box = shapePath(item.kind, item.w, item.h, item.style.cornerRadius).textBox;
+  const box = itemGeometry(item).textBox;
   const layout = layoutText(item.label, item.style.text, Math.max(1, box.w - TEXT_PADDING_X), m);
   if (layout.lines.length === 0) return MIN_SIZE;
   const chrome = item.h - box.h; // part of the outline that is not text box (wave, caps, diamond tips)

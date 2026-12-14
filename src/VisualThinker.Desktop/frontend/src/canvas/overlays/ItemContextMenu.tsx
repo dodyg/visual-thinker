@@ -1,3 +1,4 @@
+import { useLibrary } from "@/features/library/library";
 import { ShapeIcon } from "@/components/ShapeIcon";
 import { REPLACEMENT_KINDS } from "@/model/defaults";
 import { setShapeKind } from "@/store/actions/styles";
@@ -61,6 +62,11 @@ export function ItemContextMenu({ children }: { children: ReactNode }) {
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent data-testid="item-context-menu">
+        {ids.some((id) => items[id]?.type !== "connector") && (
+          <ContextMenuItem data-testid="save-component" onSelect={() => useLibrary.getState().show(true)}>
+            {t("library.saveSelection")}
+          </ContextMenuItem>
+        )}
         {topic && (
           <>
             <ContextMenuItem
