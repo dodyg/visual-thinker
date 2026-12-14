@@ -188,6 +188,13 @@ test("a new link shows in the list at once even when the service list lags, and 
 });
 
 test("shares the presentation page when that kind is chosen", async () => {
+  const doc = defaultDocShape();
+  const shape = doc.items.a!;
+  if (shape.type !== "shape") throw new Error("Expected a test shape");
+  doc.items.b = { ...shape, id: "b", label: [{ t: "Confidential" }] };
+  doc.order.push("b");
+  doc.slidePlan = { order: [], hidden: ["item:b"] };
+  useBoardStore.getState().load(doc);
   const host = newHost({ signedIn: true });
   open(host);
   fireEvent.click(await screen.findByTestId("share-kind-presentation"));
@@ -195,6 +202,8 @@ test("shares the presentation page when that kind is chosen", async () => {
   await screen.findByTestId("share-result");
   const html = String((host.calls.find((c) => c.name === "createShare")!.req as { html: string }).html);
   expect(html).toContain('id="slides"');
+  expect(html).toContain("Hi");
+  expect(html).not.toContain("Confidential");
 });
 
 test("a board with nothing to present is not uploaded as a presentation", async () => {

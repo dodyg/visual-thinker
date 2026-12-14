@@ -14,6 +14,11 @@ File > **Share online…** (also in the command palette) publishes the board as 
 
 The shared page is a snapshot. Editing the board later does not change it.
 
+Presentation HTML, whether exported or shared, omits hidden items and their attached connectors from the page,
+including the overview. Hiding a mind map removes the entire map, even if individual branch slides are enabled.
+Hiding a branch removes its descendants too. Hiding the overview only skips that view. The diagram viewer
+still shares the entire board. To replace a previously shared snapshot, delete its link and create a new one.
+
 ## Offline guarantee (spec section 12)
 
 The app still makes **no** network request on its own: nothing at start-up, nothing in the background. The only

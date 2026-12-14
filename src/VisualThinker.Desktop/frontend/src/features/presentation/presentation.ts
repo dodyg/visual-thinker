@@ -36,7 +36,7 @@ function selectedPart(): Pick<DocState, "items" | "order"> {
   return { order, items: Object.fromEntries(order.map((id) => [id, doc.items[id]!])) };
 }
 
-const labels = () => ({
+export const slideLabels = () => ({
   overview: t("present.overview"),
   map: t("present.map"),
   image: t("present.image"),
@@ -46,7 +46,7 @@ const labels = () => ({
 /** Every slide the board gives, in the order its saved plan chooses, with the ones the plan leaves out marked. */
 export function plannedSlides(): PlannedSlide[] {
   const { doc } = useBoardStore.getState();
-  return planSlides(buildSlides(doc, getMeasurer(), labels()), doc.slidePlan);
+  return planSlides(buildSlides(doc, getMeasurer(), slideLabels()), doc.slidePlan);
 }
 
 /**
@@ -61,7 +61,7 @@ export function startPresentation(selectionOnly = false, fromKey?: string): bool
   }
   const { doc } = useBoardStore.getState();
   const planned = selectionOnly
-    ? planSlides(buildSlides(selectedPart(), getMeasurer(), labels()), doc.slidePlan).map((e) => ({ ...e, hidden: false }))
+    ? planSlides(buildSlides(selectedPart(), getMeasurer(), slideLabels()), doc.slidePlan).map((e) => ({ ...e, hidden: false }))
     : plannedSlides();
   const slides = planned.filter((e) => !e.hidden).map((e) => e.slide);
   if (slides.length === 0) {

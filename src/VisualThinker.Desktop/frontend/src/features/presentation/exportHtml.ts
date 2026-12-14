@@ -3,15 +3,17 @@
 import { toast } from "sonner";
 import { getMeasurer } from "@/canvas/measurer";
 import { assetDataUri } from "@/features/files/assets";
+import { removeBranch } from "@/features/mindmap/model";
 import { currentOptions } from "@/features/export/exportActions";
 import { toSvg } from "@/features/export/toSvg";
 import { translate, type StringKey } from "@/features/i18n/i18n";
 import type { Rect } from "@/geometry/bounds";
+import type { ConnectorEnd, DocState } from "@/model/types";
 import type { Api } from "@/rpc/api";
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
-import { plannedSlides } from "./presentation";
-import type { Slide } from "./slides";
+import { plannedSlides, slideLabels } from "./presentation";
+import { buildSlides, type Slide } from "./slides";
 
 const t = (key: StringKey) => translate(useUiStore.getState().language, key);
 
@@ -147,16 +149,50 @@ export function buildPresentationHtml(input: PresentationHtmlInput): string {
   ].join("\n");
 }
 
+/** Filter before layout and serialization. Overview and map frames must never bring excluded content back. */
+function presentationDoc(doc: DocState): DocState {
+  const hidden = new Set(doc.slidePlan?.hidden);
+  if (!hidden.size) return doc;
+  const items = { ...doc.items };
+  for (const item of Object.values(items)) {
+    if (hidden.has(`item:${item.id}`) || hidden.has(`map:${item.id}`)) {
+      delete items[item.id];
+    } else if (item.type === "mindmap") {
+      let map = item;
+      // Check saved keys even if a branch no longer has a separate slide.
+      for (const topic of Object.values(item.topics)) {
+        if (topic.parentId !== null && hidden.has(`branch:${item.id}:${topic.id}`)) {
+          map = removeBranch(map, topic.id)!;
+        }
+      }
+      items[item.id] = map;
+    }
+  }
+  const included = ({ itemId, topicId }: ConnectorEnd) => {
+    const item = items[itemId];
+    return item && (!topicId || (item.type === "mindmap" && item.topics[topicId]));
+  };
+  for (const item of Object.values(items)) {
+    if (item.type === "connector" && (!included(item.source) || !included(item.target))) delete items[item.id];
+  }
+  return { ...doc, items, order: doc.order.filter((id) => items[id]) };
+}
+
 /**
  * The board's presentation (hidden slides left out) as a standalone HTML page. When there is nothing to build, `error`
  * is the message key to show: no slides (`present.empty`) or an empty board (`export.empty`).
  */
 export function buildBoardPresentationHtml(title: string): { html: string } | { error: "present.empty" | "export.empty" } {
-  const slides = plannedSlides()
+  const visible = plannedSlides()
     .filter((e) => !e.hidden)
     .map((e) => e.slide);
+  const original = useBoardStore.getState().doc;
+  const doc = presentationDoc(original);
+  // Reflow after pruning. Only emit frames still present, in the user's original order.
+  const frames = doc === original ? visible : buildSlides(doc, getMeasurer(), slideLabels(), new Set(visible.map((s) => s.key)));
+  const byKey = new Map(frames.map((slide) => [slide.key, slide]));
+  const slides = visible.flatMap((slide) => byKey.get(slide.key) ?? []);
   if (slides.length === 0) return { error: "present.empty" };
-  const { doc } = useBoardStore.getState();
   const options = { ...currentOptions(), scope: "board" as const, padding: 0 as const, grid: false, background: "canvas" as const };
   const built = toSvg({ doc, options, selection: new Set(), measurer: getMeasurer(), imageHref: assetDataUri });
   if (!built) return { error: "export.empty" };
