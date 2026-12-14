@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Clock, Copy, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,7 +33,10 @@ export function ShareDialog() {
   const setOpen = useUiStore((s) => s.setShareOpen);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" data-testid="share-dialog">
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto overflow-x-hidden sm:max-w-lg"
+        data-testid="share-dialog"
+      >
         <DialogHeader>
           <DialogTitle>{t("share.title")}</DialogTitle>
           <DialogDescription>{t("share.description")}</DialogDescription>
@@ -179,7 +183,8 @@ function ShareBody() {
   const update = async (id: string) => {
     const html = build();
     if (!html) return;
-    if (await run(() => api.share.updateShare({ id, html, title: displayName }))) toast.success(t("share.updated"));
+    if (await run(() => api.share.updateShare({ id, html, title: displayName })))
+      toast.success(t("share.updated"));
   };
 
   const remove = async (id: string) => {
@@ -206,7 +211,7 @@ function ShareBody() {
   if (phase === "off") return <p data-testid="share-off">{t("share.offNotice")}</p>;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {phase !== "ready" && <p className="text-sm text-muted-foreground">{t("share.privacy")}</p>}
 
       {phase === "email" && (
@@ -359,46 +364,74 @@ function ShareBody() {
             </div>
           )}
 
-          <div>
-            <p className="mb-2 text-sm font-medium">{t("share.mine")}</p>
-            {shares.length === 0 ? (
-              <p className="text-sm text-muted-foreground" data-testid="share-none">
-                {t("share.none")}
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-1" data-testid="share-list">
-                {shares.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="min-w-0 truncate">
-                      {s.title || s.id} · {t("share.expires", { date: date(s.expiresUtc) })}
-                    </span>
-                    <span className="flex shrink-0 gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => void copy(s.url)}>
-                        {t("share.copy")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={busy}
-                        onClick={() => void update(s.id)}
-                        data-testid={`share-update-${s.id}`}
-                      >
-                        {t("share.update")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => void remove(s.id)}
-                        data-testid={`share-delete-${s.id}`}
-                      >
-                        {t("share.delete")}
-                      </Button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <section
+            className="rounded-md border"
+            data-testid="share-links"
+            aria-labelledby="share-links-title"
+          >
+            <p id="share-links-title" className="border-b px-3 py-2 text-sm font-medium">
+              {t("share.mine")}
+            </p>
+            <div className="max-h-48 overflow-y-auto px-3 py-2">
+              {shares.length === 0 ? (
+                <p className="text-sm text-muted-foreground" data-testid="share-none">
+                  {t("share.none")}
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-1" data-testid="share-list">
+                  {shares.map((s) => (
+                    <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                      <span className="flex min-w-0 items-baseline gap-1">
+                        <span className="max-w-[12rem] truncate" title={s.title || s.id}>
+                          {s.title || s.id}
+                        </span>
+                        <span
+                          className="flex shrink-0 items-center gap-1 text-muted-foreground"
+                          title={t("share.expires", { date: date(s.expiresUtc) })}
+                          aria-label={t("share.expires", { date: date(s.expiresUtc) })}
+                        >
+                          <Clock className="size-3.5" aria-hidden="true" />
+                          {date(s.expiresUtc)}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 gap-1">
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          title={t("share.copy")}
+                          aria-label={t("share.copy")}
+                          onClick={() => void copy(s.url)}
+                        >
+                          <Copy />
+                        </Button>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          title={t("share.update")}
+                          aria-label={t("share.update")}
+                          disabled={busy}
+                          onClick={() => void update(s.id)}
+                          data-testid={`share-update-${s.id}`}
+                        >
+                          <RefreshCw />
+                        </Button>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          title={t("share.delete")}
+                          aria-label={t("share.delete")}
+                          onClick={() => void remove(s.id)}
+                          data-testid={`share-delete-${s.id}`}
+                        >
+                          <Trash2 />
+                        </Button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
           <Button
             variant="link"
             className="self-start px-0"
