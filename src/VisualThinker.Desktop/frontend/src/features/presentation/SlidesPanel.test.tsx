@@ -88,3 +88,29 @@ test("it is closed by its button, and absent while presenting", () => {
   fireEvent.click(screen.getByTestId("slides-close"));
   expect(useUiStore.getState().slidesPanelOpen).toBe(false);
 });
+
+test("a captured selection keeps notes and settings across reorder, reset, delete and undo", () => {
+  useUiStore.getState().setSelection(["a", "b"]);
+  render(<SlidesPanel />);
+  fireEvent.click(screen.getByTestId("frame-add"));
+  fireEvent.change(screen.getByTestId("frame-name"), { target: { value: "Opening" } });
+  fireEvent.change(screen.getByTestId("slide-notes"), { target: { value: "Prepare demo" } });
+  fireEvent.click(screen.getByTestId("slide-reveal"));
+  fireEvent.click(screen.getByTestId("slide-spotlight"));
+  fireEvent.change(screen.getByTestId("slide-transition"), { target: { value: "slow" } });
+  fireEvent.click(screen.getByTestId("slide-up-4"));
+  expect(titles()[3]).toBe("Opening");
+  fireEvent.click(screen.getByTestId("slides-reset"));
+  expect(titles()[4]).toBe("Opening");
+  const plan = () => useBoardStore.getState().doc.slidePlan;
+  expect(plan()?.details?.[0]).toMatchObject({ notes: "Prepare demo", reveal: true, spotlight: true });
+  expect(plan()?.transition).toBe("slow");
+  expect(plan()?.frames?.[0]?.rect.w).toBeGreaterThan(560);
+  fireEvent.click(screen.getByTestId("frame-delete"));
+  expect(plan()?.details).toEqual([]);
+  expect(titles()).toHaveLength(4);
+  cleanup();
+  useBoardStore.getState().undo();
+  expect(plan()?.frames?.[0]?.title).toBe("Opening");
+  expect(plan()?.details?.[0]?.notes).toBe("Prepare demo");
+});

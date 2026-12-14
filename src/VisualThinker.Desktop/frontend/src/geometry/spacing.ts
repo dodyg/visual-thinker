@@ -121,3 +121,25 @@ export function spacingSnap(moving: Rect, others: Rect[], threshold: number): Sp
   }
   return result;
 }
+
+/** Positive edge-to-edge distances to the nearest neighbour in each direction. */
+export function neighbourGaps(r: Rect, others: Rect[]): GapMarker[] {
+  const nearest = new Map<string, GapMarker>();
+  function offer(side: string, m: GapMarker) {
+    const prev = nearest.get(side);
+    if (!prev || m.x2 - m.x1 + m.y2 - m.y1 < prev.x2 - prev.x1 + prev.y2 - prev.y1) nearest.set(side, m);
+  }
+  for (const o of others) {
+    if (overlaps(r.y, r.y + r.h, o.y, o.y + o.h)) {
+      const y = (Math.max(r.y, o.y) + Math.min(r.y + r.h, o.y + o.h)) / 2;
+      if (o.x > r.x + r.w) offer("right", { x1: r.x + r.w, x2: o.x, y1: y, y2: y });
+      if (r.x > o.x + o.w) offer("left", { x1: o.x + o.w, x2: r.x, y1: y, y2: y });
+    }
+    if (overlaps(r.x, r.x + r.w, o.x, o.x + o.w)) {
+      const x = (Math.max(r.x, o.x) + Math.min(r.x + r.w, o.x + o.w)) / 2;
+      if (o.y > r.y + r.h) offer("below", { x1: x, x2: x, y1: r.y + r.h, y2: o.y });
+      if (r.y > o.y + o.h) offer("above", { x1: x, x2: x, y1: o.y + o.h, y2: r.y });
+    }
+  }
+  return [...nearest.values()];
+}

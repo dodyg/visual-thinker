@@ -1,5 +1,6 @@
+import { SymbolArt } from "@/features/library/SymbolArt";
 import { TEXT_PADDING_X } from "@/geometry/autogrow";
-import { shapePath } from "@/geometry/shapes";
+import { itemGeometry } from "@/geometry/shapes";
 import { layoutText, type Measurer } from "@/geometry/text";
 import type { ShapeItem } from "@/model/types";
 import { resolveColor, resolveTextColor } from "@/features/color/resolve";
@@ -36,8 +37,8 @@ export function ShapeVisual({
   hideText,
   shadowId = SHADOW_FILTER_ID,
 }: ShapeVisualProps) {
-  const { style, w, h } = item;
-  const geom = shapePath(item.kind, w, h, style.cornerRadius);
+  const { style, w } = item;
+  const geom = itemGeometry(item);
   const fill = resolveColor(style.fill, theme, "fill");
   const stroke = resolveColor(style.stroke, theme, "stroke");
   const sw = style.strokeWidth;
@@ -73,6 +74,15 @@ export function ShapeVisual({
           </defs>
           <path d={geom.d} fill={`url(#${patternId})`} opacity={PATTERN_OPACITY} pointerEvents="none" />
         </>
+      )}
+      {item.symbol && (
+        <SymbolArt
+          id={item.symbol}
+          x={(w - box.y * 0.9) / 2}
+          y={box.y * 0.1}
+          size={box.y * 0.9}
+          color={resolveTextColor(style.fill, style.text.color, theme)}
+        />
       )}
       {!hideText && layout.lines.length > 0 && (
         <>

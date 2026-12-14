@@ -18,6 +18,8 @@ import {
 } from "./presentation";
 import { handleKey } from "@/features/shortcuts/keymap";
 import { buildSlides, MIN_SLIDE, moveEntry, planSlides } from "./slides";
+import { buildBoardPresentationHtml } from "./exportHtml";
+import * as assets from "@/features/files/assets";
 
 vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 
@@ -120,7 +122,78 @@ describe("buildSlides", () => {
   });
 });
 
+describe("presentation HTML privacy", () => {
+  function render(doc: DocState) {
+    useBoardStore.getState().load(doc);
+    const result = buildBoardPresentationHtml("Test");
+    if ("error" in result) throw new Error(result.error);
+    return result.html;
+  }
+
+  test("excludes hidden notes, images and attached connector labels even in the overview", () => {
+    const doc = docWith(shape("a", 0, 0, "Public"), note("b", 99999, 0, "Confidential"));
+    doc.items.photo = { type: "image", id: "photo", x: 0, y: 0, w: 90, h: 90, assetId: "private" };
+    doc.items.edge = {
+      type: "connector", id: "edge", source: { itemId: "a" }, target: { itemId: "b" },
+      routing: "straight", start: "none", end: "arrow", stroke: "#000000", strokeWidth: 2,
+      strokeStyle: "solid", label: { text: [{ t: "SecretEdge" }], t: 0.5 },
+    };
+    doc.order.push("photo", "edge");
+    doc.slidePlan = { order: ["item:a", "overview"], hidden: ["item:b", "item:photo"] };
+    const lookup = vi.spyOn(assets, "assetDataUri").mockReturnValue("data:image/png;base64,c2VjcmV0");
+    try {
+      const html = render(doc);
+      expect(html).toContain("Public");
+      expect(html).toContain("Overview");
+      expect(html).not.toMatch(/Confidential|SecretEdge|c2VjcmV0|<image/);
+      expect(lookup).not.toHaveBeenCalled();
+      expect(useBoardStore.getState().doc.order).toEqual(["a", "b", "photo", "edge"]);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  test("prunes hidden subtrees from every frame and keeps the remaining branch slide", () => {
+    const map = buildMindMap({
+      text: "Plan", children: [
+        { text: "Private", children: [{ text: "Secret", children: [] }] },
+        { text: "Public", children: [] },
+      ],
+    }, 0, 0);
+    const doc = docWith(map, shape("a", 500, 0, "Other"));
+    const branch = buildSlides(doc, measurer, labels).find((s) => s.title === "Private")!;
+    const html = render({ ...doc, slidePlan: { order: [], hidden: [branch.key] } });
+    expect(html).not.toMatch(/Private|Secret/);
+    expect(html).toContain('"title":"Public"');
+    expect(html).toContain('"title":"Plan"');
+    const withoutMap = render({ ...doc, slidePlan: { order: [], hidden: [`map:${map.id}`] } });
+    expect(withoutMap).not.toMatch(/Private|Secret|Plan|Public/);
+    expect(withoutMap).toContain("Other");
+  });
+});
+
 describe("presenting", () => {
+  test("a map reveals its topics with their branches, and reverses steps across slides", () => {
+    const map = buildMindMap({text:"Plan",children:[{text:"Build",children:[]},{text:"Test",children:[]}]},0,0);
+    const doc = docWith(map);
+    const key = "map:" + map.id;
+    doc.slidePlan = {order:[],hidden:[],transition:"slow",details:[{key,notes:"Private",spotlight:true,reveal:true}]};
+    useBoardStore.getState().load(doc);
+    startPresentation(false,key);
+    const show = ()=>useUiStore.getState().presentation!;
+    expect(show().duration).toBe(900);
+    expect(show().slides[1]?.steps).toHaveLength(3);
+    expect(show().picture?.svg).toContain('data-layer=');
+    expect(JSON.stringify(show())).not.toContain("Private");
+    nextSlide();
+    nextSlide();
+    expect(show()).toMatchObject({index:1,step:2});
+    nextSlide();
+    expect(show()).toMatchObject({index:2,step:0});
+    previousSlide();
+    expect(show()).toMatchObject({index:1,step:2});
+    stopPresentation();
+  });
   test("starting with an empty board does nothing", () => {
     expect(startPresentation()).toBe(false);
     expect(useUiStore.getState().presentation).toBeNull();

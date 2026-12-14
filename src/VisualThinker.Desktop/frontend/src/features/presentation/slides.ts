@@ -8,6 +8,11 @@ import { children } from "@/features/mindmap/model";
 import type { DocState, Id, Item, Label, MindMapItem, SlidePlan } from "@/model/types";
 
 export interface Slide {
+  /** Tight bounds before padding, for the spotlight. */
+  focus?: Rect;
+  /** Item indices revealed together on each advance. */
+  steps?: number[][];
+  spotlight?: Rect;
   /**
    * Names the slide across edits, so a saved order still fits after the board changes: "overview", "map:<id>",
    * "branch:<map id>:<topic id>" or "item:<id>".
@@ -52,7 +57,7 @@ function branch(map: MindMapItem, id: Id, shown: ReadonlySet<Id>): Id[] {
   return out;
 }
 
-function mapSlides(map: MindMapItem, measurer: Measurer, fallback: string): Slide[] {
+function mapSlides(map: MindMapItem, measurer: Measurer, fallback: string, retain?: ReadonlySet<string>): Slide[] {
   const layout = mapLayout(map, measurer);
   const rectOf = (ids: Id[]) =>
     unionRects(ids.flatMap((id) => (layout.has(id) ? [absoluteRect(map, layout.get(id)!)] : [])));
@@ -63,7 +68,7 @@ function mapSlides(map: MindMapItem, measurer: Measurer, fallback: string): Slid
   const slides: Slide[] = [{ key: `map:${map.id}`, title: rootTitle, rect: whole }];
   const mains = children(map, map.rootId).filter((c) => shown.has(c.id));
   // A map with a single branch is already fully shown by its first slide.
-  if (mains.length > 1) {
+  if (mains.length > 1 || (mains.length === 1 && retain?.has(`branch:${map.id}:${mains[0]!.id}`))) {
     for (const main of mains) {
       const rect = rectOf(branch(map, main.id, shown));
       if (rect) slides.push({ key: `branch:${map.id}:${main.id}`, title: textOf(main.label) || rootTitle, rect });
@@ -85,6 +90,8 @@ export function buildSlides(
   doc: Pick<DocState, "items" | "order">,
   measurer: Measurer,
   labels: { overview: string; map: string; image: string; item: string },
+  // Keep existing overview and branch frames when pruning hidden content leaves only one child.
+  retain?: ReadonlySet<string>,
 ): Slide[] {
   const items = doc.order.flatMap((id) => (doc.items[id] ? [doc.items[id]] : []));
   const all = unionRects(items.flatMap((i) => itemBounds(i, doc, measurer) ?? []));
@@ -107,17 +114,19 @@ export function buildSlides(
     .sort(byReading);
 
   const slides: Slide[] = [
-    ...maps.flatMap((e) => mapSlides(e.item as MindMapItem, measurer, labels.map)),
+    ...maps.flatMap((e) => mapSlides(e.item as MindMapItem, measurer, labels.map, retain)),
     ...others.map((e) => ({
       key: `item:${e.item.id}`,
       title: describe(e.item, labels.image) || labels.item,
-      rect: withMinimumSize(e.rect),
+      rect: e.rect,
     })),
-  ].map((s) => ({ ...s, rect: withMinimumSize(s.rect) }));
+  ].map((s) => ({ ...s, focus: s.rect, rect: withMinimumSize(s.rect) }));
 
   if (slides.length === 0) return [{ key: OVERVIEW, title: labels.overview, rect: withMinimumSize(all) }];
   // The overview opens the show, unless it would only repeat the one and only slide.
-  return slides.length > 1 ? [{ key: OVERVIEW, title: labels.overview, rect: withMinimumSize(all) }, ...slides] : slides;
+  return slides.length > 1 || retain?.has(OVERVIEW)
+    ? [{ key: OVERVIEW, title: labels.overview, rect: withMinimumSize(all) }, ...slides]
+    : slides;
 }
 
 export interface PlannedSlide {

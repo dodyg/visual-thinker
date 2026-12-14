@@ -3,7 +3,8 @@ import { DEFAULT_SIZES, defaultShapeStyleFor, emptyDocState } from "@/model/defa
 import type { ConnectorItem, DocState, ShapeItem, ShapeKind } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
-import { addConnector } from "@/store/actions/connectors";
+import { insertionFinder } from "./insertion";
+import { addConnector, insertShape, setConnectorLabel } from "@/store/actions/connectors";
 import { quickAddAndEdit, quickAddFrom } from "@/store/actions/quickAdd";
 import { connectedShapes, navigate } from "./navigation";
 import { OVERLAP_MARGIN, planQuickAdd, QUICK_ADD_GAP, SHIFT_STEP } from "./quickAdd";
@@ -202,5 +203,72 @@ describe("navigation", () => {
     link("mid", "top"); // top now is both a source and a target of mid
     link("mid", "left"); // a second connector to the same target
     expect(connectedShapes(doc(), "mid")).toEqual(["top", "left", "right"]);
+  });
+});
+
+describe("extending and inserting", () => {
+  const a = shape("a", "rectangle", 0, 0);
+  const dragged = shape("d", "rectangle", 112, 0);
+  test("a connected pair sets the spacing in both directions", () => {
+    useBoardStore.getState().load(docOf(a, shape("b", "rectangle", 256, 0)));
+    addConnector({ itemId: "a" }, { itemId: "b" });
+    expect(docAfterAdd("b", "right")).toMatchObject({ x: 512, y: 0 });
+    expect(docAfterAdd("a", "left")).toMatchObject({ x: -256, y: 0 });
+    function docAfterAdd(from: string, side: "right" | "left") {
+      const id = quickAddFrom(from, side)!;
+      return doc().items[id];
+    }
+  });
+
+  test.each(["straight", "elbow", "curved"] as const)(
+    "splits a %s line once and keeps its style and label",
+    (routing) => {
+      useBoardStore
+        .getState()
+        .load(docOf(a, shape("b", "rectangle", 224, 0), shape("d", "rectangle", 112, 300)));
+      const id = addConnector(
+        { itemId: "a", side: "right" },
+        { itemId: "b", side: "left" },
+        { routing, strokeStyle: "dashed", end: "arrow" },
+      )!;
+      setConnectorLabel(id, [{ t: "Yes" }], 0.3);
+      const next = quickAddFrom("b", "right")!;
+      const before = doc();
+      const find = insertionFinder(before, "d");
+      expect(find({ ...dragged, y: 40 }, 1)).toBeNull();
+      expect(insertionFinder(before, "a")(dragged, 1)).toBeNull();
+      insertShape(find(dragged, 1)!);
+      expect(doc().items.d).toMatchObject({ x: 224 });
+      expect(doc().items.b).toMatchObject({ x: 448 });
+      expect(doc().items[next]).toMatchObject({ x: 672 });
+      const first = connectors().find((e) => e.id === id);
+      const second = connectors().find((e) => e.source.itemId === "d");
+      expect(first).toMatchObject({
+        id,
+        source: { itemId: "a", side: "right" },
+        target: { itemId: "d" },
+        label: { text: [{ t: "Yes" }] },
+      });
+      expect(second).toMatchObject({
+        source: { itemId: "d" },
+        target: { itemId: "b", side: "left" },
+        routing,
+        strokeStyle: "dashed",
+        end: "arrow",
+      });
+      expect(second!.label).toBeUndefined();
+      useBoardStore.getState().undo();
+      expect(doc()).toEqual(before);
+    },
+  );
+
+  test("does not push a locked neighbour", () => {
+    useBoardStore
+      .getState()
+      .load(
+        docOf(a, { ...shape("b", "rectangle", 224, 0), locked: true }, shape("d", "rectangle", 112, 300)),
+      );
+    addConnector({ itemId: "a" }, { itemId: "b" });
+    expect(insertionFinder(doc(), "d")(dragged, 1)).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import type { ShapeKind } from "@/model/types";
+import type { ShapeItem, ShapeKind } from "@/model/types";
 
 export interface Rect {
   x: number;
@@ -97,4 +97,14 @@ export function shapePath(kind: ShapeKind, w: number, h: number, cornerRadius = 
     case "text":
       return { d: "", textBox: full(w, h) };
   }
+}
+
+/** Reserve the upper part of an icon node for its graphic, including during text editing. */
+export function itemGeometry(item: ShapeItem): ShapeGeometry {
+  const geometry = shapePath(item.kind, item.w, item.h, item.style.cornerRadius);
+  if (item.symbol) {
+    const y = Math.min(item.h * 0.62, item.w * 0.75);
+    geometry.textBox = { x: 0, y, w: item.w, h: item.h - y };
+  }
+  return geometry;
 }

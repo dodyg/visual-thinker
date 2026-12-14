@@ -1,3 +1,9 @@
+import { useLibrary } from "@/features/library/library";
+import { ShapeIcon } from "@/components/ShapeIcon";
+import { REPLACEMENT_KINDS } from "@/model/defaults";
+import { setShapeKind, setSymbol } from "@/store/actions/styles";
+import { SymbolArt } from "@/features/library/SymbolArt";
+import { symbolById, symbols } from "@/features/library/symbols";
 import { useState, type ReactNode } from "react";
 import {
   ContextMenu,
@@ -24,6 +30,13 @@ export function ItemContextMenu({ children }: { children: ReactNode }) {
   const items = useBoardStore((s) => s.doc.items);
   const ids = [...selection].filter((id) => items[id]);
   const head = ids[0] === undefined ? undefined : items[ids[0]];
+  // When every selected shape is a library icon, "Replace shape" offers the other icons of the same set instead.
+  const iconSet = ids.every((id) => {
+    const it = items[id];
+    return it?.type === "shape" && !it.locked && it.symbol !== undefined;
+  })
+    ? symbolById.get((head?.type === "shape" && head.symbol) || "")?.category
+    : undefined;
   const locked = head !== undefined && "locked" in head && head.locked === true;
 
   // Runs before the menu opens: a right-click on an item outside the selection selects it first; on empty canvas
@@ -58,6 +71,11 @@ export function ItemContextMenu({ children }: { children: ReactNode }) {
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent data-testid="item-context-menu">
+        {ids.some((id) => items[id]?.type !== "connector") && (
+          <ContextMenuItem data-testid="save-component" onSelect={() => useLibrary.getState().show(true)}>
+            {t("library.saveSelection")}
+          </ContextMenuItem>
+        )}
         {topic && (
           <>
             <ContextMenuItem
@@ -84,6 +102,45 @@ export function ItemContextMenu({ children }: { children: ReactNode }) {
             <ContextMenuSeparator />
           </>
         )}
+        {ids.length > 0 &&
+          ids.every((id) => {
+            const item = items[id];
+            return item?.type === "shape" && !item.locked;
+          }) && (
+            <ContextMenuSub>
+              <ContextMenuSubTrigger data-testid="replace-shape">
+                {t("fmt.replaceShape")}
+              </ContextMenuSubTrigger>
+              <ContextMenuSubContent className="max-h-[75vh] overflow-y-auto">
+                {iconSet &&
+                  symbols
+                    .filter((sym) => sym.category === iconSet)
+                    .map((sym) => (
+                      <ContextMenuItem
+                        key={sym.id}
+                        data-testid={`replace-symbol-${sym.id}`}
+                        onSelect={() => setSymbol(ids, sym.id)}
+                      >
+                        <svg viewBox="0 0 20 20" className="size-5 shrink-0" aria-hidden>
+                          <SymbolArt id={sym.id} x={1} y={1} size={18} color="currentColor" />
+                        </svg>
+                        {sym.name}
+                      </ContextMenuItem>
+                    ))}
+                {!iconSet &&
+                  REPLACEMENT_KINDS.map((kind) => (
+                    <ContextMenuItem
+                      key={kind}
+                      data-testid={`replace-${kind}`}
+                      onSelect={() => setShapeKind(ids, kind)}
+                    >
+                      <ShapeIcon kind={kind} className="text-muted-foreground" />
+                      {t(`shape.${kind}` as StringKey)}
+                    </ContextMenuItem>
+                  ))}
+              </ContextMenuSubContent>
+            </ContextMenuSub>
+          )}
         <ContextMenuSub>
           <ContextMenuSubTrigger data-testid="arrange-menu">{t("fmt.arrange")}</ContextMenuSubTrigger>
           <ContextMenuSubContent>

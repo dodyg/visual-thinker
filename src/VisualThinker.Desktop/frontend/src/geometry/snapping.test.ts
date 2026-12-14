@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { snap, unionRect } from "./snapping";
-import { spacingSnap } from "./spacing";
+import { neighbourGaps, spacingSnap } from "./spacing";
 
 const R = (x: number, y: number, w = 100, h = 50) => ({ x, y, w, h });
 
@@ -100,4 +100,21 @@ describe("spacingSnap", () => {
     expect(r.dx).toBeCloseTo(-3);
     expect(r.markers.length).toBeGreaterThan(0);
   });
+});
+
+test("distance guides measure nearest facing edges only, including partial overlaps", () => {
+  const gaps = neighbourGaps(R(100, 100), [
+    R(-100, 100),
+    R(-30, 120),
+    R(240, 100),
+    R(100, 0),
+    R(120, 180),
+    R(300, 300),
+  ]);
+  expect(gaps).toEqual([
+    { x1: 70, x2: 100, y1: 135, y2: 135 },
+    { x1: 200, x2: 240, y1: 125, y2: 125 },
+    { x1: 150, x2: 150, y1: 50, y2: 100 },
+    { x1: 160, x2: 160, y1: 150, y2: 180 },
+  ]);
 });

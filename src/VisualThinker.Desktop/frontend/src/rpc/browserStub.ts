@@ -29,7 +29,7 @@ export const stubState = {
   links: [] as string[],
   autosaves: [] as { revision: number; target: string }[],
   /** What the fake host received for export / copy; tests read it. */
-  exports: [] as { kind: "export" | "copy" | "svg" | "text"; request: Record<string, unknown> }[],
+  exports: [] as { kind: "export" | "copy" | "svg" | "text" | "pdf"; request: Record<string, unknown> }[],
   /** When set, the next export / copy answers with this error code (e.g. "export:render_failed"). */
   exportError: null as string | null,
   /** Recovery copies the fake host holds (tests can seed them with `window.__vtRecovered` before load). */
@@ -171,6 +171,10 @@ export const stubCommands: Record<string, Handler> = {
   "exporter.exportSvg": ((req: Record<string, unknown>) => {
     stubState.exports.push({ kind: "svg", request: req });
     return { status: "ok", path: "C:/stub/export.svg", error: null };
+  }) as Handler,
+  "exporter.exportPdf": ((req: Record<string, unknown>) => {
+    stubState.exports.push({ kind: "pdf", request: req });
+    return { status: "ok", path: "C:/stub/slides.pdf", error: null };
   }) as Handler,
   "exporter.exportText": ((req: Record<string, unknown>) => {
     stubState.exports.push({ kind: "text", request: req });

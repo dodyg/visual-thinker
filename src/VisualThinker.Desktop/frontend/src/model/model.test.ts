@@ -367,6 +367,17 @@ describe("shape fill pattern", () => {
 });
 
 describe("slide plan", () => {
+  test("keeps custom presentation settings across saves and rejects invalid frames", () => {
+    const frame = { key: "frame:one", title: "Delivery", rect: {x:-400,y:55,w:750,h:450} };
+    const slidePlan = { order:[frame.key], hidden:[], frames:[frame], transition:"slow" as const,
+      details:[{key:frame.key,notes:"Private",reveal:true,spotlight:true}] };
+    expect(deserialize(serialize({...emptyDocState(),slidePlan},APP)).state.slidePlan).toEqual(slidePlan);
+    const bad = {frames:[frame,frame,{...frame,key:"overview"},null],transition:"invalid",
+      details:[null,{key:frame.key,notes:7,spotlight:"false"}]};
+    expect(validateDoc({slidePlan:bad}).doc.slidePlan).toEqual({
+      order:[],hidden:[],frames:[frame],details:[{key:frame.key}],
+    });
+  });
   test("is kept through save and load, and bad input is cleaned up", () => {
     const state = { ...emptyDocState(), slidePlan: { order: ["overview", "item:a"], hidden: ["item:a"] } };
     const back = deserialize(serialize(state, APP));

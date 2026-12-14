@@ -17,7 +17,7 @@ The app is an offline desktop diagramming tool for drawing basic shapes, flowcha
 
 - Real-time collaboration, accounts or cloud sync.
 - Freehand pen drawing, rich-text documents and wireframe kits.
-- PDF or other export formats (PNG was the only format in version 1; SVG export has since been added).
+- PDF or other export formats (PNG was the only format in version 1; SVG, HTML and presentation PDF export have since been added).
 
 **Target users**: developers, analysts, consultants and students who sketch processes, architectures and ideas, often on work machines where cloud tools are restricted.
 
@@ -68,7 +68,7 @@ All board styles share one infinite canvas and one set of interactions, so a use
 **Snapping and alignment**
 
 - Snap to grid (8 px) and to other items' edges and centers, with pink alignment guides while dragging.
-- Equal-spacing hints when three or more items line up.
+- Show distances to nearby items while dragging and snap to equal gaps when three or more items line up.
 - Align and distribute commands in the toolbar for multi-selection.
 - Hold Alt to drag without snapping.
 
@@ -121,6 +121,8 @@ Version 1 ships ten basic shapes and one connector tool; every shape holds cente
 - Routing styles: straight, curved (bezier) and elbow (orthogonal, default in flowcharts).
 - Ends: none, arrow, filled triangle, circle or diamond, chosen separately for each end.
 - A connector can carry a text label placed at its midpoint and draggable along the line.
+- Drag a single shape onto a connector to preview insertion. Drop to split the connector, or hold Alt to move freely. In tight rows or columns, aligned downstream shapes move to make room.
+- Right-click a shape and choose Replace shape to change its kind while retaining its connections and styling. Text uses no fill or stroke.
 - Dropping a connector end on empty canvas offers a small shape picker to create and attach a new shape.
 
 ## 5. Flowcharts
@@ -141,8 +143,8 @@ Flowcharts are built from standard flowchart shapes joined by elbow connectors, 
 
 **Quick-add**
 
-- Hovering a selected shape shows four small "+" arrows, one per side.
-- Clicking an arrow creates a copy of the current shape on that side, 64 px away, already connected and in text-edit mode.
+- Hovering an unlocked, ungrouped shape in Select mode shows four directional arrows, one per side.
+- Clicking an arrow creates a connected copy ready for typing. It repeats the gap from the previous aligned, connected shape or starts at 64 px.
 - Keyboard: Ctrl + arrow key does the same from the selected shape.
 - Tab moves selection to the next connected shape; Shift + Tab moves back.
 - New shapes avoid overlapping existing ones by shifting along the same axis.

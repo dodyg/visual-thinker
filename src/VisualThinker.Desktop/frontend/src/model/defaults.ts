@@ -29,6 +29,8 @@ export const DEFAULT_SIZES: Record<ShapeKind, { w: number; h: number }> = {
   smallCircle: { w: 40, h: 40 },
 };
 
+export const REPLACEMENT_KINDS = Object.keys(DEFAULT_SIZES) as ShapeKind[];
+
 export function defaultShapeStyleFor(kind: ShapeKind, hue: Hue = "sky"): ShapeStyle {
   const style = defaultShapeStyle(hue);
   return kind === "text" ? { ...style, fill: "none", stroke: "none" } : style;

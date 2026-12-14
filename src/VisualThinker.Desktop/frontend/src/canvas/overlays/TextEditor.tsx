@@ -2,7 +2,7 @@ import { useT } from "@/features/i18n/i18n";
 import { focusCanvas } from "@/features/shortcuts/focusRegions";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { TEXT_PADDING_X } from "@/geometry/autogrow";
-import { shapePath } from "@/geometry/shapes";
+import { itemGeometry } from "@/geometry/shapes";
 import { FONT_STACK, SIZE_PX, LINE_HEIGHT } from "@/geometry/text";
 import { resolveTextColor } from "@/features/color/resolve";
 import { runsToHtml } from "@/features/richtext/runs";
@@ -41,7 +41,7 @@ export function TextEditor({ item }: TextEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
   const done = useRef(false);
 
-  const box = shapePath(item.kind, item.w, item.h, item.style.cornerRadius).textBox;
+  const box = itemGeometry(item).textBox;
   const text = item.style.text;
   const theme = useUiStore((s) => s.theme);
   useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals

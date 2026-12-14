@@ -118,6 +118,8 @@ public sealed record ExportResponse(string Status, string? Path, ErrorDto? Error
 public sealed record ExportSvgRequest(string Svg, string SuggestedName);
 
 /// <summary><c>Extension</c> is one of md, opml, mm, txt, html (no dot).</summary>
+public sealed record PdfFrame(double X, double Y, double W, double H);
+public sealed record ExportPdfRequest(string Svg, PdfFrame[] Frames, string Background, string SuggestedName);
 public sealed record ExportTextRequest(string Content, string SuggestedName, string Extension);
 
 public sealed record ImportTextRequest;

@@ -83,6 +83,33 @@ public sealed class ExporterService(PngRenderer renderer, IDesktopShell shell, I
         }
     }
 
+    [NeoRpcMethod("exportPdf")]
+    public async ValueTask<ExportResponse> ExportPdfAsync(ExportPdfRequest request, NeoRpcContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.Svg) || request.Frames is not { Length: > 0 })
+                throw new ExportException(ExportException.RenderFailed, "There are no slides to export.");
+            if (request.Svg.Length > MaxSvgChars || request.Frames.Length > 2000)
+                throw new ExportException(ExportException.TooLarge, "The presentation is too large to export.");
+
+            var frames = request.Frames.Select(f => new SkiaSharp.SKRect((float)f.X, (float)f.Y,
+                (float)(f.X + f.W), (float)(f.Y + f.H))).ToArray();
+            var path = await shell.PickSaveTextAsync(context, SafeName(request.SuggestedName), "pdf", cancellationToken).ConfigureAwait(false);
+            if (path is null) return new ExportResponse(Status.Canceled, null, null);
+            if (!path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) path += ".pdf";
+            await AtomicFile.WriteAsync(path, stream => Task.Run(() =>
+                renderer.WriteSlides(stream, request.Svg, frames, request.Background, cancellationToken), cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+            return new ExportResponse(Status.Ok, path, null);
+        }
+        catch (Exception ex) when (RpcErrors.Map(ex) is { } error)
+        {
+            log.Write(LogLevel.Warning, $"PDF export failed: {error.Code}");
+            return new ExportResponse(Status.Error, null, error);
+        }
+    }
+
     private static readonly string[] TextExtensions = ["md", "opml", "mm", "txt", "html"];
     private const long MaxImportBytes = 8 * 1024 * 1024;
 

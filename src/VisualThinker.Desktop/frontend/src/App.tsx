@@ -1,3 +1,4 @@
+import { LibraryPanel } from "@/features/library/LibraryPanel";
 import { SaveFailureBanner } from "@/features/files/SaveFailureBanner";
 import { BoardCanvas } from "@/canvas/BoardCanvas";
 import { ShapePicker } from "@/canvas/overlays/ShapePicker";
@@ -47,6 +48,7 @@ export function App() {
           <AboutDialog />
           <CommandPalette />
           <SlidesPanel />
+          {!presenting && <LibraryPanel />}
           <ImportDialog />
           <Toaster />
         </main>

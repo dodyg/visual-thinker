@@ -6,10 +6,11 @@ import type { Measurer } from "@/geometry/text";
 import { handleKey } from "@/features/shortcuts/keymap";
 import { emptyDocState } from "@/model/defaults";
 import type { ConnectorItem, ShapeItem } from "@/model/types";
+import { symbols } from "@/features/library/symbols";
 import { useBoardStore } from "../boardStore";
 import { useUiStore } from "../uiStore";
 import { addShape, arrange, deleteItems, setLabel, snap } from "./items";
-import { setCornerRadius, setHue, setShapeKind, updateStyle, updateTextStyle } from "./styles";
+import { setCornerRadius, setHue, setShapeKind, setSymbol, updateStyle, updateTextStyle } from "./styles";
 
 const fake: Measurer = { width: (t, f) => [...t].length * f.sizePx * 0.6 };
 
@@ -66,6 +67,24 @@ describe("styles", () => {
     expect(get(t).style).toMatchObject({ fill: "none", stroke: "none" });
   });
 
+  test("setSymbol swaps the icon and renames a label that still shows the old name", () => {
+    const [a, b] = symbols.filter((x) => x.category === "azure");
+    const id = addShape("roundedRectangle", 0, 0);
+    useBoardStore.getState().apply("seed", (d) => {
+      const s = d.items[id] as ShapeItem;
+      s.symbol = a!.id;
+      s.label = [{ t: a!.name }];
+    });
+    setSymbol([id], b!.id);
+    expect(get(id).symbol).toBe(b!.id);
+    expect(get(id).label).toEqual([{ t: b!.name }]);
+    useBoardStore
+      .getState()
+      .apply("rename", (d) => void ((d.items[id] as ShapeItem).label = [{ t: "Mine" }]));
+    setSymbol([id], a!.id);
+    expect(get(id).label).toEqual([{ t: "Mine" }]);
+  });
+
   test("setShapeKind to text clears fill; back restores; circles become square", () => {
     const id = addShape("rectangle", 0, 0);
     setShapeKind([id], "text");
@@ -73,7 +92,7 @@ describe("styles", () => {
     setShapeKind([id], "rectangle");
     expect(get(id).style).toMatchObject({ fill: "sky.soft", stroke: "sky.strong" });
     setShapeKind([id], "circle");
-    expect(get(id)).toMatchObject({ w: 80, h: 80 });
+    expect(get(id)).toMatchObject({ x: -40, y: -40, w: 80, h: 80 });
   });
 
   test("small shapes keep their size when switching kind", () => {

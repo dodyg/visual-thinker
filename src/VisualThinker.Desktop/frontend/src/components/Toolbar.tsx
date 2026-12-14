@@ -1,5 +1,7 @@
+import { useLibrary } from "@/features/library/library";
 import { shortcutHint } from "@/features/shortcuts/keymap";
 import {
+  Boxes,
   ArrowDownToLine,
   ArrowRightToLine,
   CircleHelp,
@@ -69,6 +71,7 @@ function hinted(label: string, shortcutId: string): string {
 }
 
 export function Toolbar() {
+  const libraryOpen = useLibrary((s) => s.open);
   const t = useT();
   const tool = useUiStore((s) => s.tool);
   const shapeKind = useUiStore((s) => s.shapeKind);
@@ -139,6 +142,21 @@ export function Toolbar() {
         </PopoverContent>
       </Popover>
       {LATER.map(renderButton)}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon"
+            variant={libraryOpen ? "secondary" : "ghost"}
+            aria-label={t("library.title")}
+            aria-pressed={libraryOpen}
+            data-testid="tool-library"
+            onClick={() => (libraryOpen ? useLibrary.getState().close() : useLibrary.getState().show())}
+          >
+            <Boxes />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right">{t("library.title")}</TooltipContent>
+      </Tooltip>
       <Popover>
         <Tooltip>
           <TooltipTrigger asChild>

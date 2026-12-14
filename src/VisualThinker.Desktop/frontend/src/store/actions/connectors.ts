@@ -1,3 +1,4 @@
+import type { Insertion } from "@/features/flowchart/insertion";
 import type { ColorRef, ConnectorEnd, ConnectorItem, Id, Label, ShapeKind, Side } from "@/model/types";
 import { attachRect, facingSide, placeWithSideAt } from "@/geometry/connectorLayout";
 import { anchorPoint, faces, type Point } from "@/geometry/connectors";
@@ -234,4 +235,27 @@ export function addShapeAndConnect(from: EndRef, drop: Point, kind: ShapeKind): 
   } finally {
     board.endGesture("Add shape and connector");
   }
+}
+
+/** Keep the original label on the incoming segment and the outer endpoints pinned as before. */
+export function insertShape({ edgeId, shapeId, positions }: Insertion) {
+  useBoardStore.getState().apply("Insert shape", (d) => {
+    const edge = d.items[edgeId];
+    const shape = d.items[shapeId];
+    if (edge?.type !== "connector" || shape?.type !== "shape" || shape.locked) return;
+    for (const pos of positions) {
+      const item = d.items[pos.id];
+      if (item?.type === "shape") {
+        item.x = pos.x;
+        item.y = pos.y;
+      }
+    }
+    const id = newId();
+    delete edge.bend;
+    const outgoing = { ...edge, id, source: { itemId: shapeId } };
+    delete outgoing.label;
+    edge.target = { itemId: shapeId };
+    d.items[id] = outgoing;
+    d.order.splice(d.order.indexOf(edgeId) + 1, 0, id);
+  });
 }

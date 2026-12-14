@@ -14,6 +14,27 @@ File > **Share online…** (also in the command palette) publishes the board as 
 
 The shared page is a snapshot. Editing the board later does not change it.
 
+Presentation HTML, whether exported or shared, omits hidden items and their attached connectors from the page,
+including the overview. Hiding a mind map removes the entire map, even if individual branch slides are enabled.
+Hiding a branch removes its descendants too. Hiding the overview only skips that view. The diagram viewer
+still shares the entire board. To replace a previously shared snapshot, delete its link and create a new one.
+
+## Presentation slides
+
+Open **View > Edit presentation slides** to capture the selected items or the current canvas view as a frame.
+A frame records a fixed area of the board. Use **Update frame** after changing the selection or view.
+Skipping a custom frame removes that camera view only. To keep content out of the presentation, hide the
+individual item or map slides. Check the presentation before sharing.
+
+Slide order, frames, notes, transitions and effects are saved in the local board. The notes button shows
+notes on the current screen, including to anyone watching a screen share. Neither presentation HTML nor PDF
+contains the notes. Slides with **Reveal in steps** advance through their items and mind-map topics with
+the usual next and previous controls. **Spotlight** dims the area outside the focus. The transition setting
+applies throughout the deck and respects reduced motion.
+
+**File > Export presentation as PDF** writes one 16:9 page per visible slide, with all reveal steps complete.
+PDF pages are static. Single-item pages crop to that item. Re-export after editing to update the file.
+
 ## Offline guarantee (spec section 12)
 
 The app still makes **no** network request on its own: nothing at start-up, nothing in the background. The only

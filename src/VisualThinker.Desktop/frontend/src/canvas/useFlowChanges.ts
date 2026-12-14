@@ -1,5 +1,7 @@
+import { insertionFinder } from "@/features/flowchart/insertion";
+import { neighbourGaps } from "@/geometry/spacing";
 import type { NodeChangeset } from "@xyflow/react";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import type { Rect } from "@/geometry/shapes";
 import { snap, unionRect } from "@/geometry/snapping";
 import type { Item } from "@/model/types";
@@ -10,7 +12,7 @@ import { parseTopicKey, useUiStore } from "@/store/uiStore";
 import { absoluteRect, mapLayout } from "@/features/mindmap/geometry";
 import { getMeasurer } from "./measurer";
 import { selectTopic } from "@/store/actions/mindmap";
-import { releaseBackwardPins } from "@/store/actions/connectors";
+import { insertShape, releaseBackwardPins } from "@/store/actions/connectors";
 import { isAltHeld, useModifierTracking } from "./modifiers";
 
 /** Moves in the document are quantized to avoid sub-pixel drift in saved files. */
@@ -49,7 +51,17 @@ export function snapMoves(
     const r = rectOf(item);
     if (r) others.push(r);
   }
-  const result = snap(unionRect(rects), others, zoom, { disabled });
+  const bounds = unionRect(rects);
+  const result = snap(bounds, others, zoom, { disabled });
+  const gaps = neighbourGaps({ ...bounds, x: bounds.x + result.dx, y: bounds.y + result.dy }, others);
+  for (const gap of gaps) {
+    const duplicate = result.markers.some((m) =>
+      gap.x1 === gap.x2
+        ? m.x1 === m.x2 && m.y1 === gap.y1 && m.y2 === gap.y2
+        : m.y1 === m.y2 && m.x1 === gap.x1 && m.x2 === gap.x2,
+    );
+    if (!duplicate) result.markers.push(gap);
+  }
   return {
     moves: moves.map((m) => ({ id: m.id, x: round(m.x + result.dx), y: round(m.y + result.dy) })),
     guides: result,
@@ -63,6 +75,7 @@ export function snapMoves(
  */
 export function useFlowChanges() {
   useModifierTracking();
+  const finder = useRef<ReturnType<typeof insertionFinder> | null>(null);
 
   const onNodesChange = useCallback((changes: NodeChangeset<FlowItemNode>) => {
     let moves: { id: string; x: number; y: number }[] = [];
@@ -113,7 +126,23 @@ export function useFlowChanges() {
       const zoom = board.doc.canvas.viewport.zoom;
       const snapped = snapMoves(moves, board.doc.items, zoom, isAltHeld());
       moves = snapped.moves;
+      const move = moves.length === 1 ? moves[0] : undefined;
+      const shape = move && board.doc.items[move.id];
+      let insertion = null;
+      if (
+        board.gestureBase &&
+        move &&
+        shape?.type === "shape" &&
+        !shape.locked &&
+        !shape.groupId &&
+        !isAltHeld() &&
+        useUiStore.getState().selection.size <= 1
+      ) {
+        finder.current ??= insertionFinder(board.gestureBase, shape.id);
+        insertion = finder.current({ ...shape, ...move }, zoom);
+      }
       useUiStore.setState({
+        insertion,
         guides: snapped.guides?.guides ?? [],
         gapMarkers: snapped.guides?.markers ?? [],
       });
@@ -150,11 +179,17 @@ export function useFlowChanges() {
         );
   }, []);
 
-  const onDragStart = useCallback(() => useBoardStore.getState().beginGesture(), []);
+  const onDragStart = useCallback(() => {
+    finder.current = null;
+    useBoardStore.getState().beginGesture();
+  }, []);
   const onDragStop = useCallback(() => {
-    releaseBackwardPins(useUiStore.getState().selection);
+    const { insertion, selection } = useUiStore.getState();
+    finder.current = null;
+    if (insertion && !isAltHeld() && useBoardStore.getState().gestureBase) insertShape(insertion);
+    releaseBackwardPins(selection);
     useBoardStore.getState().endGesture("Move");
-    useUiStore.setState({ guides: [], gapMarkers: [], toolbarHidden: true });
+    useUiStore.setState({ guides: [], gapMarkers: [], insertion: null, toolbarHidden: true });
   }, []);
 
   return { onNodesChange, onDragStart, onDragStop };

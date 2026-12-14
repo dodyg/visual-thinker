@@ -63,9 +63,9 @@ export function cutSelection(): string | null {
 }
 
 /** Adds a fragment to the board (one undo step), selects the new items and returns their ids. */
-function insertFragment(fragment: Fragment, dx: number, dy: number): Id[] {
+export function insertFragment(fragment: Fragment, dx: number, dy: number, label = "Paste"): Id[] {
   const copy = remapFragment(fragment, dx, dy);
-  useBoardStore.getState().apply("Paste", (d) => {
+  useBoardStore.getState().apply(label, (d) => {
     for (const g of copy.groups) d.groups[g.id] = g;
     for (const a of copy.assets) if (!d.assets[a.id]) d.assets[a.id] = a;
     for (const item of copy.items) {

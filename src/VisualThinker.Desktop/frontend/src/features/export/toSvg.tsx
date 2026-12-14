@@ -25,9 +25,14 @@ export interface SvgRequest {
   imageHref?: (assetId: string) => string | undefined;
   /** Reserved: fonts are not embedded yet (the host has them; the webview fallback uses the page's). */
   embedFonts?: boolean;
+  /** Numeric layers let a presentation reveal items without embedding board IDs. */
+  layers?: ReadonlyMap<Id, number>;
+  topicLayers?: ReadonlyMap<Id, ReadonlyMap<Id,number>>;
 }
 
 export interface SvgResult {
+  x: number;
+  y: number;
   svg: string;
   /** Size in CSS px at scale 1, padding included (whole numbers). */
   width: number;
@@ -109,9 +114,9 @@ function itemMarkup(item: Item, req: SvgRequest): string {
       const abs = new Map([...rel].map(([id, r]) => [id, absoluteRect(item, r)]));
       return svgMarkup(
         <>
-          <MapEdgesVisual map={item} rects={abs} theme={theme} />
+          <MapEdgesVisual layers={req.topicLayers?.get(item.id)} map={item} rects={abs} theme={theme} />
           {[...rel].map(([id, r]) => (
-            <g key={id} transform={`translate(${item.x + r.x},${item.y + r.y})`}>
+            <g key={id} data-layer={req.topicLayers?.get(item.id)?.get(id)} transform={`translate(${item.x + r.x},${item.y + r.y})`}>
               <TopicVisual
                 map={item}
                 topicId={id}
@@ -175,14 +180,18 @@ export function toSvg(req: SvgRequest): SvgResult | null {
   }
   if (grid)
     parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#${GRID_ID})"/>`);
+  const append = (item: Item, markup: string) => {
+    const layer = req.layers?.get(item.id);
+    parts.push(layer === undefined ? markup : `<g data-layer="${layer}">${markup}</g>`);
+  };
   // Connectors go under the shapes, as on the canvas (React Flow draws its edge layer below the nodes).
-  for (const item of scoped.filter((i) => i.type === "connector")) parts.push(itemMarkup(item, req));
+  for (const item of scoped.filter((i) => i.type === "connector")) append(item, itemMarkup(item, req));
   for (const item of scoped) {
     if (item.type === "connector") continue;
     const markup = itemMarkup(item, req);
-    if (item.type === "mindmap") parts.push(markup);
-    else if (markup && "x" in item) parts.push(`<g transform="translate(${item.x},${item.y})">${markup}</g>`);
+    if (item.type === "mindmap") append(item, markup);
+    else if (markup && "x" in item) append(item, `<g transform="translate(${item.x},${item.y})">${markup}</g>`);
   }
   parts.push("</svg>");
-  return { svg: parts.join(""), width, height, background };
+  return { svg: parts.join(""), x, y, width, height, background };
 }

@@ -1,3 +1,5 @@
+import type { SvgResult } from "@/features/export/toSvg";
+import type { Insertion } from "@/features/flowchart/insertion";
 import { create } from "zustand";
 import type { Guide } from "@/geometry/snapping";
 import type { GapMarker } from "@/geometry/spacing";
@@ -75,6 +77,7 @@ export interface UiStore {
   /** Alignment guides and equal-spacing markers shown while dragging. */
   guides: Guide[];
   gapMarkers: GapMarker[];
+  insertion: Insertion | null;
   theme: Theme;
   /** The stored preference: light, dark or system (follows the OS). `theme` is what it resolves to. */
   themeSetting: string;
@@ -125,7 +128,7 @@ export interface UiStore {
   commandPaletteOpen: boolean;
   setCommandPaletteOpen(open: boolean): void;
   /** Presentation mode: the slides and the one on show. Null when not presenting. */
-  presentation: { slides: Slide[]; index: number } | null;
+  presentation: { slides: Slide[]; index: number; step?: number; picture?: SvgResult; duration?: number } | null;
   setPresentation(p: UiStore["presentation"]): void;
   setShortcutsOpen(open: boolean): void;
   setAboutOpen(open: boolean): void;
@@ -170,6 +173,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   },
   guides: [],
   gapMarkers: [],
+  insertion: null,
   theme: "light",
   themeSetting: "system",
   agentAccess: true,

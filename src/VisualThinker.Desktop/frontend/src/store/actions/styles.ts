@@ -1,10 +1,11 @@
-import { shapePath } from "@/geometry/shapes";
+import { itemGeometry } from "@/geometry/shapes";
 import type { Measurer } from "@/geometry/text";
 import { DEFAULT_SIZES } from "@/model/defaults";
 import { generateShades } from "@/features/color/customColor";
 import type { ColorRef, Hue, Id, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
 import { getMeasurer } from "@/canvas/measurer";
 import { useBoardStore } from "../boardStore";
+import { symbolById } from "@/features/library/symbols";
 import { growShapes } from "./items";
 
 type ShapeDraft = ShapeItem;
@@ -61,11 +62,33 @@ export function setCustomColor(ids: Iterable<Id>, hex: string, m = getMeasurer()
   );
 }
 
+/** Swaps a library icon for another one; a label that still shows the old icon's name follows it. */
+export function setSymbol(ids: Iterable<Id>, symbol: string, m = getMeasurer()): void {
+  const next = symbolById.get(symbol);
+  if (!next) return;
+  eachShape(
+    ids,
+    (s) => {
+      if (!s.symbol) return;
+      const old = symbolById.get(s.symbol);
+      const text = s.label.map((r) => r.t).join("");
+      s.symbol = symbol;
+      if (old && text === old.name) s.label = [{ t: next.name }];
+    },
+    "Replace icon",
+    m,
+  );
+}
+
 /** Switches shape kind. Text shapes lose or gain fill and stroke so the switch is reversible in spirit. */
 export function setShapeKind(ids: Iterable<Id>, kind: ShapeKind, m = getMeasurer()): void {
   eachShape(
     ids,
     (s) => {
+      if (s.symbol) {
+        delete s.symbol;
+        if (s.style.stroke === "none" && s.style.fill === "none") s.style.stroke = "sky.strong";
+      }
       if (kind === "text") {
         s.style.fill = "none";
         s.style.stroke = "none";
@@ -76,6 +99,8 @@ export function setShapeKind(ids: Iterable<Id>, kind: ShapeKind, m = getMeasurer
       s.kind = kind;
       if (kind === "circle" || kind === "smallCircle") {
         const side = Math.min(s.w, s.h);
+        s.x += (s.w - side) / 2;
+        s.y += (s.h - side) / 2;
         s.w = side;
         s.h = side;
       } else if (s.w < 24 || s.h < 24) {
@@ -107,5 +132,5 @@ export function setCornerRadius(
 
 /** Text box of a shape right now, for editors that need to place themselves. */
 export function textBoxOf(item: ShapeItem) {
-  return shapePath(item.kind, item.w, item.h, item.style.cornerRadius).textBox;
+  return itemGeometry(item).textBox;
 }

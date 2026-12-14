@@ -1,3 +1,5 @@
+import { useLibrary } from "@/features/library/library";
+import { exportPresentationPdf } from "@/features/presentation/exportPdf";
 import { useState } from "react";
 import {
   Menubar,
@@ -128,6 +130,9 @@ export function MainMenu() {
           >
             {t("file.exportPresentation")}
           </MenubarItem>
+          <MenubarItem onSelect={() => void exportPresentationPdf(api, displayName)} data-testid="menu-export-pdf">
+            {t("file.exportPdf")}
+          </MenubarItem>
           <MenubarSeparator />
           <MenubarSub onOpenChange={loadRecent}>
             <MenubarSubTrigger data-testid="menu-recent">{t("file.recent")}</MenubarSubTrigger>
@@ -181,6 +186,9 @@ export function MainMenu() {
           <MenubarItem onSelect={() => useUiStore.getState().setCommandPaletteOpen(true)} data-testid="menu-palette">
             {t("menu.palette")}
             <MenubarShortcut>Ctrl+K</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => useLibrary.getState().show()} data-testid="menu-library">
+            {t("library.title")}
           </MenubarItem>
           <MenubarItem onSelect={() => void startPresentation()} data-testid="menu-present">
             {t("present.start")}
