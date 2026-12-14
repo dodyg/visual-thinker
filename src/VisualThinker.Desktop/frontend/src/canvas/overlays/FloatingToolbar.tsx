@@ -154,6 +154,9 @@ export function FloatingToolbar() {
   const style: ShapeStyle = first.style;
   const text: TextStyle = style.text;
   // Corner radius only shapes rectangles; for every other kind the row would do nothing.
+  // Library icons are artwork on a transparent node: their own box, border, shadow and pattern are not drawn, so
+  // those controls only appear when the selection holds at least one ordinary shape.
+  const hasBox = shapes.some((x) => !x.symbol);
   const hasCorners = shapes.some((x) => x.kind === "rectangle" || x.kind === "roundedRectangle");
   const opacityPct = Math.round(style.opacity * 100);
 
@@ -166,7 +169,7 @@ export function FloatingToolbar() {
           role="toolbar"
           aria-label={t("a11y.format")}
         >
-          <ColorPicker ids={ids} />
+          {hasBox && <ColorPicker ids={ids} />}
           <Toggle
             size="sm"
             pressed={text.bold === true}
@@ -224,51 +227,59 @@ export function FloatingToolbar() {
         >
           <X className="size-4" />
         </Button>
-        <RowLabel>{t("fmt.rowStyle")}</RowLabel>
-        <div className="flex items-center gap-2">
-          <ColorPicker ids={ids} />
-          <Select value={first.kind} onValueChange={(k) => setShapeKind(ids, k as ShapeKind)}>
-            <SelectTrigger size="sm" aria-label={t("fmt.shape")} data-testid="kind-select">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {REPLACEMENT_KINDS.map((k) => (
-                <SelectItem key={k} value={k}>
-                  <ShapeIcon kind={k} className="text-muted-foreground" />
-                  {t(`shape.${k}` as StringKey)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {hasBox && (
+          <>
+            <RowLabel>{t("fmt.rowStyle")}</RowLabel>
+            <div className="flex items-center gap-2">
+              <ColorPicker ids={ids} />
+              <Select value={first.kind} onValueChange={(k) => setShapeKind(ids, k as ShapeKind)}>
+                <SelectTrigger size="sm" aria-label={t("fmt.shape")} data-testid="kind-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REPLACEMENT_KINDS.map((k) => (
+                    <SelectItem key={k} value={k}>
+                      <ShapeIcon kind={k} className="text-muted-foreground" />
+                      {t(`shape.${k}` as StringKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-        <RowLabel>{t("fmt.rowBorder")}</RowLabel>
-        <div className="flex items-center gap-2">
-          <Choice
-            value={String(style.strokeWidth) as "1" | "2" | "3" | "4"}
-            label={t("fmt.strokeWidth")}
-            testId="stroke-width"
-            onChange={(v) => updateStyle(ids, { strokeWidth: Number(v) as ShapeStyle["strokeWidth"] })}
-            options={(["1", "2", "3", "4"] as const).map((v) => ({
-              value: v,
-              content: <LineIcon width={Number(v)} />,
-              label: `${v} px`,
-            }))}
-          />
-          <Choice
-            value={style.strokeStyle}
-            label={t("fmt.strokeStyle")}
-            testId="stroke-style"
-            onChange={(v) => updateStyle(ids, { strokeStyle: v })}
-            options={[
-              { value: "solid", content: <LineIcon width={2} />, label: t("fmt.solid") },
-              { value: "dashed", content: <LineIcon width={2} dash="5 3" />, label: t("fmt.dashed") },
-              { value: "dotted", content: <LineIcon width={2} dash="1 3" round />, label: t("fmt.dotted") },
-            ]}
-          />
-        </div>
+            <RowLabel>{t("fmt.rowBorder")}</RowLabel>
+            <div className="flex items-center gap-2">
+              <Choice
+                value={String(style.strokeWidth) as "1" | "2" | "3" | "4"}
+                label={t("fmt.strokeWidth")}
+                testId="stroke-width"
+                onChange={(v) => updateStyle(ids, { strokeWidth: Number(v) as ShapeStyle["strokeWidth"] })}
+                options={(["1", "2", "3", "4"] as const).map((v) => ({
+                  value: v,
+                  content: <LineIcon width={Number(v)} />,
+                  label: `${v} px`,
+                }))}
+              />
+              <Choice
+                value={style.strokeStyle}
+                label={t("fmt.strokeStyle")}
+                testId="stroke-style"
+                onChange={(v) => updateStyle(ids, { strokeStyle: v })}
+                options={[
+                  { value: "solid", content: <LineIcon width={2} />, label: t("fmt.solid") },
+                  { value: "dashed", content: <LineIcon width={2} dash="5 3" />, label: t("fmt.dashed") },
+                  {
+                    value: "dotted",
+                    content: <LineIcon width={2} dash="1 3" round />,
+                    label: t("fmt.dotted"),
+                  },
+                ]}
+              />
+            </div>
+          </>
+        )}
 
-        {hasCorners && (
+        {hasBox && hasCorners && (
           <>
             <RowLabel>{t("fmt.rowCorners")}</RowLabel>
             <Choice
@@ -287,17 +298,19 @@ export function FloatingToolbar() {
 
         <RowLabel>{t("fmt.rowEffects")}</RowLabel>
         <div className="flex items-center gap-2">
-          <Toggle
-            size="sm"
-            variant="outline"
-            pressed={style.shadow === "soft"}
-            aria-label={t("fmt.shadow")}
-            data-testid="shadow"
-            onPressedChange={(on) => updateStyle(ids, { shadow: on ? "soft" : "none" })}
-          >
-            {t("fmt.shadow")}
-          </Toggle>
-          {shapes.some((x) => x.kind !== "text") && (
+          {hasBox && (
+            <Toggle
+              size="sm"
+              variant="outline"
+              pressed={style.shadow === "soft"}
+              aria-label={t("fmt.shadow")}
+              data-testid="shadow"
+              onPressedChange={(on) => updateStyle(ids, { shadow: on ? "soft" : "none" })}
+            >
+              {t("fmt.shadow")}
+            </Toggle>
+          )}
+          {shapes.some((x) => x.kind !== "text" && !x.symbol) && (
             <Popover>
               <PopoverTrigger asChild>
                 <Button
