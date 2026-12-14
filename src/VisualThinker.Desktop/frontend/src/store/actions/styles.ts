@@ -5,6 +5,7 @@ import { generateShades } from "@/features/color/customColor";
 import type { ColorRef, Hue, Id, ShapeItem, ShapeKind, ShapeStyle, TextStyle } from "@/model/types";
 import { getMeasurer } from "@/canvas/measurer";
 import { useBoardStore } from "../boardStore";
+import { symbolById } from "@/features/library/symbols";
 import { growShapes } from "./items";
 
 type ShapeDraft = ShapeItem;
@@ -57,6 +58,24 @@ export function setCustomColor(ids: Iterable<Id>, hex: string, m = getMeasurer()
       delete s.style.text.color;
     },
     "Change colour",
+    m,
+  );
+}
+
+/** Swaps a library icon for another one; a label that still shows the old icon's name follows it. */
+export function setSymbol(ids: Iterable<Id>, symbol: string, m = getMeasurer()): void {
+  const next = symbolById.get(symbol);
+  if (!next) return;
+  eachShape(
+    ids,
+    (s) => {
+      if (!s.symbol) return;
+      const old = symbolById.get(s.symbol);
+      const text = s.label.map((r) => r.t).join("");
+      s.symbol = symbol;
+      if (old && text === old.name) s.label = [{ t: next.name }];
+    },
+    "Replace icon",
     m,
   );
 }
