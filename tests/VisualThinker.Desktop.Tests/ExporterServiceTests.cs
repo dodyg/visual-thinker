@@ -18,6 +18,31 @@ public class ExporterServiceTests : TempFolderTests
         return (new ExporterService(renderer, shell, log), shell, log);
     }
 
+    [Test]
+    public async Task ExportPdf_TwoFrames_WritesTwoPages()
+    {
+        var (service, shell, _) = Create();
+        shell.SaveTextAnswers.Enqueue(PathIn("slides"));
+        var request = new ExportPdfRequest(Svg, [new(0, 0, 40, 20), new(10, 0, 20, 20)], "#FFFFFF", "Deck");
+        var response = await service.ExportPdfAsync(request, BoardHarness.Context, default);
+        await Assert.That(response.Status).IsEqualTo(Status.Ok);
+        var bytes = await File.ReadAllBytesAsync(PathIn("slides.pdf"));
+        var text = System.Text.Encoding.Latin1.GetString(bytes);
+        using (Assert.Multiple())
+        {
+            await Assert.That(text.StartsWith("%PDF-", StringComparison.Ordinal)).IsTrue();
+            await Assert.That(text.Contains("/Count 2", StringComparison.Ordinal)).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task ExportPdf_NoSlides_ReturnsError()
+    {
+        var (service, _, _) = Create();
+        var response = await service.ExportPdfAsync(new(Svg, [], "#FFFFFF", "Deck"), BoardHarness.Context, default);
+        await Assert.That(response.Status).IsEqualTo(Status.Error);
+    }
+
     private static ExportPngRequest Request(string? svg = Svg, string? png = null, int w = 80, int h = 40, double scale = 2) =>
         new(svg, png, w, h, scale, "#FFFFFF", "My: board?");
 

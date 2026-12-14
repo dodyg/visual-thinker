@@ -173,6 +173,27 @@ describe("presentation HTML privacy", () => {
 });
 
 describe("presenting", () => {
+  test("a map reveals its topics with their branches, and reverses steps across slides", () => {
+    const map = buildMindMap({text:"Plan",children:[{text:"Build",children:[]},{text:"Test",children:[]}]},0,0);
+    const doc = docWith(map);
+    const key = "map:" + map.id;
+    doc.slidePlan = {order:[],hidden:[],transition:"slow",details:[{key,notes:"Private",spotlight:true,reveal:true}]};
+    useBoardStore.getState().load(doc);
+    startPresentation(false,key);
+    const show = ()=>useUiStore.getState().presentation!;
+    expect(show().duration).toBe(900);
+    expect(show().slides[1]?.steps).toHaveLength(3);
+    expect(show().picture?.svg).toContain('data-layer=');
+    expect(JSON.stringify(show())).not.toContain("Private");
+    nextSlide();
+    nextSlide();
+    expect(show()).toMatchObject({index:1,step:2});
+    nextSlide();
+    expect(show()).toMatchObject({index:2,step:0});
+    previousSlide();
+    expect(show()).toMatchObject({index:1,step:2});
+    stopPresentation();
+  });
   test("starting with an empty board does nothing", () => {
     expect(startPresentation()).toBe(false);
     expect(useUiStore.getState().presentation).toBeNull();

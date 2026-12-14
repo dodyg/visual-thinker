@@ -192,12 +192,14 @@ function CollapsedBadge({
 
 /** The branch edges of a map, drawn in board coordinates (the caller supplies the absolute rectangles). */
 export function MapEdgesVisual({
+  layers,
   map,
   rects,
   theme,
 }: {
   map: MindMapItem;
   rects: Map<Id, Rect>;
+  layers?: ReadonlyMap<Id, number> | undefined;
   theme: Theme;
 }) {
   return (
@@ -205,6 +207,7 @@ export function MapEdgesVisual({
       {branchEdges(map, rects).map(({ parentId, childId }) => (
         <path
           key={childId}
+          data-layer={layers?.get(childId)}
           d={taperedPath(rects.get(parentId)!, rects.get(childId)!, map.layout === "down" || map.layout === "balancedVertical")}
           fill={resolveColor(`${branchHue(map, childId)}.base` as ColorRef, theme, "stroke")!}
         />

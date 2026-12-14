@@ -1,26 +1,22 @@
 // Exports the presentation as one standalone HTML file: the board drawn once as SVG, plus a few lines of script that
 // glide the view from slide to slide. It has no dependencies, so it plays in any browser without the app.
 import { toast } from "sonner";
-import { getMeasurer } from "@/canvas/measurer";
-import { assetDataUri } from "@/features/files/assets";
-import { removeBranch } from "@/features/mindmap/model";
 import { currentOptions } from "@/features/export/exportActions";
-import { toSvg } from "@/features/export/toSvg";
+import { buildDeck } from "./deck";
 import { translate, type StringKey } from "@/features/i18n/i18n";
 import type { Rect } from "@/geometry/bounds";
-import type { ConnectorEnd, DocState } from "@/model/types";
 import type { Api } from "@/rpc/api";
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
-import { plannedSlides, slideLabels } from "./presentation";
-import { buildSlides, type Slide } from "./slides";
+import type { Slide } from "./slides";
 
 const t = (key: StringKey) => translate(useUiStore.getState().language, key);
 
 export interface PresentationHtmlInput {
   /** The whole board as the SVG `toSvg` writes (with a viewBox in board coordinates). */
   svg: string;
-  slides: ReadonlyArray<Pick<Slide, "title" | "rect">>;
+  slides: ReadonlyArray<Pick<Slide, "title" | "rect" | "spotlight" | "steps">>;
+  duration?: number;
   title: string;
   /** Page colour behind the board, `#rrggbb`. */
   background: string;
@@ -64,24 +60,35 @@ prev=document.getElementById("prev"),next=document.getElementById("next"),full=d
 name=document.getElementById("name"),count=document.getElementById("count"),
 slides=JSON.parse(document.getElementById("slides").textContent),
 calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,
-index=0,view=null,anim=0,idle=0;
+index=0,view=null,anim=0,idle=0,phase=0,
+layers=svg.querySelectorAll("[data-layer]"),shade=document.createElementNS(svg.namespaceURI,"path");
+shade.setAttribute("fill","black");shade.setAttribute("fill-opacity",".52");shade.setAttribute("fill-rule","evenodd");svg.appendChild(shade);
+function last(i){return slides[i].steps ? slides[i].steps.length-1 : 0;}
+function advance(delta){
+  if(phase+delta>=0 && phase+delta<=last(index))go(index,true,phase+delta);
+  else if(index+delta>=0 && index+delta<slides.length)go(index+delta,false,delta<0?last(index-1):0);
+}
 function target(r){
   var w=innerWidth||1,h=innerHeight||1,a=w/h,pad=0.06,rw=r.w*(1+pad*2),rh=r.h*(1+pad*2),cx=r.x+r.w/2,cy=r.y+r.h/2;
   if(rw/rh<a)rw=rh*a;else rh=rw/a;
   return [cx-rw/2,cy-rh/2,rw,rh];
 }
 function apply(v){svg.setAttribute("viewBox",v.join(" "));}
-function go(i,instant){
+function go(i,instant,stage){
+  phase=stage||0;
   index=Math.max(0,Math.min(slides.length-1,i));
-  var to=target(slides[index].rect),from=view||to,t0=performance.now(),dur=instant||calm?0:450;
+  var slide=slides[index],r=slide.spotlight,hidden=new Set((slide.steps||[]).slice(phase+1).flat());
+  layers.forEach(function(el){el.style.display=hidden.has(+el.dataset.layer)?"none":"";});
+  shade.setAttribute("d",r?"M-10000000 -10000000h20000000v20000000h-20000000Z M"+r.x+" "+r.y+"h"+r.w+"v"+r.h+"h"+(-r.w)+"Z":"");
+  var to=target(slides[index].rect),from=view||to,t0=performance.now(),dur=instant||calm?0:Number(svg.dataset.duration);
   cancelAnimationFrame(anim);
   (function step(now){
     var k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     view=from.map(function(f,n){return f+(to[n]-f)*e;});apply(view);
     if(k<1)anim=requestAnimationFrame(step);
   })(t0);
-  name.textContent=slides[index].title;count.textContent=(index+1)+" / "+slides.length;
-  prev.disabled=index===0;next.disabled=index===slides.length-1;
+  name.textContent=slides[index].title;count.textContent=(index+1)+" / "+slides.length+(last(index)?" · "+(phase+1)+"/"+(last(index)+1):"");
+  prev.disabled=index===0&&!phase;next.disabled=index===slides.length-1&&phase===last(index);
   if(location.hash!=="#"+(index+1))history.replaceState(null,"","#"+(index+1));
 }
 function wake(){bar.classList.remove("idle");clearTimeout(idle);idle=setTimeout(function(){bar.classList.add("idle");},3000);}
@@ -89,14 +96,14 @@ function toggleFull(){
   if(document.fullscreenElement)document.exitFullscreen();
   else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();
 }
-prev.onclick=function(){go(index-1);};
-next.onclick=function(){go(index+1);};
+prev.onclick=function(){advance(-1);};
+next.onclick=function(){advance(1);};
 full.onclick=toggleFull;
 addEventListener("keydown",function(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   var k=e.key,used=true;
-  if(k==="ArrowRight"||k==="ArrowDown"||k==="PageDown"||k==="Enter"||k==="n"||(k===" "&&!e.shiftKey))go(index+1);
-  else if(k==="ArrowLeft"||k==="ArrowUp"||k==="PageUp"||k==="Backspace"||k==="p"||(k===" "&&e.shiftKey))go(index-1);
+  if(k==="ArrowRight"||k==="ArrowDown"||k==="PageDown"||k==="Enter"||k==="n"||(k===" "&&!e.shiftKey))advance(1);
+  else if(k==="ArrowLeft"||k==="ArrowUp"||k==="PageUp"||k==="Backspace"||k==="p"||(k===" "&&e.shiftKey))advance(-1);
   else if(k==="Home")go(0);else if(k==="End")go(slides.length-1);
   else if(k==="f"||k==="F")toggleFull();
   else used=false;
@@ -107,10 +114,10 @@ var sx=null;
 addEventListener("touchstart",function(e){sx=e.touches[0].clientX;wake();},{passive:true});
 addEventListener("touchend",function(e){
   if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;
-  if(Math.abs(dx)>40)go(index+(dx<0?1:-1));
+  if(Math.abs(dx)>40)advance(dx<0?1:-1);
 },{passive:true});
 addEventListener("mousemove",wake);
-addEventListener("resize",function(){go(index,true);});
+addEventListener("resize",function(){go(index,true,phase);});
 addEventListener("hashchange",function(){var n=parseInt(location.hash.slice(1),10);if(n&&n-1!==index)go(n-1);});
 go((parseInt(location.hash.slice(1),10)||1)-1,true);wake();
 })();
@@ -123,7 +130,12 @@ export function buildPresentationHtml(input: PresentationHtmlInput): string {
     ? "--fg:#e8e8ea;--bar:rgba(30,30,34,.9);--line:rgba(255,255,255,.18)"
     : "--fg:#1d1d1f;--bar:rgba(255,255,255,.92);--line:rgba(0,0,0,.14)";
   const rect = (r: Rect) => ({ x: r.x, y: r.y, w: r.w, h: r.h });
-  const data = slides.map((s) => ({ title: s.title, rect: rect(s.rect) }));
+  const data = slides.map((s) => ({
+    title: s.title,
+    rect: rect(s.rect),
+    spotlight: s.spotlight && rect(s.spotlight),
+    steps: s.steps,
+  }));
   return [
     "<!doctype html>",
     `<html lang="en" dir="${rtl ? "rtl" : "ltr"}">`,
@@ -134,7 +146,7 @@ export function buildPresentationHtml(input: PresentationHtmlInput): string {
     `<style>:root{--bg:${escapeHtml(background)};${palette}}${STYLE}</style>`,
     "</head>",
     "<body>",
-    fluid(svg),
+    fluid(svg).replace('id="board"', `id="board" data-duration="${Number(input.duration ?? 450)}"`),
     '<div id="bar" role="toolbar">',
     '<button id="prev" aria-label="Previous slide" title="Previous slide">&#8249;</button>',
     '<span id="status" role="status"><span id="name"></span><span id="count"></span></span>',
@@ -149,52 +161,15 @@ export function buildPresentationHtml(input: PresentationHtmlInput): string {
   ].join("\n");
 }
 
-/** Filter before layout and serialization. Overview and map frames must never bring excluded content back. */
-function presentationDoc(doc: DocState): DocState {
-  const hidden = new Set(doc.slidePlan?.hidden);
-  if (!hidden.size) return doc;
-  const items = { ...doc.items };
-  for (const item of Object.values(items)) {
-    if (hidden.has(`item:${item.id}`) || hidden.has(`map:${item.id}`)) {
-      delete items[item.id];
-    } else if (item.type === "mindmap") {
-      let map = item;
-      // Check saved keys even if a branch no longer has a separate slide.
-      for (const topic of Object.values(item.topics)) {
-        if (topic.parentId !== null && hidden.has(`branch:${item.id}:${topic.id}`)) {
-          map = removeBranch(map, topic.id)!;
-        }
-      }
-      items[item.id] = map;
-    }
-  }
-  const included = ({ itemId, topicId }: ConnectorEnd) => {
-    const item = items[itemId];
-    return item && (!topicId || (item.type === "mindmap" && item.topics[topicId]));
-  };
-  for (const item of Object.values(items)) {
-    if (item.type === "connector" && (!included(item.source) || !included(item.target))) delete items[item.id];
-  }
-  return { ...doc, items, order: doc.order.filter((id) => items[id]) };
-}
-
 /**
  * The board's presentation (hidden slides left out) as a standalone HTML page. When there is nothing to build, `error`
  * is the message key to show: no slides (`present.empty`) or an empty board (`export.empty`).
  */
-export function buildBoardPresentationHtml(title: string): { html: string } | { error: "present.empty" | "export.empty" } {
-  const visible = plannedSlides()
-    .filter((e) => !e.hidden)
-    .map((e) => e.slide);
-  const original = useBoardStore.getState().doc;
-  const doc = presentationDoc(original);
-  // Reflow after pruning. Only emit frames still present, in the user's original order.
-  const frames = doc === original ? visible : buildSlides(doc, getMeasurer(), slideLabels(), new Set(visible.map((s) => s.key)));
-  const byKey = new Map(frames.map((slide) => [slide.key, slide]));
-  const slides = visible.flatMap((slide) => byKey.get(slide.key) ?? []);
-  if (slides.length === 0) return { error: "present.empty" };
-  const options = { ...currentOptions(), scope: "board" as const, padding: 0 as const, grid: false, background: "canvas" as const };
-  const built = toSvg({ doc, options, selection: new Set(), measurer: getMeasurer(), imageHref: assetDataUri });
+export function buildBoardPresentationHtml(
+  title: string,
+): { html: string } | { error: "present.empty" | "export.empty" } {
+  const { slides, picture: built, duration } = buildDeck(useBoardStore.getState().doc);
+  if (!slides.length) return { error: "present.empty" };
   if (!built) return { error: "export.empty" };
   const { language } = useUiStore.getState();
   return {
@@ -203,7 +178,8 @@ export function buildBoardPresentationHtml(title: string): { html: string } | { 
       slides,
       title,
       background: built.background,
-      dark: options.theme === "dark",
+      duration,
+      dark: currentOptions().theme === "dark",
       rtl: language === "ar",
     }),
   };

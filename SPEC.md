@@ -17,7 +17,7 @@ The app is an offline desktop diagramming tool for drawing basic shapes, flowcha
 
 - Real-time collaboration, accounts or cloud sync.
 - Freehand pen drawing, rich-text documents and wireframe kits.
-- PDF or other export formats (PNG was the only format in version 1; SVG export has since been added).
+- PDF or other export formats (PNG was the only format in version 1; SVG, HTML and presentation PDF export have since been added).
 
 **Target users**: developers, analysts, consultants and students who sketch processes, architectures and ideas, often on work machines where cloud tools are restricted.
 

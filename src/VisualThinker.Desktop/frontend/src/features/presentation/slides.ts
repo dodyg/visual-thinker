@@ -8,6 +8,11 @@ import { children } from "@/features/mindmap/model";
 import type { DocState, Id, Item, Label, MindMapItem, SlidePlan } from "@/model/types";
 
 export interface Slide {
+  /** Tight bounds before padding, for the spotlight. */
+  focus?: Rect;
+  /** Item indices revealed together on each advance. */
+  steps?: number[][];
+  spotlight?: Rect;
   /**
    * Names the slide across edits, so a saved order still fits after the board changes: "overview", "map:<id>",
    * "branch:<map id>:<topic id>" or "item:<id>".
@@ -113,9 +118,9 @@ export function buildSlides(
     ...others.map((e) => ({
       key: `item:${e.item.id}`,
       title: describe(e.item, labels.image) || labels.item,
-      rect: withMinimumSize(e.rect),
+      rect: e.rect,
     })),
-  ].map((s) => ({ ...s, rect: withMinimumSize(s.rect) }));
+  ].map((s) => ({ ...s, focus: s.rect, rect: withMinimumSize(s.rect) }));
 
   if (slides.length === 0) return [{ key: OVERVIEW, title: labels.overview, rect: withMinimumSize(all) }];
   // The overview opens the show, unless it would only repeat the one and only slide.

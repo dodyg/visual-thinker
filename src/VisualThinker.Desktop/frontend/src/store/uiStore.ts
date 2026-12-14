@@ -1,3 +1,4 @@
+import type { SvgResult } from "@/features/export/toSvg";
 import type { Insertion } from "@/features/flowchart/insertion";
 import { create } from "zustand";
 import type { Guide } from "@/geometry/snapping";
@@ -127,7 +128,7 @@ export interface UiStore {
   commandPaletteOpen: boolean;
   setCommandPaletteOpen(open: boolean): void;
   /** Presentation mode: the slides and the one on show. Null when not presenting. */
-  presentation: { slides: Slide[]; index: number } | null;
+  presentation: { slides: Slide[]; index: number; step?: number; picture?: SvgResult; duration?: number } | null;
   setPresentation(p: UiStore["presentation"]): void;
   setShortcutsOpen(open: boolean): void;
   setAboutOpen(open: boolean): void;

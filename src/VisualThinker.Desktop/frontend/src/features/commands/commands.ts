@@ -1,3 +1,4 @@
+import { exportPresentationPdf } from "@/features/presentation/exportPdf";
 // The command palette's list of commands, and the search over it. A command is something a person can do; most are
 // also a menu item or a shortcut, and the palette shows the shortcut so it can be learned.
 import { THEMES } from "@/features/color/themes";
@@ -85,6 +86,7 @@ export function buildCommands(api: Api, t: T, displayName: string): Command[] {
     { id: "file.exportMm", title: t("cmd.exportMm"), group: group.file, keywords: "freemind", enabled: hasMap, run: () => void exportMindMap(api, "mm", displayName) },
     { id: "file.exportViewer", title: t("cmd.exportViewer"), group: group.file, keywords: "html web page viewer zoom pan minimap", run: () => void exportViewerHtml(api, displayName) },
     { id: "file.share", title: t("cmd.share"), group: group.file, keywords: "publish link online web password email", run: () => useUiStore.getState().setShareOpen(true) },
+    { id: "file.exportPdf", title: t("file.exportPdf"), group: group.file, keywords: "pdf slides slideshow", run: () => void exportPresentationPdf(api, displayName) },
     { id: "file.exportPresentation", title: t("cmd.exportPresentation"), group: group.file, keywords: "html slides slideshow", run: () => void exportPresentationHtml(api, displayName) },
 
     // Present

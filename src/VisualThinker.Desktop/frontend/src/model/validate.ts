@@ -326,8 +326,26 @@ function slidePlan(v: unknown): SlidePlan | undefined {
     }
     return [...out];
   };
-  const plan = { order: keys(v.order), hidden: keys(v.hidden) };
-  return plan.order.length > 0 || plan.hidden.length > 0 ? plan : undefined;
+  const plan: SlidePlan = { order: keys(v.order), hidden: keys(v.hidden) };
+  if (v.transition === "cut" || v.transition === "slow" || v.transition === "glide") plan.transition = v.transition;
+  const seen = new Set<string>();
+  if (Array.isArray(v.frames)) for (const f of v.frames.slice(0, MAX_SLIDE_KEYS)) {
+    if (!isRec(f) || typeof f.key !== "string" || !/^frame:[a-zA-Z0-9_-]{1,100}$/.test(f.key) ||
+        seen.has(f.key) || typeof f.title !== "string" || !isRec(f.rect)) continue;
+    seen.add(f.key);
+    const { x, y, w, h } = f.rect;
+    (plan.frames ??= []).push({ key: f.key, title: f.title.slice(0, 200), rect: {
+      x: clamp(x,-1e6,1e6,0), y: clamp(y,-1e6,1e6,0), w: clamp(w,8,2e6,480), h: clamp(h,8,2e6,300),
+    } });
+  }
+  seen.clear();
+  if (Array.isArray(v.details)) for (const d of v.details.slice(0, MAX_SLIDE_KEYS)) {
+    if (!isRec(d) || typeof d.key !== "string" || !d.key || d.key.length > 200 || seen.has(d.key)) continue;
+    seen.add(d.key);
+    (plan.details ??= []).push({ key: d.key, ...(d.spotlight === true && {spotlight:true}),
+      ...(d.reveal === true && {reveal:true}), ...(typeof d.notes === "string" && {notes:d.notes.slice(0,10000)}) });
+  }
+  return plan.order.length || plan.hidden.length || plan.frames || plan.details || plan.transition ? plan : undefined;
 }
 
 function asset(v: unknown): AssetRef | null {

@@ -1,3 +1,4 @@
+import { exportPresentationPdf } from "@/features/presentation/exportPdf";
 import { useState } from "react";
 import {
   Menubar,
@@ -127,6 +128,9 @@ export function MainMenu() {
             data-testid="menu-export-presentation"
           >
             {t("file.exportPresentation")}
+          </MenubarItem>
+          <MenubarItem onSelect={() => void exportPresentationPdf(api, displayName)} data-testid="menu-export-pdf">
+            {t("file.exportPdf")}
           </MenubarItem>
           <MenubarSeparator />
           <MenubarSub onOpenChange={loadRecent}>

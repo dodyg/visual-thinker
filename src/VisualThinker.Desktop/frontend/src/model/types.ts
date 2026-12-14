@@ -222,7 +222,23 @@ export interface ExportOptions {
 }
 
 /** A chosen order for the presentation's slides, and the ones left out. Slides are named by key (see presentation/slides.ts). */
+export interface SlideFrame {
+  key: string;
+  title: string;
+  rect: { x: number; y: number; w: number; h: number };
+}
+
+export interface SlideDetails {
+  key: string;
+  notes?: string;
+  spotlight?: boolean;
+  reveal?: boolean;
+}
+
 export interface SlidePlan {
+  frames?: SlideFrame[];
+  details?: SlideDetails[];
+  transition?: "cut" | "glide" | "slow";
   order: string[];
   hidden: string[];
 }

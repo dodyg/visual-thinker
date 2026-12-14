@@ -17,7 +17,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/style.css";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { NEUTRALS } from "@/features/color/palette";
 import { useBoardStore } from "@/store/boardStore";
 import { toFlowEdges, toFlowNodes } from "@/store/flowAdapter";
@@ -84,31 +84,13 @@ function Canvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [language],
   );
-  const { fitView, fitBounds, getViewport, setViewport, screenToFlowPosition } = useReactFlow();
+  const { fitView, fitBounds, screenToFlowPosition } = useReactFlow();
   const { onNodesChange, onDragStart, onDragStop } = useFlowChanges();
   useClipboardEvents();
 
   // Presenting: the board is read-only, the chrome is hidden, and the view glides from slide to slide.
   const presentation = useUiStore((s) => s.presentation);
   const presenting = presentation !== null;
-  const slideRect = presentation?.slides[presentation.index]?.rect;
-  const savedView = useRef<Viewport | null>(null);
-  useEffect(() => {
-    if (!presenting) {
-      if (savedView.current) void setViewport(savedView.current, { duration: 300 });
-      savedView.current = null;
-      return;
-    }
-    savedView.current ??= getViewport();
-  }, [presenting, getViewport, setViewport]);
-  useEffect(() => {
-    if (!slideRect) return;
-    void fitBounds(
-      { x: slideRect.x, y: slideRect.y, width: slideRect.w, height: slideRect.h },
-      { padding: "6%", duration: 600 },
-    );
-  }, [slideRect, fitBounds]);
-
   const connecting = useUiStore((s) => s.tool === "connector" || s.linkFrom !== null);
   const linking = useUiStore((s) => s.linkFrom !== null);
   const connectorFrom = useUiStore((s) => s.connectorFrom);

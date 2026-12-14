@@ -153,6 +153,8 @@ internal static class Program
 [JsonSerializable(typeof(AgentCommandEvent))]
 [JsonSerializable(typeof(ExportPngRequest))]
 [JsonSerializable(typeof(ExportSvgRequest))]
+[JsonSerializable(typeof(ExportPdfRequest))]
+[JsonSerializable(typeof(PdfFrame))]
 [JsonSerializable(typeof(ExportTextRequest))]
 [JsonSerializable(typeof(ImportTextRequest))]
 [JsonSerializable(typeof(ImportTextResponse))]
