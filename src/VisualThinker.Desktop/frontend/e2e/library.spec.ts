@@ -36,6 +36,23 @@ test("search and drop offline cloud icons, then reopen favorites and recent", as
   }
 });
 
+test("a set collapses under its name and a search still shows its matches", async ({ page }) => {
+  await page.goto("/");
+  const byId = (id: string) => page.getByTestId(id);
+  await byId("tool-library").click();
+  const toggle = byId("library-section-toggle-aws");
+  await expect(byId("library-item-aws-ec2")).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(byId("library-item-aws-ec2")).toHaveCount(0);
+  await expect(byId("library-item-azure-virtual-machine")).toBeVisible();
+  await byId("library-search").fill("aws compute");
+  await expect(byId("library-item-aws-ec2")).toBeVisible();
+  await byId("library-search").fill("");
+  await toggle.click();
+  await expect(byId("library-item-aws-ec2")).toBeVisible();
+});
+
 test("a saved collection survives reload and inserts a connected group in one undo step", async ({
   page,
 }) => {

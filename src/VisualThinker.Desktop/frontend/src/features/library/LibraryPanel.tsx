@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { Boxes, Check, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
+import { Boxes, Check, ChevronDown, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useT, type StringKey } from "@/features/i18n/i18n";
@@ -42,6 +42,7 @@ function LibraryBody() {
   const [editing, setEditing] = useState<Entry | null>(null);
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const panel = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const collections = [
@@ -223,13 +224,34 @@ function LibraryBody() {
         {category === "all" ? (
           sections.map((id) => {
             const group = entries.filter((e) => e.category === id);
+            // A search always shows its matches, whatever is collapsed.
+            const open = query !== "" || !collapsed.has(id);
             return (
               group.length > 0 && (
-                <section key={id} className="mb-4">
-                  <h3 className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">
-                    {label(id)} <span>{group.length}</span>
+                <section key={id} className="mb-4" data-testid={"library-section-" + id}>
+                  <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-1 rounded-md py-0.5 hover:text-foreground"
+                      aria-expanded={open}
+                      data-testid={"library-section-toggle-" + id}
+                      onClick={() =>
+                        setCollapsed((c) => {
+                          const next = new Set(c);
+                          if (!next.delete(id)) next.add(id);
+                          return next;
+                        })
+                      }
+                    >
+                      <ChevronDown
+                        className={`size-3.5 transition-transform ${open ? "" : "-rotate-90 rtl:rotate-90"}`}
+                        aria-hidden
+                      />
+                      <span className="flex-1 text-start">{label(id)}</span>
+                      <span>{group.length}</span>
+                    </button>
                   </h3>
-                  <div className="grid grid-cols-3 gap-2">{group.map(card)}</div>
+                  {open && <div className="grid grid-cols-3 gap-2">{group.map(card)}</div>}
                 </section>
               )
             );
