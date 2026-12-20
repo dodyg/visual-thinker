@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs><pattern id="p" width="60" height="40" patternUnits="userSpaceOnUse"><path d="M0 20L30 0L60 20V40L30 20L0 40Z" fill="#DDEFE7"/></pattern></defs><rect width="1600" height="1000" fill="#F3FAF7"/><rect width="1600" height="1000" fill="url(#p)"/></svg>
