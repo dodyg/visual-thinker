@@ -1,3 +1,5 @@
+import { useBoardStore } from "@/store/boardStore";
+import { prepareBackgroundForExport } from "@/features/backgrounds/backgrounds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Clock, Copy, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -150,6 +152,7 @@ function ShareBody() {
   };
 
   const create = async () => {
+    await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
     const html = build();
     if (!html) return;
     let share: Share | null = null;
@@ -181,6 +184,7 @@ function ShareBody() {
 
   /** Replaces the page behind an existing link with the current board; the link, expiry and password stay. */
   const update = async (id: string) => {
+    await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
     const html = build();
     if (!html) return;
     if (await run(() => api.share.updateShare({ id, html, title: displayName })))

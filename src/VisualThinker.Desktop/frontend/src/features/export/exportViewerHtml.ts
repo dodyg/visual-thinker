@@ -1,3 +1,4 @@
+import { cachedBackground, prepareBackgroundForExport } from "@/features/backgrounds/backgrounds";
 // Exports the diagram as one standalone HTML file: the board drawn once as SVG, plus a few lines of script for
 // zoom (wheel, pinch, buttons, keys), pan (drag, arrow keys) and a mini map. It has no dependencies, so it opens in
 // any browser without the app.
@@ -165,7 +166,7 @@ export function buildViewerHtml(input: ViewerHtmlInput): string {
 export function buildBoardViewerHtml(title: string): string | null {
   const { doc } = useBoardStore.getState();
   const options = { ...currentOptions(), scope: "board" as const, padding: 0 as const, grid: false, background: "canvas" as const };
-  const built = toSvg({ doc, options, selection: new Set(), measurer: getMeasurer(), imageHref: assetDataUri });
+  const built = toSvg({ doc, options, selection: new Set(), measurer: getMeasurer(), imageHref: assetDataUri, backdropHref: cachedBackground(doc.canvas.background) });
   if (!built) return null;
   return buildViewerHtml({
     svg: built.svg,
@@ -178,6 +179,7 @@ export function buildBoardViewerHtml(title: string): string | null {
 
 /** Saves the whole board as a standalone HTML viewer with zoom, pan and a mini map. */
 export async function exportViewerHtml(api: Api, suggestedName: string): Promise<boolean> {
+  await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
   const html = buildBoardViewerHtml(suggestedName);
   if (!html) {
     toast.error(t("export.empty"));
