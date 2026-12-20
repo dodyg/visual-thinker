@@ -377,6 +377,9 @@ export function validateDoc(raw: unknown): ValidationResult {
         zoom: clamp(vp.zoom, 0.1, 4, 1),
       },
     };
+    // Kept as written (even an id this version does not know), so a newer app's choice survives a round trip.
+    if (typeof raw.canvas.background === "string" && /^[a-z0-9-]{1,64}$/.test(raw.canvas.background))
+      doc.canvas.background = raw.canvas.background;
   }
   const eo = exportOptions(raw.exportOptions);
   if (eo) doc.exportOptions = eo;

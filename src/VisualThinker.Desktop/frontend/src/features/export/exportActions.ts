@@ -1,3 +1,4 @@
+import { cachedBackground } from "@/features/backgrounds/backgrounds";
 import { assetDataUri } from "@/features/files/assets";
 import { toast } from "sonner";
 import { getMeasurer } from "@/canvas/measurer";
@@ -39,6 +40,7 @@ export function buildSvg(options: ExportOptions): SvgResult | null {
     viewportRect: visibleRect(),
     measurer: getMeasurer(),
     imageHref: assetDataUri,
+    backdropHref: cachedBackground(doc.canvas.background),
   });
 }
 

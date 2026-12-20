@@ -170,6 +170,9 @@ export function MainMenu() {
           <MenubarCheckboxItem checked={zoomControls} onCheckedChange={(v) => setCanvas("zoomControls", v)}>
             {t("view.zoomControls")}
           </MenubarCheckboxItem>
+          <MenubarItem onSelect={() => useUiStore.getState().setBackgroundOpen(true)} data-testid="menu-background">
+            {t("view.background")}
+          </MenubarItem>
           <MenubarSeparator />
           <MenubarCheckboxItem
             checked={agentAccess}

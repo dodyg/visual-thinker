@@ -116,6 +116,8 @@ export interface UiStore {
   exportOpen: boolean;
   setExportOpen(open: boolean): void;
   shareOpen: boolean;
+  backgroundOpen: boolean;
+  setBackgroundOpen(open: boolean): void;
   setShareOpen(open: boolean): void;
   importOpen: boolean;
   setImportOpen(open: boolean): void;
@@ -204,6 +206,8 @@ export const useUiStore = create<UiStore>()((set) => ({
   exportOpen: false,
   setExportOpen: (open) => set({ exportOpen: open }),
   shareOpen: false,
+  backgroundOpen: false,
+  setBackgroundOpen: (open) => set({ backgroundOpen: open }),
   setShareOpen: (open) => set({ shareOpen: open }),
   importOpen: false,
   setImportOpen: (open) => set({ importOpen: open }),

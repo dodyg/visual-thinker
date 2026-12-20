@@ -25,6 +25,7 @@ import { useBoardStore } from "@/store/boardStore";
 import { toFlowEdges, toFlowNodes } from "@/store/flowAdapter";
 import { useUiStore } from "@/store/uiStore";
 import { setCanvasCommands } from "@/features/shortcuts/keymap";
+import { useBackgroundUri } from "@/features/backgrounds/backgrounds";
 import { useClipboardEvents } from "@/features/clipboard/useClipboardEvents";
 import { addShape, snap } from "@/store/actions/items";
 import { addConnector } from "@/store/actions/connectors";
@@ -67,6 +68,7 @@ function Canvas() {
   const selection = useUiStore((s) => s.selection);
   const topic = useUiStore((s) => s.topic);
   const theme = useUiStore((s) => s.theme);
+  const backdrop = useBackgroundUri(doc.canvas.background);
   useUiStore((s) => s.themeRevision); // redraw when a theme changes the canvas neutrals
   const t = useT();
   const language = useUiStore((s) => s.language);
@@ -312,7 +314,13 @@ function Canvas() {
         connectionMode={ConnectionMode.Loose}
         forceColorMode={theme}
         ariaLabelConfig={ariaLabels}
-        style={{ background: NEUTRALS[theme].canvas, color: NEUTRALS[theme].text }}
+        style={{
+          backgroundColor: NEUTRALS[theme].canvas,
+          backgroundImage: backdrop ? `url("${backdrop}")` : "none",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          color: NEUTRALS[theme].text,
+        }}
         proOptions={{ hideAttribution: true }}
       >
         {doc.canvas.grid && !presenting && (
