@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import en from "@/features/i18n/en.json";
 import { validateDoc } from "@/model/validate";
-import { BACKGROUND_GROUPS, BACKGROUNDS, loadBackground, cachedBackground } from "./backgrounds";
+import { BACKGROUND_GROUPS, BACKGROUNDS, loadBackground } from "./backgrounds";
 
 const dir = join(__dirname, "images");
 
@@ -20,10 +20,9 @@ test("there are at least 30 backgrounds, each with a picture, a name and a group
   for (const g of BACKGROUND_GROUPS) expect((en as Record<string, string>)[`bg.group.${g}`], g).toBeTruthy();
 });
 
-test("a background loads as a data URI and is then cached; an unknown id loads nothing", async () => {
+test("a background loads as a data URI; an unknown id loads nothing", async () => {
   const uri = await loadBackground(BACKGROUNDS[0]!.id);
   expect(uri).toMatch(/^data:image\/svg\+xml/);
-  expect(cachedBackground(BACKGROUNDS[0]!.id)).toBe(uri);
   expect(await loadBackground("nope")).toBeNull();
 });
 

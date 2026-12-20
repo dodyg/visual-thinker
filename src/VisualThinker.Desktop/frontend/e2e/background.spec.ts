@@ -32,3 +32,25 @@ test("picking a background draws it on the canvas and clearing it restores the p
   expect(await saved(page)).toBeUndefined();
   await expect.poll(() => paneImage(page)).toBe("none");
 });
+
+test("an export embeds the background as a bitmap, which the host's SVG renderer can draw", async ({ page }) => {
+  await start(page);
+  await page.keyboard.press("r");
+  const box = (await page.locator(".react-flow").boundingBox())!;
+  await page.mouse.click(box.x + 300, box.y + 250);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  for (const [id, mime] of [["scene-sunset", "jpeg"], ["pattern-graph", "png"]] as const) {
+    await openPicker(page);
+    await page.getByTestId(`bg-${id}`).click();
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const x = (window as unknown as { __vt: { buildSvg: (o: unknown) => { svg: string } | null } }).__vt;
+          return x.buildSvg({ scope: "board", scale: 1, background: "canvas", theme: "light", padding: 32, grid: false })?.svg ?? "";
+        }),
+      )
+      .toMatch(new RegExp(`<image [^>]*href="data:image/${mime};base64,`));
+  }
+});
