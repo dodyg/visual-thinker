@@ -642,5 +642,7 @@
   "filter.color": "اللون",
   "filter.status": "العقد المخفية: {hidden} من {total}",
   "filter.clear": "مسح التصفية",
-  "filter.active": "التصفية مفعلة"
+  "filter.active": "التصفية مفعلة",
+  "filter.iconPick": "اختيار الأيقونات",
+  "filter.noIcons": "لا توجد عقدة بأيقونة في هذه اللوحة."
 }

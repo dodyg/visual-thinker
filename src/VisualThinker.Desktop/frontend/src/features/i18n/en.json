@@ -642,5 +642,7 @@
   "filter.color": "Color",
   "filter.status": "Hiding {hidden} of {total} nodes",
   "filter.clear": "Clear filter",
-  "filter.active": "Filter on"
+  "filter.active": "Filter on",
+  "filter.iconPick": "Pick icons",
+  "filter.noIcons": "No node on this board has an icon."
 }

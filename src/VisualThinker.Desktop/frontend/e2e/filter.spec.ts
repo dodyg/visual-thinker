@@ -31,6 +31,12 @@ test("filtering by text hides nodes and their branches without changing the boar
   await expect(topics).toHaveCount(3);
   await expect(page.getByTestId("topic-a1")).toBeHidden();
 
+  await page.getByTestId("filter-text").fill("");
+  await page.getByTestId("filter-mode").getByRole("radio", { name: "Show only" }).click();
+  await page.getByTestId("filter-icon-icon:star").click();
+  await expect(page.getByTestId("filter-status")).toHaveText("Hiding 2 of 4 nodes");
+  await expect(page.getByTestId("topic-b")).toBeHidden();
+
   await page.getByTestId("filter-panel").getByRole("button", { name: "Close" }).click();
   await page.getByTestId("filter-reminder").getByRole("button", { name: "Clear filter" }).click();
   await expect(topics).toHaveCount(4);

@@ -8,20 +8,23 @@ export interface BoardFilter {
   mode: "show" | "hide";
   text: string;
   icon: "any" | "with" | "without";
+  /** Icon keys (see FilterNode.icon); when any are picked, a node must have one of them. */
+  icons: string[];
   /** Colour keys (see FilterNode.color); empty means any colour. */
   colors: string[];
 }
 
-export const NO_FILTER: BoardFilter = { mode: "show", text: "", icon: "any", colors: [] };
+export const NO_FILTER: BoardFilter = { mode: "show", text: "", icon: "any", icons: [], colors: [] };
 
 export const isFiltering = (f: BoardFilter) =>
-  f.text.trim() !== "" || f.icon !== "any" || f.colors.length > 0;
+  f.text.trim() !== "" || f.icon !== "any" || f.icons.length > 0 || f.colors.length > 0;
 
 /** A node as the filter sees it. `key` is also its React Flow node id. */
 export interface FilterNode {
   key: string;
   text: string;
-  icon: boolean;
+  /** "icon:star" (a topic icon), "symbol:database" (an architecture symbol) or null. */
+  icon: string | null;
   /** "hue:sky", "sticky:butter" or a custom "#A1B2C3"; null when the node has no colour. */
   color: string | null;
 }
@@ -40,7 +43,7 @@ function topicNode(map: MindMapItem, topicId: Id): FilterNode {
   return {
     key: topicNodeKey(map.id, topicId),
     text: plain(topic.label),
-    icon: !!topic.icon,
+    icon: topic.icon ? `icon:${topic.icon}` : null,
     color: `hue:${branchHue(map, topicId)}`,
   };
 }
@@ -54,12 +57,12 @@ export function filterNodes(doc: Doc): FilterNode[] {
       nodes.push({
         key: id,
         text: plain(item.label),
-        icon: !!item.symbol,
+        icon: item.symbol ? `symbol:${item.symbol}` : null,
         color: colorKey(item.style.fill) ?? colorKey(item.style.stroke),
       });
     else if (item?.type === "sticky")
-      nodes.push({ key: id, text: plain(item.label), icon: false, color: `sticky:${item.color}` });
-    else if (item?.type === "image") nodes.push({ key: id, text: "", icon: false, color: null });
+      nodes.push({ key: id, text: plain(item.label), icon: null, color: `sticky:${item.color}` });
+    else if (item?.type === "image") nodes.push({ key: id, text: "", icon: null, color: null });
     else if (item?.type === "mindmap")
       for (const topicId of Object.keys(item.topics)) nodes.push(topicNode(item, topicId));
   }
@@ -69,7 +72,8 @@ export function filterNodes(doc: Doc): FilterNode[] {
 export function matches(node: FilterNode, filter: BoardFilter): boolean {
   const needle = fold(filter.text.trim());
   if (needle && !fold(node.text).includes(needle)) return false;
-  if (filter.icon !== "any" && node.icon !== (filter.icon === "with")) return false;
+  if (filter.icon !== "any" && (node.icon !== null) !== (filter.icon === "with")) return false;
+  if (filter.icons.length > 0 && (node.icon === null || !filter.icons.includes(node.icon))) return false;
   return filter.colors.length === 0 || (node.color !== null && filter.colors.includes(node.color));
 }
 

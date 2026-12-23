@@ -75,6 +75,12 @@ test("icon presence covers topic icons and shape symbols", () => {
   expect([...run({ icon: "without" }).context]).toEqual(["m:a"]);
 });
 
+test("picked icons match any one of them", () => {
+  expect(hidden({ icons: ["icon:star"] })).toEqual(["m:a1", "m:b", "n", "s"]);
+  expect(hidden({ icons: ["icon:star", "symbol:database"] })).toEqual(["m:a1", "m:b", "n"]);
+  expect(hidden({ icons: ["symbol:database"], mode: "hide" })).toEqual(["s"]);
+});
+
 test("colour matches the branch colour, and conditions combine", () => {
   // a1 inherits sky from a.
   expect(hidden({ colors: ["hue:sky"], mode: "hide" })).toEqual(["m:a", "m:a1", ...hiddenShapes("sky")]);

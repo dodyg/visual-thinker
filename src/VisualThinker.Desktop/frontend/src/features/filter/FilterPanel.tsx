@@ -1,10 +1,13 @@
 import { useMemo } from "react";
 import { Funnel, X } from "lucide-react";
 import { Choice } from "@/components/Choice";
+import { TopicIconGlyph } from "@/components/TopicIconGlyph";
 import { Button } from "@/components/ui/button";
 import { HUE_ORDER, STICKY_TABLE } from "@/features/color/palette";
 import { resolveColor } from "@/features/color/resolve";
 import { useT, type StringKey } from "@/features/i18n/i18n";
+import { SymbolArt } from "@/features/library/SymbolArt";
+import { symbolById } from "@/features/library/symbols";
 import type { ColorRef, StickyColor } from "@/model/types";
 import { useBoardStore } from "@/store/boardStore";
 import { useUiStore } from "@/store/uiStore";
@@ -15,6 +18,19 @@ function colorRank(key: string): number {
   if (key.startsWith("hue:")) return HUE_ORDER.indexOf(key.slice(4) as (typeof HUE_ORDER)[number]);
   if (key.startsWith("sticky:")) return HUE_ORDER.length;
   return HUE_ORDER.length + 1;
+}
+
+function iconSwatch(key: string): { name: string; art: React.ReactNode } {
+  const id = key.slice(key.indexOf(":") + 1);
+  if (key.startsWith("icon:")) return { name: id, art: <TopicIconGlyph name={id} size={16} /> };
+  return {
+    name: symbolById.get(id)?.name ?? id,
+    art: (
+      <svg width={16} height={16} viewBox="0 0 24 24" aria-hidden>
+        <SymbolArt id={id} x={0} y={0} size={24} color="currentColor" />
+      </svg>
+    ),
+  };
 }
 
 /** The filter panel; with it closed, a small reminder stays while a filter hides things. */
@@ -69,7 +85,18 @@ function Panel() {
     [nodes, filter.colors],
   );
 
+  const icons = useMemo(
+    () => [...new Set([...nodes.flatMap((n) => (n.icon ? [n.icon] : [])), ...filter.icons])].sort(),
+    [nodes, filter.icons],
+  );
+
   const change = (patch: Partial<BoardFilter>) => useUiStore.getState().setFilter({ ...filter, ...patch });
+  function toggleIcon(key: string) {
+    const picked = filter.icons.includes(key)
+      ? filter.icons.filter((i) => i !== key)
+      : [...filter.icons, key];
+    change({ icons: picked, icon: picked.length ? "with" : "any" });
+  }
   const close = () => {
     useUiStore.setState({ filterOpen: false });
     document.getElementById("canvas")?.focus();
@@ -126,7 +153,7 @@ function Panel() {
           value={filter.icon}
           label={t("filter.icon")}
           testId="filter-icon"
-          onChange={(icon) => change({ icon })}
+          onChange={(icon) => change({ icon, icons: [] })}
           options={(
             [
               ["any", "filter.iconAny"],
@@ -135,6 +162,31 @@ function Panel() {
             ] as const
           ).map(([value, key]) => ({ value, content: t(key), label: t(key) }))}
         />
+        {icons.length === 0 ? (
+          <span className="text-muted-foreground text-xs">{t("filter.noIcons")}</span>
+        ) : (
+          <div className="flex flex-wrap gap-1" role="group" aria-label={t("filter.iconPick")}>
+            {icons.map((key) => {
+              const { name, art } = iconSwatch(key);
+              const on = filter.icons.includes(key);
+              return (
+                <Button
+                  key={key}
+                  size="icon-sm"
+                  variant={on ? "secondary" : "ghost"}
+                  className={on ? "ring-ring ring-2" : undefined}
+                  aria-label={name}
+                  aria-pressed={on}
+                  title={name}
+                  data-testid={`filter-icon-${key}`}
+                  onClick={() => toggleIcon(key)}
+                >
+                  {art}
+                </Button>
+              );
+            })}
+          </div>
+        )}
       </div>
       {colors.length > 0 && (
         <div className="flex flex-col gap-1">

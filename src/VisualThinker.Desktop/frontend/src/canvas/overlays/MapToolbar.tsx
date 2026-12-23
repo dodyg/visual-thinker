@@ -1,4 +1,3 @@
-import { createElement } from "react";
 import { PatternSwatch, TOPIC_PATTERNS } from "@/features/mindmap/patterns";
 import { shapePath, TOPIC_SHAPES } from "@/features/mindmap/shapes";
 import { NodeToolbar, Position } from "@xyflow/react";
@@ -7,7 +6,8 @@ import { Choice } from "@/components/Choice";
 import { PanelSizeToggle, RowLabel, TOOLBAR_COMPACT, TOOLBAR_PANEL } from "@/components/ToolbarRow";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ICON_DATA, TOPIC_ICONS } from "@/features/mindmap/iconData";
+import { TopicIconGlyph } from "@/components/TopicIconGlyph";
+import { TOPIC_ICONS } from "@/features/mindmap/iconData";
 import { HUE_TABLE } from "@/features/color/palette";
 import { layoutMindMap, topicShape, topicText } from "@/features/mindmap/layout";
 import { getMeasurer } from "../measurer";
@@ -51,25 +51,6 @@ function ShapeGlyph({ kind }: { kind: TopicShape }) {
           transform={`translate(${round ? 3 : 1} ${round ? 1 : 2})`}
         />
       )}
-    </svg>
-  );
-}
-
-function iconGlyph(name: string, size: number) {
-  const shapes = ICON_DATA[name as keyof typeof ICON_DATA] ?? [];
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      {shapes.map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
     </svg>
   );
 }
@@ -319,7 +300,7 @@ export function MapToolbar() {
                 title={t("map.icon")}
                 data-testid="topic-icon-button"
               >
-                {iconGlyph(map.topics[topic.topicId]?.icon ?? "lightbulb", 16)}
+                <TopicIconGlyph name={map.topics[topic.topicId]?.icon ?? "lightbulb"} size={16} />
                 {t("map.iconShort")}
               </Button>
             </PopoverTrigger>
@@ -341,7 +322,7 @@ export function MapToolbar() {
                       )
                     }
                   >
-                    {iconGlyph(name, 16)}
+                    <TopicIconGlyph name={name} size={16} />
                   </Button>
                 ))}
               </div>
