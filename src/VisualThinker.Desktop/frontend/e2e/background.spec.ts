@@ -12,7 +12,10 @@ async function start(page: Page) {
 const saved = (page: Page) =>
   page.evaluate(() => (window as unknown as Hook).__vt.board.getState().doc.canvas.background);
 const paneImage = (page: Page) =>
-  page.locator(".react-flow").evaluate((el) => getComputedStyle(el).backgroundImage);
+  page.evaluate(() => {
+    const el = document.querySelector(".vt-backdrop");
+    return el ? getComputedStyle(el).backgroundImage : "none";
+  });
 
 async function openPicker(page: Page) {
   await page.getByTestId("menu-view").click();
@@ -72,4 +75,23 @@ test("the viewer page, shared page and presentation carry the background", async
   });
   expect(html.viewer).toMatch(/<image [^>]*href="data:image\/jpeg;base64,/);
   expect(html.deck).toMatch(/<image [^>]*href="data:image\/jpeg;base64,/);
+});
+
+test("the background moves gently, can be stopped, and stays still with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await start(page);
+  const animation = (pseudo?: string) =>
+    page.getByTestId("backdrop").evaluate((el, p) => getComputedStyle(el, p).animationName, pseudo);
+  await openPicker(page);
+  await page.getByTestId("bg-scene-sunset").click();
+  await expect.poll(() => animation()).toBe("vt-zoom");
+  await page.getByTestId("bg-pattern-graph").click();
+  await expect.poll(() => animation("::after")).toBe("vt-sheen");
+  expect(await animation()).toBe("none");
+  await page.getByTestId("bg-motion").uncheck();
+  await expect.poll(() => animation("::after")).toBe("none");
+  await page.getByTestId("bg-motion").check();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByTestId("bg-scene-sunset").click();
+  await expect.poll(() => animation()).toBe("none");
 });

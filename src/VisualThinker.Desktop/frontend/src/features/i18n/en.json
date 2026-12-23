@@ -548,6 +548,7 @@
   "bg.description": "Pick a picture for the canvas behind your board. It is saved with the board.",
   "bg.none": "None (plain canvas colour)",
   "bg.done": "Done",
+  "bg.motion": "Gentle movement",
   "bg.group.gradient": "Gradients",
   "bg.group.glow": "Soft glow",
   "bg.group.pattern": "Patterns",

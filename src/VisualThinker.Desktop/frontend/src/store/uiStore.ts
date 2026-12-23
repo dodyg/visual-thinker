@@ -132,6 +132,9 @@ export interface UiStore {
   shareOpen: boolean;
   backgroundOpen: boolean;
   setBackgroundOpen(open: boolean): void;
+  /** Whether the background picture moves slowly. A viewer's preference, not part of the board. Remembered. */
+  backgroundMotion: boolean;
+  setBackgroundMotion(on: boolean): void;
   setShareOpen(open: boolean): void;
   importOpen: boolean;
   setImportOpen(open: boolean): void;
@@ -162,6 +165,16 @@ function readFormatExpanded(): boolean {
     return localStorage.getItem(FORMAT_EXPANDED_KEY) === "1";
   } catch {
     return false;
+  }
+}
+
+const BACKGROUND_MOTION_KEY = "vt.backgroundMotion";
+
+function readBackgroundMotion(): boolean {
+  try {
+    return localStorage.getItem(BACKGROUND_MOTION_KEY) !== "0";
+  } catch {
+    return true;
   }
 }
 
@@ -237,6 +250,15 @@ export const useUiStore = create<UiStore>()((set) => ({
   shareOpen: false,
   backgroundOpen: false,
   setBackgroundOpen: (open) => set({ backgroundOpen: open }),
+  backgroundMotion: readBackgroundMotion(),
+  setBackgroundMotion: (backgroundMotion) => {
+    try {
+      localStorage.setItem(BACKGROUND_MOTION_KEY, backgroundMotion ? "1" : "0");
+    } catch {
+      /* storage unavailable: the choice lasts for this session only */
+    }
+    set({ backgroundMotion });
+  },
   setShareOpen: (open) => set({ shareOpen: open }),
   importOpen: false,
   setImportOpen: (open) => set({ importOpen: open }),

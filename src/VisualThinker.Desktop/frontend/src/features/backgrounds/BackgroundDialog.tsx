@@ -52,6 +52,7 @@ export function BackgroundDialog() {
   const t = useT();
   const open = useUiStore((s) => s.backgroundOpen);
   const current = useBoardStore((s) => s.doc.canvas.background);
+  const motion = useUiStore((s) => s.backgroundMotion);
   return (
     <Dialog open={open} onOpenChange={(v) => useUiStore.getState().setBackgroundOpen(v)}>
       <DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-3xl" data-testid="background-dialog">
@@ -88,7 +89,16 @@ export function BackgroundDialog() {
             </section>
           ))}
         </div>
-        <DialogFooter>
+        <DialogFooter className="sm:items-center sm:justify-between">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={motion}
+              onChange={(e) => useUiStore.getState().setBackgroundMotion(e.target.checked)}
+              data-testid="bg-motion"
+            />
+            {t("bg.motion")}
+          </label>
           <Button variant="outline" onClick={() => useUiStore.getState().setBackgroundOpen(false)}>
             {t("bg.done")}
           </Button>
