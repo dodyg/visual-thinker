@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { buildBoardViewerHtml } from "@/features/export/exportViewerHtml";
+import { boardThumbnail, withThumbnail } from "./thumbnail";
 import { buildBoardPresentationHtml } from "@/features/presentation/exportHtml";
 import { translate, useT, type StringKey } from "@/features/i18n/i18n";
 import { useApi, type Api } from "@/rpc/api";
@@ -153,8 +154,9 @@ function ShareBody() {
 
   const create = async () => {
     await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
-    const html = build();
-    if (!html) return;
+    const page = build();
+    if (!page) return;
+    const html = withThumbnail(page, await boardThumbnail(kind));
     let share: Share | null = null;
     const ok = await run(async () => {
       const res = await api.share.createShare({
@@ -185,8 +187,9 @@ function ShareBody() {
   /** Replaces the page behind an existing link with the current board; the link, expiry and password stay. */
   const update = async (id: string) => {
     await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
-    const html = build();
-    if (!html) return;
+    const page = build();
+    if (!page) return;
+    const html = withThumbnail(page, await boardThumbnail(kind));
     if (await run(() => api.share.updateShare({ id, html, title: displayName })))
       toast.success(t("share.updated"));
   };

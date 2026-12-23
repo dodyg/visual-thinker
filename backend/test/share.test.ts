@@ -224,6 +224,53 @@ describe("public shares", () => {
   });
 });
 
+describe("link previews", () => {
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
+  const meta = `\n<meta name="vt-thumbnail" content="data:image/jpeg;base64,${btoa(String.fromCharCode(...JPEG))}">`;
+  const page = (extra = "") => `<!doctype html><html><head><meta charset="utf-8">${extra}</head><body><svg></svg></body></html>`;
+
+  async function share(body: Record<string, unknown>) {
+    const h = bearer((await signIn()).token);
+    const res = await post("/v1/shares", { expiresIn: "1d", ...body }, h);
+    return { id: ((await res.json()) as { id: string }).id, h };
+  }
+
+  it("serves the picture and names it in the head, without the embedded copy", async () => {
+    const { id, h } = await share({ html: page(meta), title: 'Plan "A" <1>' });
+    const html = await (await call(`/s/${id}`)).text();
+    expect(html).not.toContain("vt-thumbnail");
+    expect(html).toContain('<meta property="og:title" content="Plan &#34;A&#34; &#60;1&#62;">');
+    expect(html).toMatch(new RegExp(`<head><meta property="og:type".*og:image" content="[^"]+/s/${id}/thumb\\.jpg\\?v=\\d+"`));
+    const img = await call(`/s/${id}/thumb.jpg?v=1`);
+    expect(img.status).toBe(200);
+    expect(img.headers.get("content-type")).toBe("image/jpeg");
+    expect(new Uint8Array(await img.arrayBuffer())).toEqual(JPEG);
+
+    await call(`/v1/shares/${id}`, {
+      method: "PUT",
+      headers: { ...h, "content-type": "application/json" },
+      body: JSON.stringify({ html: page() }),
+    });
+    expect((await call(`/s/${id}/thumb.jpg`)).status).toBe(404);
+    expect(await (await call(`/s/${id}`)).text()).not.toContain("og:image");
+  });
+
+  it("keeps no picture for a protected share", async () => {
+    const { id } = await share({ html: page(meta), password: "hunter22" });
+    expect((await call(`/s/${id}/thumb.jpg`)).status).toBe(404);
+    expect(await E.BUCKET.head(`1d/${id}.jpg`)).toBeNull();
+    expect(await (await call(`/s/${id}`)).text()).not.toContain("og:");
+  });
+
+  it("drops a picture that is not a JPEG, and deletes the picture with the share", async () => {
+    const bad = await share({ html: page('\n<meta name="vt-thumbnail" content="data:image/jpeg;base64,PHN2Zz4=">') });
+    expect((await call(`/s/${bad.id}/thumb.jpg`)).status).toBe(404);
+    const { id, h } = await share({ html: page(meta) });
+    expect((await call(`/v1/shares/${id}`, { method: "DELETE", headers: h })).status).toBe(204);
+    expect(await E.BUCKET.head(`1d/${id}.jpg`)).toBeNull();
+  });
+});
+
 describe("password protected shares", () => {
   async function protectedShare() {
     const h = bearer((await signIn()).token);

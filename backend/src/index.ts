@@ -15,6 +15,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (method === "GET" || method === "HEAD") return viewer.view(request, env, m[1]!);
     throw new HttpError(405, "method_not_allowed");
   }
+  if ((m = /^\/s\/([^/]+)\/thumb\.jpg$/.exec(pathname))) {
+    if (method === "GET" || method === "HEAD") return viewer.thumbnail(request, env, m[1]!);
+    throw new HttpError(405, "method_not_allowed");
+  }
   if ((m = /^\/s\/([^/]+)\/unlock$/.exec(pathname))) {
     if (method === "POST") return viewer.unlock(request, env, m[1]!);
     throw new HttpError(405, "method_not_allowed");

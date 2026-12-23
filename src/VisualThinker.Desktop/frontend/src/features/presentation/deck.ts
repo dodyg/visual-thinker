@@ -20,7 +20,7 @@ export const slideLabels = () => ({
 });
 
 /** Filter before layout and serialization. Overview and map frames must never bring excluded content back. */
-function presentationDoc(doc: DocState): DocState {
+export function presentationDoc(doc: DocState): DocState {
   const hidden = new Set(doc.slidePlan?.hidden);
   if (!hidden.size) return doc;
   const items = { ...doc.items };

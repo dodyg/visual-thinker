@@ -21,6 +21,13 @@ including the overview. Hiding a mind map removes the entire map, even if indivi
 Hiding a branch removes its descendants too. Hiding the overview only skips that view. The diagram viewer
 still shares the entire board. To refresh a previously shared snapshot, use **Update** on its link.
 
+## Link previews
+
+Slack, WhatsApp and the like show a card for a shared link: its title and a 1200×630 picture of the board. The app
+draws the picture when you create or update a link, and the Worker serves it at `/s/<id>/thumb.jpg`. A
+password-protected link shows no card, so the preview cannot reveal what the password hides. Links made before this
+show a picture after you press **Update**.
+
 ## Presentation slides
 
 Open **Present > Edit presentation slides** to capture the selected items or the current canvas view as a frame.

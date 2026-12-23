@@ -12,6 +12,8 @@ export interface ShareRecord {
   expiresAt: number;
   size: number;
   pw?: { salt: string; hash: string; iter: number };
+  /** When the preview picture was last stored; absent when the share has none. */
+  thumb?: number;
 }
 
 export interface ShareMeta {
@@ -24,7 +26,33 @@ export interface ShareMeta {
 }
 
 export const objectKey = (tier: Tier, id: string) => `${tier}/${id}.html`;
+export const thumbKey = (tier: Tier, id: string) => `${tier}/${id}.jpg`;
 export const ID = /^[A-Za-z0-9_-]{22}$/;
+
+const THUMB_META = /\n?<meta name="vt-thumbnail" content="data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})">/;
+const MAX_THUMB_BYTES = 600 * 1024;
+
+/** Takes the app's preview picture out of the page. A picture that is not a modest JPEG is dropped. */
+export function splitThumbnail(html: string): { page: string; thumb?: Uint8Array } {
+  const m = THUMB_META.exec(html);
+  if (!m) return { page: html };
+  const page = html.slice(0, m.index) + html.slice(m.index + m[0].length);
+  const data = m[1]!;
+  if (data.length > (MAX_THUMB_BYTES * 4) / 3 || data.length % 4 !== 0) return { page };
+  const thumb = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  return thumb[0] === 0xff && thumb[1] === 0xd8 && thumb[2] === 0xff ? { page, thumb } : { page };
+}
+
+/** Stores or removes the picture beside the page. Protected shares never keep one: it would show what the password hides. */
+async function putThumbnail(env: Env, rec: ShareRecord, thumb: Uint8Array | undefined): Promise<void> {
+  if (thumb && !rec.pw) {
+    await env.BUCKET.put(thumbKey(rec.tier, rec.id), thumb, { httpMetadata: { contentType: "image/jpeg" } });
+    rec.thumb = Date.now();
+  } else {
+    if (rec.thumb) await env.BUCKET.delete(thumbKey(rec.tier, rec.id));
+    delete rec.thumb;
+  }
+}
 
 /** GET /v1/config - what the app needs to build its share dialog. */
 export function config(env: Env): Response {
@@ -89,10 +117,14 @@ export async function create(request: Request, env: Env): Promise<Response> {
     rec.pw = { salt: b64url(salt), hash: await hashPassword(password, salt), iter: PBKDF2_ITERATIONS };
   }
 
-  // Object first: a failure after this point leaves only an unreachable file that the bucket lifecycle sweeps.
-  await env.BUCKET.put(objectKey(tier, id), bytes, {
+  // Objects first: a failure after this point leaves only unreachable files that the bucket lifecycle sweeps.
+  const { page, thumb } = splitThumbnail(html);
+  const stored = new TextEncoder().encode(page);
+  rec.size = stored.byteLength;
+  await env.BUCKET.put(objectKey(tier, id), stored, {
     httpMetadata: { contentType: "text/html; charset=utf-8" },
   });
+  await putThumbnail(env, rec, thumb);
   const meta: ShareMeta = {
     title: rec.title,
     tier,
@@ -163,10 +195,13 @@ export async function update(request: Request, env: Env, id: string): Promise<Re
   if (!rec || rec.uid !== uid || rec.expiresAt <= Date.now())
     throw new HttpError(404, "not_found", "No such share.");
 
-  await env.BUCKET.put(objectKey(rec.tier, id), bytes, {
+  const { page, thumb } = splitThumbnail(html);
+  const stored = new TextEncoder().encode(page);
+  await env.BUCKET.put(objectKey(rec.tier, id), stored, {
     httpMetadata: { contentType: "text/html; charset=utf-8" },
   });
-  rec.size = bytes.byteLength;
+  await putThumbnail(env, rec, thumb);
+  rec.size = stored.byteLength;
   if (typeof title === "string") rec.title = title.trim();
   const ttl = Math.max(60, Math.ceil((rec.expiresAt - Date.now()) / 1000)) + 60;
   const meta: ShareMeta = {
@@ -194,7 +229,7 @@ export async function remove(request: Request, env: Env, id: string): Promise<Re
   const rec = ID.test(id) ? await env.KV.get<ShareRecord>(`share:${id}`, "json") : null;
   // Someone else's share looks exactly like a missing one.
   if (!rec || rec.uid !== uid) throw new HttpError(404, "not_found", "No such share.");
-  await env.BUCKET.delete(objectKey(rec.tier, id));
+  await env.BUCKET.delete([objectKey(rec.tier, id), thumbKey(rec.tier, id)]);
   await Promise.all([env.KV.delete(`share:${id}`), env.KV.delete(`own:${uid}:${id}`)]);
   return new Response(null, { status: 204 });
 }
