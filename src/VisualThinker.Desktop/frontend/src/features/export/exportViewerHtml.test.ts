@@ -24,3 +24,11 @@ test("the title is escaped, and direction and colours follow the board", () => {
   expect(build({ rtl: true })).toContain('<html lang="en" dir="rtl">');
   expect(build({ dark: true, background: "#1e1e22" })).toContain("--bg:#1e1e22;--fg:#e8e8ea");
 });
+
+test("a background picture covers the window and the mini map, not just the board", () => {
+  const html = build({ backdrop: "data:image/png;base64,AAAA" });
+  expect(html).toContain('--backdrop:url("data:image/png;base64,AAAA");');
+  expect(html).toMatch(/body\{background:var\(--bg\) var\(--backdrop,none\) center\/cover/);
+  expect(html).toMatch(/#map\{[^}]*var\(--backdrop,none\) center\/cover/);
+  expect(build()).not.toContain("--backdrop:");
+});

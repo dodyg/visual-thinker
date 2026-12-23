@@ -21,12 +21,15 @@ export interface ViewerHtmlInput {
   title: string;
   /** Page colour behind the board, `#rrggbb`. */
   background: string;
+  /** The background picture as a data URI; it covers the whole window and stays put while the board moves. */
+  backdrop?: string;
   dark: boolean;
   rtl: boolean;
 }
 
 const STYLE = `
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--fg);font:14px system-ui,sans-serif}
+body{background:var(--bg) var(--backdrop,none) center/cover no-repeat}
 #board{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;user-select:none}
 #board.drag{cursor:grabbing}
 #bar{position:fixed;left:16px;bottom:16px;display:flex;align-items:center;gap:2px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bar);box-shadow:0 2px 10px rgba(0,0,0,.18);backdrop-filter:blur(6px)}
@@ -34,7 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #bar button:hover{background:var(--line)}
 #bar button[aria-pressed=true]{background:var(--line)}
 #zoom{min-width:3.5em;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
-#map{position:fixed;right:16px;bottom:16px;width:200px;height:140px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.18);touch-action:none;cursor:pointer}
+#map{position:fixed;right:16px;bottom:16px;width:200px;height:140px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg) var(--backdrop,none) center/cover no-repeat;box-shadow:0 2px 10px rgba(0,0,0,.18);touch-action:none;cursor:pointer}
 #map[hidden]{display:none}
 #map svg{display:block;width:100%;height:100%}
 #view{fill:var(--accent);fill-opacity:.15;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
@@ -132,10 +135,11 @@ showAll();
 
 /** The page: the board's SVG, zoom controls, a mini map and the script that drives them. */
 export function buildViewerHtml(input: ViewerHtmlInput): string {
-  const { svg, title, background, dark, rtl } = input;
+  const { svg, title, background, backdrop, dark, rtl } = input;
   const palette = dark
     ? "--fg:#e8e8ea;--bar:rgba(30,30,34,.9);--line:rgba(255,255,255,.18);--accent:#7aa2ff"
     : "--fg:#1d1d1f;--bar:rgba(255,255,255,.92);--line:rgba(0,0,0,.14);--accent:#3b6cf6";
+  const picture = backdrop ? `--backdrop:url("${escapeHtml(backdrop)}");` : "";
   return [
     "<!doctype html>",
     `<html lang="en" dir="${rtl ? "rtl" : "ltr"}">`,
@@ -143,7 +147,7 @@ export function buildViewerHtml(input: ViewerHtmlInput): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
-    `<style>:root{--bg:${escapeHtml(background)};${palette}}${STYLE}</style>`,
+    `<style>:root{--bg:${escapeHtml(background)};${picture}${palette}}${STYLE}</style>`,
     "</head>",
     "<body>",
     fluid(svg),
@@ -166,12 +170,13 @@ export function buildViewerHtml(input: ViewerHtmlInput): string {
 export function buildBoardViewerHtml(title: string): string | null {
   const { doc } = useBoardStore.getState();
   const options = { ...currentOptions(), scope: "board" as const, padding: 0 as const, grid: false, background: "canvas" as const };
-  const built = toSvg({ doc, options, selection: new Set(), measurer: getMeasurer(), imageHref: assetDataUri, backdropHref: cachedBackground(doc.canvas.background) });
+  const built = toSvg({ doc, options, selection: new Set(), measurer: getMeasurer(), imageHref: assetDataUri, omitBackground: true });
   if (!built) return null;
   return buildViewerHtml({
     svg: built.svg,
     title,
     background: built.background,
+    backdrop: cachedBackground(doc.canvas.background),
     dark: options.theme === "dark",
     rtl: useUiStore.getState().language === "ar",
   });
