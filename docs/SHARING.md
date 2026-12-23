@@ -23,7 +23,7 @@ still shares the entire board. To refresh a previously shared snapshot, use **Up
 
 ## Presentation slides
 
-Open **View > Edit presentation slides** to capture the selected items or the current canvas view as a frame.
+Open **Present > Edit presentation slides** to capture the selected items or the current canvas view as a frame.
 A frame records a fixed area of the board. Use **Update frame** after changing the selection or view.
 Skipping a custom frame removes that camera view only. To keep content out of the presentation, hide the
 individual item or map slides. Check the presentation before sharing.

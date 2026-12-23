@@ -27,7 +27,7 @@ test("a custom frame reveals its contents locally and in standalone HTML without
     (await import(ui)).useUiStore.getState().setSelection([a, b, c]);
   });
   const byId = (id: string) => page.getByTestId(id);
-  await byId("menu-view").click();
+  await byId("menu-slideshow").click();
   await byId("menu-slides").click();
   await byId("slide-hide-4").click();
   await byId("frame-add").click();

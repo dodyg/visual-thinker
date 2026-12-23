@@ -644,5 +644,7 @@
   "filter.clear": "Clear filter",
   "filter.active": "Filter on",
   "filter.iconPick": "Pick icons",
-  "filter.noIcons": "No node on this board has an icon."
+  "filter.noIcons": "No node on this board has an icon.",
+  "menu.present": "Present",
+  "menu.tools": "Tools"
 }

@@ -644,5 +644,7 @@
   "filter.clear": "مسح التصفية",
   "filter.active": "التصفية مفعلة",
   "filter.iconPick": "اختيار الأيقونات",
-  "filter.noIcons": "لا توجد عقدة بأيقونة في هذه اللوحة."
+  "filter.noIcons": "لا توجد عقدة بأيقونة في هذه اللوحة.",
+  "menu.present": "العرض التقديمي",
+  "menu.tools": "أدوات"
 }

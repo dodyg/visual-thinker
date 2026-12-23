@@ -1,6 +1,6 @@
 # Component library
 
-Open **View → Component library** or select the boxes icon on the left toolbar. Search by name or keyword, or choose a category. Click a card to place a copy in the visible canvas, drag it to a specific point, or press Enter in the search field to insert the first result.
+Open **Tools → Component library** or select the boxes icon on the left toolbar. Search by name or keyword, or choose a category. Click a card to place a copy in the visible canvas, drag it to a specific point, or press Enter in the search field to insert the first result.
 
 Star any card to pin it to **Favorites**. **Recent** keeps up to 16 distinct entries, including basic shapes drawn with the toolbar.
 
