@@ -18,6 +18,8 @@ public sealed record NewShare(string Html, string ExpiresIn, string? Title, stri
 
 public sealed record CreatedShare(string Id, string Url, DateTimeOffset ExpiresAt, bool Protected);
 
+public sealed record UpdatedShare(string Id, string Url, DateTimeOffset ExpiresAt, bool Protected);
+
 public sealed record ShareInfo(string Id, string Url, string Title, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, bool Protected, long Size);
 
 /// <summary>The sharing service, as the host sees it. Every call is a network call and happens only on a user action.</summary>
@@ -28,6 +30,9 @@ public interface IShareClient
     Task<DeviceToken> VerifyAsync(string email, string code, CancellationToken cancellationToken);
 
     Task<CreatedShare> CreateAsync(string token, NewShare share, CancellationToken cancellationToken);
+
+    /// <summary>Replaces the page of an existing share. Link, expiry and password are kept.</summary>
+    Task<UpdatedShare> UpdateAsync(string token, string id, string html, string? title, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ShareInfo>> ListAsync(string token, CancellationToken cancellationToken);
 

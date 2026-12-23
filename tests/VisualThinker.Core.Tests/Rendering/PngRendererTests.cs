@@ -106,6 +106,39 @@ public class PngRendererTests
     }
 
     [Test]
+    [Arguments(SKEncodedImageFormat.Png, "png")]
+    [Arguments(SKEncodedImageFormat.Jpeg, "jpeg")]
+    public async Task Render_BitmapBackgroundImage_DrawsItCoveringTheCanvas(SKEncodedImageFormat format, string mime)
+    {
+        // The board's background picture is embedded as a bitmap data URI, as toSvg writes it (href and xlink:href).
+        using var source = new SKBitmap(100, 50);
+        using (var canvas = new SKCanvas(source))
+        {
+            canvas.Clear(SKColors.Blue);
+            using var red = new SKPaint { Color = SKColors.Red };
+            canvas.DrawRect(0, 0, 50, 50, red);
+        }
+
+        using var encoded = SKImage.FromBitmap(source).Encode(format, 100);
+        var uri = $"data:image/{mime};base64,{Convert.ToBase64String(encoded.ToArray())}";
+        var svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">" +
+            $"<rect width=\"100\" height=\"100\" fill=\"#FFFFFF\"/>" +
+            $"<image x=\"0\" y=\"0\" width=\"100\" height=\"100\" preserveAspectRatio=\"xMidYMid slice\" href=\"{uri}\" xlink:href=\"{uri}\"/></svg>";
+
+        using var bmp = SKBitmap.Decode(Shared.Value.Render(svg, 1f, "#FFFFFF"));
+        var left = bmp.GetPixel(10, 50);
+        var right = bmp.GetPixel(90, 50);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(left.Red).IsGreaterThan((byte)200);
+            await Assert.That(left.Blue).IsLessThan((byte)60);
+            await Assert.That(right.Blue).IsGreaterThan((byte)200);
+            await Assert.That(right.Red).IsLessThan((byte)60);
+        }
+    }
+
+    [Test]
     public async Task Render_SolidBackground_FillsIt()
     {
         const string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"></svg>";

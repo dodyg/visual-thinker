@@ -1,3 +1,4 @@
+import { NO_FILTER } from "@/features/filter/filter";
 import { toast } from "sonner";
 import { deserialize, serialize } from "@/model/serialize";
 import { emptyDocState } from "@/model/defaults";
@@ -63,6 +64,8 @@ export function createFileCommands(api: Api, autosaver: Autosaver): FileCommands
       dirty: false,
       saveFailure: null,
       searchOpen: false,
+      filter: NO_FILTER,
+      filterOpen: false,
     });
     return true;
   }

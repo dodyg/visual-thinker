@@ -39,6 +39,7 @@ All JSON. Errors: `{"error":{"code","message"}}`.
 | `POST /v1/auth/logout` | Bearer | 204 |
 | `POST /v1/shares` | Bearer | `{html, expiresIn, title?, password?}` -> 201 `{id, url, expiresAt, protected}` |
 | `GET /v1/shares` | Bearer | the caller's active shares |
+| `PUT /v1/shares/:id` | Bearer | `{html, title?}` -> `{id, url, expiresAt, protected}`; replaces the page, keeps link, expiry and password |
 | `DELETE /v1/shares/:id` | Bearer | 204; someone else's id is a 404 |
 | `GET /s/:id` | - | the page (or a password form) |
 | `POST /s/:id/unlock` | - | form field `password`; sets a 1 h cookie scoped to `/s/:id` |
@@ -90,4 +91,4 @@ need the Workers Paid plan.
 ## Not covered
 
 Desktop-app UI and the host-side HTTP client, abuse reporting or an admin takedown endpoint, and changing a
-share's password or expiry after creation (delete and re-share instead).
+share's password or expiry after creation (delete and re-share instead). Updating replaces only the page.

@@ -80,6 +80,6 @@ Validation errors come back as tool errors with a message an agent can act on (f
 - One open window (the app is single-window for now); commands run one at a time in arrival order, 30 s per command.
 - A command waits for the page; a modal dialog (for example the save prompt) does not block it, but a closed or
   crashed window does (the agent gets a timeout message).
-- Any process running as the same Windows user can use the pipe, like any local tool the user runs. **View > Allow agents to
+- Any process running as the same Windows user can use the pipe, like any local tool the user runs. **Tools > Allow agents to
   draw (MCP)** turns agent access off: the host then refuses every command ("Agent access is turned off…"). The choice
   is the `agentAccess` setting (default on) and survives restarts.

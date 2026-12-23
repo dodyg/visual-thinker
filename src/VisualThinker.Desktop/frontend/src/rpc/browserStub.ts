@@ -42,6 +42,7 @@ export const stubState = {
     signedIn: false,
     items: [] as { id: string; url: string; title: string; createdUtc: string; expiresUtc: string; protected: boolean }[],
     created: [] as Record<string, unknown>[],
+    updated: [] as Record<string, unknown>[],
   },
   /** Images the fake host holds for the open board: asset id to PNG base64. */
   assets: new Map<string, string>(),
@@ -219,6 +220,10 @@ export const stubCommands: Record<string, Handler> = {
     return { status: "ok", share, error: null };
   }) as Handler,
   "share.listShares": () => ({ status: "ok", shares: stubState.share.items, error: null }),
+  "share.updateShare": ((req: { id: string; html: string; title: string | null }) => {
+    stubState.share.updated.push(req);
+    return { status: "ok", error: null };
+  }) as Handler,
   "share.deleteShare": ((req: { id: string }) => {
     stubState.share.items = stubState.share.items.filter((i) => i.id !== req.id);
     return { status: "ok", error: null };

@@ -15,6 +15,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (method === "GET" || method === "HEAD") return viewer.view(request, env, m[1]!);
     throw new HttpError(405, "method_not_allowed");
   }
+  if ((m = /^\/s\/([^/]+)\/thumb\.jpg$/.exec(pathname))) {
+    if (method === "GET" || method === "HEAD") return viewer.thumbnail(request, env, m[1]!);
+    throw new HttpError(405, "method_not_allowed");
+  }
   if ((m = /^\/s\/([^/]+)\/unlock$/.exec(pathname))) {
     if (method === "POST") return viewer.unlock(request, env, m[1]!);
     throw new HttpError(405, "method_not_allowed");
@@ -29,6 +33,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (pathname === "/v1/auth/logout" && method === "POST") return auth.logout(request, env);
   if (pathname === "/v1/shares" && method === "POST") return shares.create(request, env);
   if (pathname === "/v1/shares" && method === "GET") return shares.list(request, env);
+  if ((m = /^\/v1\/shares\/([^/]+)$/.exec(pathname)) && method === "PUT")
+    return shares.update(request, env, m[1]!);
   if ((m = /^\/v1\/shares\/([^/]+)$/.exec(pathname)) && method === "DELETE")
     return shares.remove(request, env, m[1]!);
 

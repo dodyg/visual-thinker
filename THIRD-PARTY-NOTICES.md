@@ -145,8 +145,8 @@ VisualThinker is MIT licensed (see LICENSE). It includes the components below. G
 | NuGet | Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.15 | MIT |
 | NuGet | ModelContextProtocol | 2.4.0 | Apache-2.0 |
 | NuGet | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
-| NuGet | NeoAstra | 1.14.0 | BSD-2-Clause |
-| NuGet | NeoAstra.Core | 1.14.0 | BSD-2-Clause |
+| NuGet | NeoAstra | 1.16.0 | BSD-2-Clause |
+| NuGet | NeoAstra.Core | 1.16.0 | BSD-2-Clause |
 | NuGet | ShimSkiaSharp | 5.2.4 | MIT |
 | NuGet | SkiaSharp | 4.158.0 | MIT |
 | NuGet | SkiaSharp.NativeAssets.Win32 | 4.158.0 | MIT |
@@ -156,6 +156,7 @@ VisualThinker is MIT licensed (see LICENSE). It includes the components below. G
 | NuGet | Svg.SceneGraph | 5.2.4 | MIT |
 | NuGet | Svg.Skia | 5.2.4 | MIT |
 | NuGet | System.Diagnostics.EventLog | 10.0.15 | MIT |
+| NuGet | System.Security.Cryptography.ProtectedData | 11.0.0 | MIT |
 
 ## Architecture icons
 

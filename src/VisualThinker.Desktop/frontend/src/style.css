@@ -172,6 +172,11 @@
   border-radius: 6px;
 }
 
+/* A topic the board filter keeps only to connect a matching one to its map. */
+.react-flow__node.filter-context {
+  opacity: 0.4;
+}
+
 /* Edge toolbars and label editors render in this layer; keep it above every node (selected nodes are elevated). */
 .react-flow__edgelabel-renderer {
   z-index: 2000;
@@ -189,4 +194,116 @@
 .react-flow__resize-control.line.top::before,
 .react-flow__resize-control.line.bottom::before {
   inset: -5px 0;
+}
+
+/* The board's background picture. It sits under the grid dots and everything on the board. */
+.vt-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+}
+
+/* Slow enough to be noticed only when looked for. Transforms only, and none with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Room round the edges, so a moving picture never uncovers the canvas colour. */
+  .vt-backdrop:not([data-motion="none"], [data-motion="sheen"]) {
+    inset: -6%;
+    will-change: transform;
+    animation: 60s ease-in-out infinite alternate;
+  }
+  .vt-backdrop[data-motion="drift"] {
+    animation-name: vt-drift;
+  }
+  .vt-backdrop[data-motion="breathe"] {
+    animation-name: vt-breathe;
+    animation-duration: 24s;
+  }
+  .vt-backdrop[data-motion="float"] {
+    animation-name: vt-float;
+    animation-duration: 45s;
+  }
+  .vt-backdrop[data-motion="zoom"] {
+    animation-name: vt-zoom;
+  }
+  .vt-backdrop[data-motion="sway"] {
+    animation-name: vt-sway;
+    animation-duration: 18s;
+  }
+  .vt-backdrop[data-motion="orbit"] {
+    animation-name: vt-orbit;
+    animation-duration: 90s;
+  }
+
+  /* A soft light crossing a picture that itself stays still. */
+  .vt-backdrop[data-motion="sheen"] {
+    overflow: hidden;
+  }
+  .vt-backdrop[data-motion="sheen"]::after {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    background: radial-gradient(closest-side, var(--vt-sheen), transparent);
+    will-change: transform;
+    animation: vt-sheen 40s ease-in-out infinite alternate;
+  }
+  .vt-backdrop[data-tone="light"] {
+    --vt-sheen: rgb(99 102 241 / 0.08);
+  }
+  .vt-backdrop[data-tone="dark"] {
+    --vt-sheen: rgb(255 255 255 / 0.08);
+  }
+}
+
+@keyframes vt-drift {
+  from {
+    transform: translate(-2%, -1%) scale(1.02);
+  }
+  to {
+    transform: translate(2%, 1%) scale(1.05);
+  }
+}
+@keyframes vt-breathe {
+  to {
+    transform: scale(1.06) rotate(1deg);
+  }
+}
+@keyframes vt-float {
+  from {
+    transform: translate(-1%, 1%) rotate(-0.8deg);
+  }
+  to {
+    transform: translate(1%, -1%) rotate(0.8deg);
+  }
+}
+@keyframes vt-zoom {
+  to {
+    transform: scale(1.06);
+  }
+}
+@keyframes vt-sway {
+  from {
+    transform: translateX(-1.2%);
+  }
+  to {
+    transform: translateX(1.2%);
+  }
+}
+@keyframes vt-orbit {
+  from {
+    transform: rotate(-1.5deg) scale(1.02);
+  }
+  to {
+    transform: rotate(1.5deg) scale(1.02);
+  }
+}
+@keyframes vt-sheen {
+  from {
+    transform: translate(-25%, -15%);
+  }
+  to {
+    transform: translate(25%, 15%);
+  }
 }

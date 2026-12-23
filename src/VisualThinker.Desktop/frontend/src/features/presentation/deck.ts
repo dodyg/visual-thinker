@@ -1,3 +1,4 @@
+import { cachedBackground } from "@/features/backgrounds/backgrounds";
 import { getMeasurer } from "@/canvas/measurer";
 import { currentOptions } from "@/features/export/exportActions";
 import { toSvg } from "@/features/export/toSvg";
@@ -19,7 +20,7 @@ export const slideLabels = () => ({
 });
 
 /** Filter before layout and serialization. Overview and map frames must never bring excluded content back. */
-function presentationDoc(doc: DocState): DocState {
+export function presentationDoc(doc: DocState): DocState {
   const hidden = new Set(doc.slidePlan?.hidden);
   if (!hidden.size) return doc;
   const items = { ...doc.items };
@@ -110,6 +111,7 @@ export function artwork(doc: DocState, topics?: Map<string, Map<string, number>>
     selection: new Set(),
     measurer: getMeasurer(),
     imageHref: assetDataUri,
+    backdropHref: cachedBackground(doc.canvas.background),
     ...(topics && { topicLayers: topics, layers: new Map(doc.order.map((id, i) => [id, i])) }),
   });
 }

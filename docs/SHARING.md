@@ -12,16 +12,30 @@ File > **Share online…** (also in the command palette) publishes the board as 
 3. The dialog lists the person's active links and can delete them. **Sign out** forgets the token (and revokes it
    on the server when reachable).
 
-The shared page is a snapshot. Editing the board later does not change it.
+The shared page is a snapshot. Editing the board later does not change it until you press **Update** next to the
+link in the list: that replaces the page with the current board (using whichever of *Diagram* / *Presentation* is
+selected under *Share as*) and keeps the same link, expiry and password.
 
 Presentation HTML, whether exported or shared, omits hidden items and their attached connectors from the page,
 including the overview. Hiding a mind map removes the entire map, even if individual branch slides are enabled.
 Hiding a branch removes its descendants too. Hiding the overview only skips that view. The diagram viewer
-still shares the entire board. To replace a previously shared snapshot, delete its link and create a new one.
+still shares the entire board. To refresh a previously shared snapshot, use **Update** on its link.
+
+## Titles
+
+Every new link needs a title. It names the link in your list, is the page's title and meta title, and heads the preview
+card. **Update** keeps a link's title; type a new one first to rename it.
+
+## Link previews
+
+Slack, WhatsApp and the like show a card for a shared link: its title and a 1200×630 picture of the board. The app
+draws the picture when you create or update a link, and the Worker serves it at `/s/<id>/thumb.jpg`. A
+password-protected link shows no card, so the preview cannot reveal what the password hides. Links made before this
+show a picture after you press **Update**.
 
 ## Presentation slides
 
-Open **View > Edit presentation slides** to capture the selected items or the current canvas view as a frame.
+Open **Present > Edit presentation slides** to capture the selected items or the current canvas view as a frame.
 A frame records a fixed area of the board. Use **Update frame** after changing the selection or view.
 Skipping a custom frame removes that camera view only. To keep content out of the presentation, hide the
 individual item or map slides. Check the presentation before sharing.

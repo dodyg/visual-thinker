@@ -155,6 +155,9 @@ public sealed record ShareDto(string Id, string Url, string Title, string Create
 
 public sealed record CreateShareResponse(string Status, ShareDto? Share, ErrorDto? Error);
 
+/// <summary>Replaces the page behind an existing link; expiry and password are not touched.</summary>
+public sealed record UpdateShareRequest(string Id, string Html, string? Title);
+
 public sealed record ListSharesRequest;
 
 public sealed record ListSharesResponse(string Status, IReadOnlyList<ShareDto> Shares, ErrorDto? Error);

@@ -169,6 +169,7 @@ internal static class Program
 [JsonSerializable(typeof(ShareAckResponse))]
 [JsonSerializable(typeof(CreateShareRequest))]
 [JsonSerializable(typeof(CreateShareResponse))]
+[JsonSerializable(typeof(UpdateShareRequest))]
 [JsonSerializable(typeof(ListSharesRequest))]
 [JsonSerializable(typeof(ListSharesResponse))]
 [JsonSerializable(typeof(DeleteShareRequest))]

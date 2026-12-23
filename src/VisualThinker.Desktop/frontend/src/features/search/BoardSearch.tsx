@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/features/i18n/i18n";
 import type { Rect } from "@/geometry/bounds";
 import { useBoardStore } from "@/store/boardStore";
-import { useUiStore } from "@/store/uiStore";
+import { currentFilter, topicKey, useUiStore } from "@/store/uiStore";
+import { NO_FILTER } from "@/features/filter/filter";
 import { findMatches, revealMatch } from "./search";
 
 export function BoardSearch() {
@@ -44,6 +45,10 @@ function SearchBar() {
   }
 
   function select(next: number) {
+    const { itemId, topicId } = matches[next]!;
+    // A match the filter is hiding cannot be shown, so finding it lifts the filter.
+    if (currentFilter().hidden.has(topicId ? topicKey(itemId, topicId) : itemId))
+      useUiStore.getState().setFilter(NO_FILTER);
     const rect = revealMatch(matches[next]!);
     results.current?.children[next]?.scrollIntoView({ block: "nearest" });
     setIndex(next);

@@ -37,6 +37,9 @@ public sealed class ShareClient : IShareClient, IDisposable
         return await SendAsync<CreatedShare>(HttpMethod.Post, "v1/shares", token, body, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<UpdatedShare> UpdateAsync(string token, string id, string html, string? title, CancellationToken cancellationToken) =>
+        await SendAsync<UpdatedShare>(HttpMethod.Put, "v1/shares/" + Uri.EscapeDataString(id), token, new { html, title }, cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyList<ShareInfo>> ListAsync(string token, CancellationToken cancellationToken)
     {
         var r = await SendAsync<ListReply>(HttpMethod.Get, "v1/shares", token, null, cancellationToken).ConfigureAwait(false);

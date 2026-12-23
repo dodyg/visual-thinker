@@ -1,3 +1,4 @@
+import { prepareBackgroundForExport } from "@/features/backgrounds/backgrounds";
 import { toast } from "sonner";
 import { translate, type StringKey } from "@/features/i18n/i18n";
 import type { Api } from "@/rpc/api";
@@ -7,6 +8,7 @@ import { buildDeck } from "./deck";
 
 export async function exportPresentationPdf(api: Api, suggestedName: string) {
   const t = (key: StringKey) => translate(useUiStore.getState().language, key);
+  await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
   const { picture, slides } = buildDeck(useBoardStore.getState().doc);
   if (!picture || !slides.length) {
     toast.info(t("present.empty"));

@@ -1,2 +1,4 @@
 - Arabic strings in src/features/i18n/ar.json are machine-drafted and need native review (P1-06).
 - The `share.*`, `file.share` and `cmd.share` strings (Share online dialog) are machine-drafted too.
+- The `bg.*` and `view.background` strings (canvas background picker) are machine-drafted too.
+- The `filter.*` strings (node filter panel) are machine-drafted too.

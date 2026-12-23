@@ -23,6 +23,10 @@ export interface SvgRequest {
   measurer: Measurer;
   /** Where an image's pixels come from in the SVG (a data URI). Images without one are drawn as a plain box. */
   imageHref?: (assetId: string) => string | undefined;
+  /** The board's background picture as a data URI; drawn over the canvas colour when the export uses the canvas background. */
+  backdropHref?: string;
+  /** Leaves out the canvas colour and picture, for a page that paints them behind the SVG itself. */
+  omitBackground?: boolean;
   /** Reserved: fonts are not embedded yet (the host has them; the webview fallback uses the page's). */
   embedFonts?: boolean;
   /** Numeric layers let a presentation reveal items without embedding board IDs. */
@@ -175,9 +179,13 @@ export function toSvg(req: SvgRequest): SvgResult | null {
       `<defs><pattern id="${GRID_ID}" width="${GRID_GAP}" height="${GRID_GAP}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="${dot}"/></pattern></defs>`,
     );
   }
-  if (background !== "transparent") {
+  if (background !== "transparent" && !req.omitBackground) {
     parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${background}"/>`);
   }
+  if (req.options.background === "canvas" && req.backdropHref && !req.omitBackground)
+    parts.push(
+      `<image x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" href="${req.backdropHref}" xlink:href="${req.backdropHref}"/>`,
+    );
   if (grid)
     parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#${GRID_ID})"/>`);
   const append = (item: Item, markup: string) => {

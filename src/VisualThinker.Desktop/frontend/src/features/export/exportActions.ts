@@ -1,3 +1,4 @@
+import { cachedBackground, prepareBackgroundForExport } from "@/features/backgrounds/backgrounds";
 import { assetDataUri } from "@/features/files/assets";
 import { toast } from "sonner";
 import { getMeasurer } from "@/canvas/measurer";
@@ -39,6 +40,7 @@ export function buildSvg(options: ExportOptions): SvgResult | null {
     viewportRect: visibleRect(),
     measurer: getMeasurer(),
     imageHref: assetDataUri,
+    backdropHref: cachedBackground(doc.canvas.background),
   });
 }
 
@@ -91,6 +93,7 @@ async function withFallback<R extends { status: string; error: { code: string } 
 }
 
 export async function exportPng(api: Api, options: ExportOptions, suggestedName: string): Promise<boolean> {
+  await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
   const p = prepare(options);
   if (!p) return false;
   try {
@@ -118,6 +121,7 @@ export async function exportPng(api: Api, options: ExportOptions, suggestedName:
 
 /** Saves the board as a standalone SVG file (vector, no rasterising). */
 export async function exportSvg(api: Api, options: ExportOptions, suggestedName: string): Promise<boolean> {
+  await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
   const built = buildSvg(options);
   if (!built) {
     toast.error(t("export.empty"));
@@ -139,6 +143,7 @@ export async function exportSvg(api: Api, options: ExportOptions, suggestedName:
 
 /** Copies the SVG source as text, so it pastes into editors and tools that accept SVG markup. */
 export async function copySvg(options: ExportOptions): Promise<boolean> {
+  await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
   const built = buildSvg(options);
   if (!built) {
     toast.error(t("export.empty"));
@@ -155,6 +160,7 @@ export async function copySvg(options: ExportOptions): Promise<boolean> {
 }
 
 export async function copyPng(api: Api, options: ExportOptions): Promise<boolean> {
+  await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
   const p = prepare(options);
   if (!p) return false;
   try {

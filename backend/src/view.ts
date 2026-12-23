@@ -1,7 +1,7 @@
 import { fromB64url, hashPassword, hmacHex, safeEqual } from "./crypto";
 import { UNLOCK_COOKIE_TTL_S, UNLOCK_FAIL_WINDOW_S, UNLOCK_MAX_FAILS, type Env } from "./env";
 import { HttpError, bump, clientIp, readBody, throttle } from "./http";
-import { ID, objectKey, type ShareRecord } from "./shares";
+import { ID, objectKey, thumbKey, type ShareRecord } from "./shares";
 
 const BASE_HEADERS = {
   "cache-control": "no-store",
@@ -80,13 +80,53 @@ export async function view(request: Request, env: Env, id: string): Promise<Resp
 
   const obj = await env.BUCKET.get(objectKey(rec.tier, id));
   if (!obj) return notFound();
-  return new Response(obj.body, {
+  const response = new Response(obj.body, {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "content-security-policy": EXPORT_CSP,
       ...BASE_HEADERS,
     },
   });
+  if (rec.pw) return response;
+  // Prepended: chat apps read only the start of a page, and the page embeds large pictures.
+  const tags = previewTags(env, rec);
+  return new HTMLRewriter().on("head", { element: (head) => void head.prepend(tags, { html: true }) }).transform(response);
+}
+
+/** What Slack, WhatsApp and the like read to draw a card for the link. */
+function previewTags(env: Env, rec: ShareRecord): string {
+  const url = `${env.PUBLIC_BASE_URL.replace(/\/+$/, "")}/s/${rec.id}`;
+  const title = esc(rec.title || "Visual Thinker diagram");
+  const meta = (key: string, value: string) => `<meta property="${key}" content="${value}">`;
+  const tags = [
+    meta("og:type", "website"),
+    meta("og:site_name", "Visual Thinker"),
+    meta("og:title", title),
+    meta("og:description", "Shared from Visual Thinker"),
+    meta("og:url", url),
+  ];
+  if (rec.thumb) {
+    // The version makes chat apps fetch the new picture after an update.
+    const image = `${url}/thumb.jpg?v=${rec.thumb}`;
+    tags.push(
+      meta("og:image", image),
+      meta("og:image:type", "image/jpeg"),
+      meta("og:image:width", "1200"),
+      meta("og:image:height", "630"),
+      '<meta name="twitter:card" content="summary_large_image">',
+    );
+  }
+  return tags.join("");
+}
+
+/** GET /s/:id/thumb.jpg - public, because chat apps fetch it without cookies; protected shares have none. */
+export async function thumbnail(request: Request, env: Env, id: string): Promise<Response> {
+  await throttle(env.RL_VIEW, clientIp(request));
+  const rec = await load(env, id);
+  if (!rec || rec.pw || !rec.thumb) return notFound();
+  const obj = await env.BUCKET.get(thumbKey(rec.tier, id));
+  if (!obj) return notFound();
+  return new Response(obj.body, { headers: { "content-type": "image/jpeg", ...BASE_HEADERS } });
 }
 
 /** POST /s/:id/unlock */

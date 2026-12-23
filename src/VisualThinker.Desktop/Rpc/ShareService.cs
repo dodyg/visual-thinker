@@ -80,6 +80,23 @@ public sealed class ShareService(Uri? server, ITokenStore tokens, Func<Uri, ISha
         return new CreateShareResponse(ack.Error is null ? Status.Ok : Status.Error, ack.Value, ack.Error);
     }
 
+    [NeoRpcMethod("updateShare")]
+    public async ValueTask<ShareAckResponse> UpdateShareAsync(UpdateShareRequest request, CancellationToken cancellationToken)
+    {
+        var res = await RunAuthedAsync<object?>(async (client, token) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Id) || string.IsNullOrWhiteSpace(request.Html) || request.Html.Length > MaxHtmlChars)
+            {
+                throw new ShareException(ShareException.BadRequest, "Check the file size.");
+            }
+
+            var title = string.IsNullOrWhiteSpace(request.Title) ? null : request.Title.Trim()[..Math.Min(request.Title.Trim().Length, 120)];
+            await client.UpdateAsync(token, request.Id, request.Html, title, cancellationToken).ConfigureAwait(false);
+            return null;
+        });
+        return res.Error is null ? Ok() : new ShareAckResponse(Status.Error, res.Error);
+    }
+
     [NeoRpcMethod("listShares")]
     public async ValueTask<ListSharesResponse> ListSharesAsync(ListSharesRequest request, CancellationToken cancellationToken)
     {

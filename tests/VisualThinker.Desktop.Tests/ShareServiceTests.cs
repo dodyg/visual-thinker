@@ -67,6 +67,12 @@ public sealed class FakeShareClient : IShareClient
         return Task.FromResult(none);
     }
 
+    public Task<UpdatedShare> UpdateAsync(string token, string id, string html, string? title, CancellationToken cancellationToken)
+    {
+        Maybe("update:" + id);
+        return Task.FromResult(new UpdatedShare(id, "u", DateTimeOffset.UtcNow.AddDays(1), false));
+    }
+
     public Task DeleteAsync(string token, string id, CancellationToken cancellationToken)
     {
         Maybe("delete:" + id);
@@ -149,6 +155,28 @@ public class ShareServiceTests
             await Assert.That(res.Error!.Code).IsEqualTo("share:invalid_code");
             await Assert.That(tokens.Token).IsNull();
         }
+    }
+
+    [Test]
+    public async Task Update_SignedIn_ReplacesThePage()
+    {
+        var client = new FakeShareClient();
+        var res = await Make(client, SignedIn()).UpdateShareAsync(new UpdateShareRequest("id1", Html, "Plan"), default);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(res.Status).IsEqualTo(Status.Ok);
+            await Assert.That(client.Calls).Contains("update:id1");
+        }
+    }
+
+    [Test]
+    public async Task Update_NotSignedIn_IsUnauthorized()
+    {
+        var client = new FakeShareClient();
+        var res = await Make(client, new FakeTokens()).UpdateShareAsync(new UpdateShareRequest("id1", Html, null), default);
+
+        await Assert.That(res.Error!.Code).IsEqualTo(ShareException.Unauthorized);
     }
 
     [Test]

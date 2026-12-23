@@ -1,3 +1,4 @@
+import { prepareBackgroundForExport } from "@/features/backgrounds/backgrounds";
 // Exports the presentation as one standalone HTML file: the board drawn once as SVG, plus a few lines of script that
 // glide the view from slide to slide. It has no dependencies, so it plays in any browser without the app.
 import { toast } from "sonner";
@@ -143,6 +144,7 @@ export function buildPresentationHtml(input: PresentationHtmlInput): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
+    `<meta name="title" content="${escapeHtml(title)}">`,
     `<style>:root{--bg:${escapeHtml(background)};${palette}}${STYLE}</style>`,
     "</head>",
     "<body>",
@@ -187,6 +189,7 @@ export function buildBoardPresentationHtml(
 
 /** Saves the board's presentation (hidden slides left out) as a standalone HTML file. */
 export async function exportPresentationHtml(api: Api, suggestedName: string): Promise<boolean> {
+  await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
   const built = buildBoardPresentationHtml(suggestedName);
   if ("error" in built) {
     if (built.error === "present.empty") toast.info(t("present.empty"));

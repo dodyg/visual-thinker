@@ -46,7 +46,7 @@ function ThemeSwatch({ def }: { def: ThemeDef }) {
   );
 }
 
-/** The File and View menus. Items for features that arrive later are shown disabled. */
+/** The menu bar: File, View (what the canvas looks like), Present, Tools and Help. */
 export function MainMenu() {
   const t = useT();
   const api = useApi();
@@ -171,37 +171,6 @@ export function MainMenu() {
             {t("view.zoomControls")}
           </MenubarCheckboxItem>
           <MenubarSeparator />
-          <MenubarCheckboxItem
-            checked={agentAccess}
-            onCheckedChange={(v) => void updatePreferences(api, { agentAccess: v }).catch(() => undefined)}
-            data-testid="menu-agent-access"
-          >
-            {t("view.agentAccess")}
-          </MenubarCheckboxItem>
-          <MenubarSeparator />
-          <MenubarItem onSelect={() => useUiStore.setState({ searchOpen: true })}>
-            {t("search.title")}
-            <MenubarShortcut>Ctrl+F</MenubarShortcut>
-          </MenubarItem>
-          <MenubarItem onSelect={() => useUiStore.getState().setCommandPaletteOpen(true)} data-testid="menu-palette">
-            {t("menu.palette")}
-            <MenubarShortcut>Ctrl+K</MenubarShortcut>
-          </MenubarItem>
-          <MenubarItem onSelect={() => useLibrary.getState().show()} data-testid="menu-library">
-            {t("library.title")}
-          </MenubarItem>
-          <MenubarItem onSelect={() => void startPresentation()} data-testid="menu-present">
-            {t("present.start")}
-            <MenubarShortcut>F5</MenubarShortcut>
-          </MenubarItem>
-          <MenubarItem onSelect={() => useUiStore.getState().setSlidesPanelOpen(true)} data-testid="menu-slides">
-            {t("slides.edit")}
-          </MenubarItem>
-          <MenubarItem onSelect={() => void startPresentation(true)} data-testid="menu-present-selection">
-            {t("present.selection")}
-            <MenubarShortcut>Shift+F5</MenubarShortcut>
-          </MenubarItem>
-          <MenubarSeparator />
           <MenubarItem onSelect={() => getCanvasCommands()?.zoomToFit()}>
             {t("view.zoomFit")}
             <MenubarShortcut>Shift+1</MenubarShortcut>
@@ -211,6 +180,9 @@ export function MainMenu() {
             <MenubarShortcut>Shift+2</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
+          <MenubarItem onSelect={() => useUiStore.getState().setBackgroundOpen(true)} data-testid="menu-background">
+            {t("view.background")}
+          </MenubarItem>
           <MenubarSub>
             <MenubarSubTrigger>{t("view.theme")}</MenubarSubTrigger>
             <MenubarSubContent>
@@ -250,6 +222,51 @@ export function MainMenu() {
               </MenubarRadioGroup>
             </MenubarSubContent>
           </MenubarSub>
+        </MenubarContent>
+      </MenubarMenu>
+      <MenubarMenu>
+        <MenubarTrigger data-testid="menu-slideshow">{t("menu.present")}</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem onSelect={() => void startPresentation()} data-testid="menu-present">
+            {t("present.start")}
+            <MenubarShortcut>F5</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => void startPresentation(true)} data-testid="menu-present-selection">
+            {t("present.selection")}
+            <MenubarShortcut>Shift+F5</MenubarShortcut>
+          </MenubarItem>
+          <MenubarSeparator />
+          <MenubarItem onSelect={() => useUiStore.getState().setSlidesPanelOpen(true)} data-testid="menu-slides">
+            {t("slides.edit")}
+          </MenubarItem>
+        </MenubarContent>
+      </MenubarMenu>
+      <MenubarMenu>
+        <MenubarTrigger data-testid="menu-tools">{t("menu.tools")}</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem onSelect={() => useUiStore.setState({ searchOpen: true })}>
+            {t("search.title")}
+            <MenubarShortcut>Ctrl+F</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem onSelect={() => useUiStore.setState({ filterOpen: true })} data-testid="menu-filter">
+            {t("filter.title")}
+          </MenubarItem>
+          <MenubarItem onSelect={() => useUiStore.getState().setCommandPaletteOpen(true)} data-testid="menu-palette">
+            {t("menu.palette")}
+            <MenubarShortcut>Ctrl+K</MenubarShortcut>
+          </MenubarItem>
+          <MenubarSeparator />
+          <MenubarItem onSelect={() => useLibrary.getState().show()} data-testid="menu-library">
+            {t("library.title")}
+          </MenubarItem>
+          <MenubarSeparator />
+          <MenubarCheckboxItem
+            checked={agentAccess}
+            onCheckedChange={(v) => void updatePreferences(api, { agentAccess: v }).catch(() => undefined)}
+            data-testid="menu-agent-access"
+          >
+            {t("view.agentAccess")}
+          </MenubarCheckboxItem>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>
