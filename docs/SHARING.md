@@ -21,6 +21,11 @@ including the overview. Hiding a mind map removes the entire map, even if indivi
 Hiding a branch removes its descendants too. Hiding the overview only skips that view. The diagram viewer
 still shares the entire board. To refresh a previously shared snapshot, use **Update** on its link.
 
+## Titles
+
+Every new link needs a title. It names the link in your list, is the page's title and meta title, and heads the preview
+card. **Update** keeps a link's title; type a new one first to rename it.
+
 ## Link previews
 
 Slack, WhatsApp and the like show a card for a shared link: its title and a 1200×630 picture of the board. The app

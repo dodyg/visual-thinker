@@ -21,6 +21,7 @@ test("it has the board, zoom controls and a mini map", () => {
 
 test("the title is escaped, and direction and colours follow the board", () => {
   expect(build()).toContain("<title>My &lt;board&gt;</title>");
+  expect(build()).toContain('<meta name="title" content="My &lt;board&gt;">');
   expect(build({ rtl: true })).toContain('<html lang="en" dir="rtl">');
   expect(build({ dark: true, background: "#1e1e22" })).toContain("--bg:#1e1e22;--fg:#e8e8ea");
 });

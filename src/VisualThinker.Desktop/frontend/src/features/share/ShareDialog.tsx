@@ -62,6 +62,7 @@ function ShareBody() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [title, setTitle] = useState("");
   const [kind, setKind] = useState<Kind>("diagram");
   const [expiry, setExpiry] = useState<Expiry>("7d");
   const [protect, setProtect] = useState(false);
@@ -137,24 +138,26 @@ function ShareBody() {
   };
 
   /** Builds the page for the chosen "Share as" kind, or sets the error and returns null. */
-  const build = (): string | null => {
+  const build = (pageTitle: string): string | null => {
     const lang = useUiStore.getState().language;
     if (kind === "presentation") {
-      const built = buildBoardPresentationHtml(displayName);
+      const built = buildBoardPresentationHtml(pageTitle);
       if ("error" in built) {
         setError(translate(lang, built.error));
         return null;
       }
       return built.html;
     }
-    const html = buildBoardViewerHtml(displayName);
+    const html = buildBoardViewerHtml(pageTitle);
     if (!html) setError(translate(lang, "export.empty"));
     return html;
   };
 
   const create = async () => {
+    const linkTitle = title.trim();
+    if (!linkTitle) return;
     await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
-    const page = build();
+    const page = build(linkTitle);
     if (!page) return;
     const html = withThumbnail(page, await boardThumbnail(kind));
     let share: Share | null = null;
@@ -162,7 +165,7 @@ function ShareBody() {
       const res = await api.share.createShare({
         html,
         expiresIn: expiry,
-        title: displayName,
+        title: linkTitle,
         password: protect ? password : null,
       });
       share = res.share;
@@ -171,6 +174,7 @@ function ShareBody() {
     if (ok && share) {
       created.current.set((share as Share).id, share);
       setMade(share);
+      setTitle("");
       await refresh();
     }
   };
@@ -185,13 +189,20 @@ function ShareBody() {
   };
 
   /** Replaces the page behind an existing link with the current board; the link, expiry and password stay. */
-  const update = async (id: string) => {
+  const update = async (id: string, current: string) => {
+    // A title typed in the field renames the link; otherwise it keeps the one it has.
+    const linkTitle = title.trim() || current || displayName;
     await prepareBackgroundForExport(useBoardStore.getState().doc.canvas.background);
-    const page = build();
+    const page = build(linkTitle);
     if (!page) return;
     const html = withThumbnail(page, await boardThumbnail(kind));
-    if (await run(() => api.share.updateShare({ id, html, title: displayName })))
+    if (await run(() => api.share.updateShare({ id, html, title: linkTitle }))) {
       toast.success(t("share.updated"));
+      setTitle("");
+      const local = created.current.get(id);
+      if (local) created.current.set(id, { ...local, title: linkTitle });
+      await refresh();
+    }
   };
 
   const remove = async (id: string) => {
@@ -280,6 +291,19 @@ function ShareBody() {
 
       {phase === "ready" && (
         <>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="share-link-title">{t("share.linkTitle")}</Label>
+            <Input
+              id="share-link-title"
+              required
+              maxLength={120}
+              placeholder={t("share.linkTitlePlaceholder")}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              data-testid="share-link-title"
+            />
+            <p className="text-sm text-muted-foreground">{t("share.linkTitleHint")}</p>
+          </div>
           <div className="flex items-center justify-between gap-3">
             <Label>{t("share.what")}</Label>
             <ToggleGroup
@@ -345,7 +369,7 @@ function ShareBody() {
               data-testid="share-password"
             />
           )}
-          <Button onClick={() => void create()} disabled={busy || !passwordOk} data-testid="share-create">
+          <Button onClick={() => void create()} disabled={busy || !passwordOk || !title.trim()} data-testid="share-create">
             {busy ? t("share.creating") : t("share.create")}
           </Button>
 
@@ -417,7 +441,7 @@ function ShareBody() {
                           title={t("share.update")}
                           aria-label={t("share.update")}
                           disabled={busy}
-                          onClick={() => void update(s.id)}
+                          onClick={() => void update(s.id, s.title)}
                           data-testid={`share-update-${s.id}`}
                         >
                           <RefreshCw />

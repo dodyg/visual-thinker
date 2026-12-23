@@ -147,6 +147,7 @@ export function buildViewerHtml(input: ViewerHtmlInput): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
+    `<meta name="title" content="${escapeHtml(title)}">`,
     `<style>:root{--bg:${escapeHtml(background)};${picture}${palette}}${STYLE}</style>`,
     "</head>",
     "<body>",

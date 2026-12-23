@@ -73,6 +73,10 @@ const newHost = (over: Partial<Host> = {}): Host => ({
   ...over,
 });
 
+async function typeTitle(value = "Road map") {
+  fireEvent.change(await screen.findByTestId("share-link-title"), { target: { value } });
+}
+
 function open(host: Host) {
   useUiStore.getState().setShareOpen(true);
   render(
@@ -105,6 +109,7 @@ test("signs in with an emailed code, then creates a public link", async () => {
   fireEvent.click(screen.getByTestId("share-verify"));
 
   fireEvent.click(await screen.findByTestId("share-expiry-30d"));
+  await typeTitle();
   fireEvent.click(screen.getByTestId("share-create"));
 
   const url = (await screen.findByTestId("share-url")) as HTMLInputElement;
@@ -137,6 +142,7 @@ test("a password-protected link needs at least six characters", async () => {
   expect((screen.getByTestId("share-create") as HTMLButtonElement).disabled).toBe(true);
 
   fireEvent.change(screen.getByTestId("share-password"), { target: { value: "123456" } });
+  await typeTitle();
   fireEvent.click(screen.getByTestId("share-create"));
   await screen.findByTestId("share-result");
   expect((host.calls.find((c) => c.name === "createShare")!.req as { password: string }).password).toBe(
@@ -166,6 +172,7 @@ test("an empty board is not uploaded", async () => {
   useBoardStore.getState().load(defaultDocShape(false));
   const host = newHost({ signedIn: true });
   open(host);
+  await typeTitle();
   fireEvent.click(await screen.findByTestId("share-create"));
   await screen.findByTestId("share-error");
   expect(host.calls.some((c) => c.name === "createShare")).toBe(false);
@@ -187,6 +194,7 @@ test("a new link shows in the list at once even when the service list lags, and 
       <ShareDialog />
     </ApiContext.Provider>,
   );
+  await typeTitle();
   fireEvent.click(await screen.findByTestId("share-create"));
   await screen.findByTestId("share-result");
   const list = screen.getByTestId("share-list");
@@ -209,6 +217,7 @@ test("shares the presentation page when that kind is chosen", async () => {
   const host = newHost({ signedIn: true });
   open(host);
   fireEvent.click(await screen.findByTestId("share-kind-presentation"));
+  await typeTitle();
   fireEvent.click(screen.getByTestId("share-create"));
   await screen.findByTestId("share-result");
   const html = String((host.calls.find((c) => c.name === "createShare")!.req as { html: string }).html);
@@ -222,7 +231,35 @@ test("a board with nothing to present is not uploaded as a presentation", async 
   const host = newHost({ signedIn: true });
   open(host);
   fireEvent.click(await screen.findByTestId("share-kind-presentation"));
+  await typeTitle();
   fireEvent.click(screen.getByTestId("share-create"));
   expect((await screen.findByTestId("share-error")).textContent).toContain("nothing on the board to present");
   expect(host.calls.some((c) => c.name === "createShare")).toBe(false);
+});
+
+test("a link cannot be created without a title, and the title goes to the service and the page", async () => {
+  const host = newHost({ signedIn: true });
+  open(host);
+  const button = (await screen.findByTestId("share-create")) as HTMLButtonElement;
+  expect(button.disabled).toBe(true);
+  await typeTitle("   ");
+  expect(button.disabled).toBe(true);
+  await typeTitle("  Plans for 2027  ");
+  fireEvent.click(button);
+  await screen.findByTestId("share-result");
+  const req = host.calls.find((c) => c.name === "createShare")!.req as { title: string; html: string };
+  expect(req.title).toBe("Plans for 2027");
+  expect(req.html).toContain('<meta name="title" content="Plans for 2027">');
+});
+
+test("update keeps the link's title unless a new one is typed", async () => {
+  const host = newHost({ signedIn: true, items: [{ ...made, title: "Kept" }] });
+  open(host);
+  const titles = () => host.calls.filter((c) => c.name === "updateShare").map((c) => (c.req as { title: string }).title);
+  fireEvent.click(await screen.findByTestId("share-update-abc"));
+  await waitFor(() => expect(titles()).toEqual(["Kept"]));
+  await typeTitle("Renamed");
+  await waitFor(() => expect((screen.getByTestId("share-update-abc") as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByTestId("share-update-abc"));
+  await waitFor(() => expect(titles()).toEqual(["Kept", "Renamed"]));
 });
