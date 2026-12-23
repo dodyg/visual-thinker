@@ -629,5 +629,18 @@
   "bg.abstract-rays": "Sunburst",
   "bg.abstract-ribbons": "Ribbons",
   "bg.abstract-neon": "Neon frames",
-  "bg.abstract-overlap": "Overlap"
+  "bg.abstract-overlap": "Overlap",
+  "filter.title": "Filter nodes",
+  "filter.mode": "Matching nodes",
+  "filter.show": "Show only",
+  "filter.hide": "Hide",
+  "filter.text": "Text contains",
+  "filter.icon": "Icon",
+  "filter.iconAny": "Any",
+  "filter.iconWith": "Has icon",
+  "filter.iconWithout": "No icon",
+  "filter.color": "Color",
+  "filter.status": "Hiding {hidden} of {total} nodes",
+  "filter.clear": "Clear filter",
+  "filter.active": "Filter on"
 }

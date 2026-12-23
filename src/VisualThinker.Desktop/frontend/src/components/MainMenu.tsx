@@ -186,6 +186,9 @@ export function MainMenu() {
             {t("search.title")}
             <MenubarShortcut>Ctrl+F</MenubarShortcut>
           </MenubarItem>
+          <MenubarItem onSelect={() => useUiStore.setState({ filterOpen: true })} data-testid="menu-filter">
+            {t("filter.title")}
+          </MenubarItem>
           <MenubarItem onSelect={() => useUiStore.getState().setCommandPaletteOpen(true)} data-testid="menu-palette">
             {t("menu.palette")}
             <MenubarShortcut>Ctrl+K</MenubarShortcut>

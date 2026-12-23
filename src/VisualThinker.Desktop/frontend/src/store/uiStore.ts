@@ -1,3 +1,11 @@
+import {
+  applyFilter,
+  filterNodes,
+  isItemHidden,
+  NO_FILTER,
+  type BoardFilter,
+  type FilterResult,
+} from "@/features/filter/filter";
 import type { SvgResult } from "@/features/export/toSvg";
 import type { Insertion } from "@/features/flowchart/insertion";
 import { create } from "zustand";
@@ -93,6 +101,12 @@ export interface UiStore {
   dirty: boolean;
   saveFailure: { operation: "autosave" | "save" | "saveAs"; detail: string } | null;
   searchOpen: boolean;
+  filterOpen: boolean;
+  /** Which nodes are shown (features/filter). A view setting: never saved in the board or undone. */
+  filter: BoardFilter;
+  /** The nodes that existed when the filter was last set; ones made since always show. */
+  filterKnown: ReadonlySet<string>;
+  setFilter(filter: BoardFilter): void;
   readOnlyUntilEdit: boolean;
   shortcutsOpen: boolean;
   aboutOpen: boolean;
@@ -187,6 +201,19 @@ export const useUiStore = create<UiStore>()((set) => ({
   dirty: false,
   saveFailure: null,
   searchOpen: false,
+  filterOpen: false,
+  filter: NO_FILTER,
+  filterKnown: new Set<string>(),
+  setFilter: (filter) => {
+    const { doc } = useBoardStore.getState();
+    set({ filter, filterKnown: new Set(filterNodes(doc).map((n) => n.key)) });
+    // Nothing hidden stays selected, so Delete and the formatting bars cannot act on what is not on screen.
+    const ui = useUiStore.getState();
+    ui.setSelection(ui.selection);
+    const { hidden } = currentFilter();
+    if (ui.topic && hidden.has(topicKey(ui.topic.mapId, ui.topic.topicId))) set({ topic: null });
+    if (ui.linkFrom && hidden.has(topicKey(ui.linkFrom.mapId, ui.linkFrom.topicId))) set({ linkFrom: null });
+  },
   readOnlyUntilEdit: false,
   shortcutsOpen: false,
   aboutOpen: false,
@@ -199,8 +226,10 @@ export const useUiStore = create<UiStore>()((set) => ({
   connectorFrom: null,
   picker: null,
   setPicker: (picker) => set({ picker }),
-  setTopic: (topic) =>
-    set(topic ? { topic, selection: new Set([topic.mapId]), toolbarHidden: false } : { topic: null }),
+  setTopic: (topic) => {
+    if (topic && currentFilter().hidden.has(topicKey(topic.mapId, topic.topicId))) return;
+    set(topic ? { topic, selection: new Set([topic.mapId]), toolbarHidden: false } : { topic: null });
+  },
   setTopicDrop: (topicDrop) => set({ topicDrop }),
   setLinkFrom: (linkFrom) => set({ linkFrom }),
   exportOpen: false,
@@ -225,7 +254,11 @@ export const useUiStore = create<UiStore>()((set) => ({
     set((s) => ({ tool, shapeKind: shapeKind ?? s.shapeKind, connectorFrom: null })),
   setSelection: (ids) => {
     const { items } = useBoardStore.getState().doc;
-    const selection = soleConnector(new Set(ids), useUiStore.getState().selection, items);
+    const { hidden } = currentFilter();
+    const shown = hidden.size
+      ? [...ids].filter((id) => !isItemHidden(useBoardStore.getState().doc, hidden, id))
+      : ids;
+    const selection = soleConnector(new Set(shown), useUiStore.getState().selection, items);
     set((s) => {
       const topic = s.topic && selection.has(s.topic.mapId) ? s.topic : null;
       return selection.size === 0
@@ -236,6 +269,12 @@ export const useUiStore = create<UiStore>()((set) => ({
   setEditing: (id) => set({ editing: id, editSeed: null }),
   startEditing: (id, seed) => set({ editing: id, editSeed: seed ?? null }),
 }));
+
+/** What the filter hides right now. */
+export function currentFilter(): FilterResult {
+  const { filter, filterKnown, editing } = useUiStore.getState();
+  return applyFilter(useBoardStore.getState().doc, filter, filterKnown, editing);
+}
 
 /**
  * A connector is only ever selected on its own (it has its own toolbar and handles, and moving or grouping it with

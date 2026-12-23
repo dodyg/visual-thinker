@@ -1,5 +1,7 @@
 import { useApi } from "@/rpc/api";
 import { LIBRARY_DRAG, useLibrary } from "@/features/library/library";
+import { applyFilter } from "@/features/filter/filter";
+import { FilterPanel } from "@/features/filter/FilterPanel";
 import { BoardSearch } from "@/features/search/BoardSearch";
 import { useT } from "@/features/i18n/i18n";
 import {
@@ -98,13 +100,29 @@ function Canvas() {
   const connecting = useUiStore((s) => s.tool === "connector" || s.linkFrom !== null);
   const linking = useUiStore((s) => s.linkFrom !== null);
   const connectorFrom = useUiStore((s) => s.connectorFrom);
+  const filter = useUiStore((s) => s.filter);
+  const filterKnown = useUiStore((s) => s.filterKnown);
+  const editing = useUiStore((s) => s.editing);
+  // A presentation shows its slides in full, whatever the editor is filtering.
+  const filtered = useMemo(
+    () => (presenting ? null : applyFilter(doc, filter, filterKnown, editing)),
+    [doc, filter, filterKnown, editing, presenting],
+  );
   const nodes = useMemo(() => {
     const flow = toFlowNodes(doc, selection, topic);
-    return connectorFrom
-      ? flow.map((n) => (n.id === connectorFrom ? { ...n, className: "connector-source" } : n))
-      : flow;
-  }, [doc, selection, topic, connectorFrom]);
-  const edges = useMemo(() => toFlowEdges(doc, selection, topic), [doc, selection, topic]);
+    if (!connectorFrom && !filtered?.hidden.size && !filtered?.context.size) return flow;
+    return flow.map((n) => {
+      if (filtered?.hidden.has(n.id)) return { ...n, hidden: true };
+      if (n.id === connectorFrom) return { ...n, className: "connector-source" };
+      return filtered?.context.has(n.id) ? { ...n, className: "filter-context" } : n;
+    });
+  }, [doc, selection, topic, connectorFrom, filtered]);
+  const edges = useMemo(() => {
+    const flow = toFlowEdges(doc, selection, topic);
+    const hidden = filtered?.hidden;
+    if (!hidden?.size) return flow;
+    return flow.map((e) => (hidden.has(e.source) || hidden.has(e.target) ? { ...e, hidden: true } : e));
+  }, [doc, selection, topic, filtered]);
 
   // Image files dropped on the canvas are sent to the host to be re-encoded, then placed at the drop point (several
   // files fan out so they do not sit on top of each other). Native file drops on Windows arrive differently; see the
@@ -369,6 +387,7 @@ export function BoardCanvas() {
       </svg>
       <Canvas />
       <BoardSearch />
+      <FilterPanel />
     </ReactFlowProvider>
   );
 }

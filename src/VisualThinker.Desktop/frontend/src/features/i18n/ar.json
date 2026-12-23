@@ -629,5 +629,18 @@
   "bg.abstract-rays": "أشعة الشمس",
   "bg.abstract-ribbons": "أشرطة",
   "bg.abstract-neon": "إطارات نيون",
-  "bg.abstract-overlap": "تداخل"
+  "bg.abstract-overlap": "تداخل",
+  "filter.title": "تصفية العقد",
+  "filter.mode": "العقد المطابقة",
+  "filter.show": "إظهارها فقط",
+  "filter.hide": "إخفاؤها",
+  "filter.text": "النص يحتوي على",
+  "filter.icon": "الأيقونة",
+  "filter.iconAny": "الكل",
+  "filter.iconWith": "بأيقونة",
+  "filter.iconWithout": "بلا أيقونة",
+  "filter.color": "اللون",
+  "filter.status": "العقد المخفية: {hidden} من {total}",
+  "filter.clear": "مسح التصفية",
+  "filter.active": "التصفية مفعلة"
 }

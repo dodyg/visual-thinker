@@ -1,3 +1,4 @@
+import { isFiltering } from "@/features/filter/filter";
 import { useLibrary } from "@/features/library/library";
 import { shortcutHint } from "@/features/shortcuts/keymap";
 import {
@@ -5,6 +6,7 @@ import {
   ArrowDownToLine,
   ArrowRightToLine,
   CircleHelp,
+  Funnel,
   Diamond,
   Circle,
   MousePointer2,
@@ -73,6 +75,8 @@ function hinted(label: string, shortcutId: string): string {
 export function Toolbar() {
   const libraryOpen = useLibrary((s) => s.open);
   const t = useT();
+  const filterOpen = useUiStore((s) => s.filterOpen);
+  const filtering = useUiStore((s) => isFiltering(s.filter));
   const tool = useUiStore((s) => s.tool);
   const shapeKind = useUiStore((s) => s.shapeKind);
   const setTool = useUiStore((s) => s.setTool);
@@ -156,6 +160,21 @@ export function Toolbar() {
           </Button>
         </TooltipTrigger>
         <TooltipContent side="right">{t("library.title")}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon"
+            variant={filterOpen || filtering ? "secondary" : "ghost"}
+            aria-label={t("filter.title")}
+            aria-pressed={filterOpen}
+            data-testid="tool-filter"
+            onClick={() => useUiStore.setState({ filterOpen: !filterOpen })}
+          >
+            <Funnel />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right">{t("filter.title")}</TooltipContent>
       </Tooltip>
       <Popover>
         <Tooltip>
